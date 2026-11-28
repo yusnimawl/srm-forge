@@ -6,7 +6,7 @@ point phi + tau, rotated by tau. So the rotor waveform over several pitches is a
 by locating the rotated centroid in the rotor mesh. The stator waveforms keep one pitch as their period."""
 import math
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -196,20 +196,20 @@ def _raw_fields(static, design, angles, currents, solver, workers, progress, can
 def stroke_fields(static: StaticMesh, design: Design, angles: np.ndarray, currents: np.ndarray, *,
                   solver: str = "ngsolve", workers: int | None = None, cache_dir=None,
                   progress: Callable[[int, int], None] | None = None,
-                  cancel: Callable[[], bool] | None = None, start: np.ndarray | None = None) -> StrokeFields:
+                  cancel: Callable[[], bool] | None = None,
+                  start: np.ndarray | Sequence[np.ndarray | None] | None = None) -> StrokeFields:
     """B(t) over a stroke. `angles` (n_t,) cover one rotor pole pitch [0, tau) and `currents` (n_t, n_phases)
     are the coil currents per phase at those angles (see `phase_currents`). Raises MapFailed naming the angle
-    of a point that did not converge and InterruptedError when `cancel` fires. `start` (n_t, n_nodes) is the `a` of an
-    earlier stroke on the same mesh and angles; a solve that does not converge from it is repeated from zero. With `cache_dir`, the solved fields are stored under `strokes/`."""
+    of a point that did not converge and InterruptedError when `cancel` fires. `start` has one entry per angle, a node vector (a row of the `a` of an
+    earlier stroke on the same mesh and angles) or None (that angle solves from zero); a solve that does not converge from it is repeated from zero. With `cache_dir`, the solved fields are stored under `strokes/`."""
     p = design.machine
     angles = np.asarray(angles, dtype=float)
     currents = np.asarray(currents, dtype=float)
     if currents.shape != (len(angles), p.n_phases):
         raise ValueError(f"currents must have shape ({len(angles)}, {p.n_phases}), got {currents.shape}")
     if start is not None:
-        start = np.asarray(start, dtype=float)
-        if start.ndim != 2 or start.shape[0] != len(angles):
-            raise ValueError(f"start must have one row per angle ({len(angles)}), got shape {start.shape}")
+        if len(start) != len(angles):
+            raise ValueError(f"start must have one entry per angle ({len(angles)}), got {len(start)}")
     adapter = make_solver(solver)
     path = None if cache_dir is None else _cache_path(cache_dir, design, angles, currents, adapter)
     loaded = None

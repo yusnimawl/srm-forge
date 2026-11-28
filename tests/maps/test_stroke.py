@@ -164,6 +164,17 @@ def test_warm_start_falls_back_cold(static, angles, fields, monkeypatch):
     np.testing.assert_allclose(warm.stator.b, cold.stator.b, rtol=1e-9, atol=1e-12)
 
 
+def test_start_rows_may_be_none(static, angles, fields, monkeypatch):
+    cold = stroke_fields(static, DESIGN, angles, CURRENTS * 1.03, workers=1)
+    start = [fields.a[k] if k % 2 == 0 else None for k in range(N_T)]
+    seen = []
+    real = stroke.solve_point
+    monkeypatch.setattr(stroke, "solve_point", lambda *a, **kw: seen.append(kw.get("initial")) or real(*a, **kw))
+    warm = stroke_fields(static, DESIGN, angles, CURRENTS * 1.03, workers=1, start=start)
+    assert [x is None for x in seen[:N_T]] == [k % 2 == 1 for k in range(N_T)]
+    np.testing.assert_allclose(warm.stator.b, cold.stator.b, rtol=1e-9, atol=1e-12)
+
+
 def test_start_shape_checked(static, angles, fields):
     with pytest.raises(ValueError, match="start"):
         stroke_fields(static, DESIGN, angles, CURRENTS, workers=1, start=fields.a[:-1])

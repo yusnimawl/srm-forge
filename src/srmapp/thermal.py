@@ -197,6 +197,8 @@ def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: 
 GROWTH_LOW = 0.094
 _TORQUE_TOL = 1e-9
 DRAG_TOL = 1e-3          # a stroke is enough when its torque is within this of the torque plus loss torque it must cover
+WARM_KEEP = 6          # field solutions held as starts for later strokes (the newest)
+WARM_NEAR = 0.4         # largest relative coil-current distance at which a held solution starts an angle
 DRAG_MAX_STROKES = 6     # secant steps converge in a few solves; hitting the cap means slow convergence or a shaft torque no stroke reaches
 
 
@@ -254,7 +256,7 @@ class ThermalContext:
         self.iron = (machine.materials.stator, machine.materials.rotor)
         self.cache: dict = {}
         self.strokes: dict = {}
-        self.warm: np.ndarray | None = None     # node vectors of the latest solved stroke; the one array the context holds
+        self.warm: list = []     # (coil currents, node vectors) of the latest solved strokes, oldest first
         self.band: dict = {}
         self.at(rating_speeds(req)[0], frozenset())     # refusals before any map or stroke solve
         if callable(result_ref):
@@ -298,14 +300,27 @@ class ThermalContext:
                 coil = phase_current_samples(trace.current, self.angles, self.tau, self.q) * self.scale
                 sl = stroke_losses(self.static, self.ref, self.angles, coil, rpm, solver=self.solver_name,
                                    workers=self.workers, cache_dir=self.cache_dir, cancel=self.cancel,
-                                   cut_process=req.cut_process, fractions=self.band, start=self.warm)
+                                   cut_process=req.cut_process, fractions=self.band, start=self._start(coil))
                 if sl.fields.a is not None:
-                    self.warm = sl.fields.a
+                    self.warm = (self.warm + [(coil, sl.fields.a)])[-WARM_KEEP:]
                 sl = dataclasses.replace(sl, fields=dataclasses.replace(sl.fields, a=None))
             self.strokes[key] = None if sl is None else (trace, sl)
             if self.progress is not None:
                 self.progress("strokes", len(self.strokes), len(self.strokes))
         return self.strokes[key]
+
+    def _start(self, coil):
+        """Per angle the held solution whose coil currents are nearest (relative distance at most WARM_NEAR), else None."""
+        if not self.warm:
+            return None
+        peak = np.abs(coil).max(axis=1)
+        dist = []
+        for held, _ in self.warm:
+            scale = np.maximum(peak, np.abs(held).max(axis=1))
+            dist.append(np.abs(coil - held).max(axis=1) / np.where(scale > 0, scale, 1.0))
+        dist = np.array(dist)
+        best = dist.argmin(axis=0)
+        return [self.warm[b][1][k] if dist[b, k] <= WARM_NEAR else None for k, b in enumerate(best)]
 
     def solver_for(self, rpm, rows):
         return lambda: ThermalSolver(self.at(rpm, rows)[1].problem)
