@@ -254,6 +254,7 @@ class ThermalContext:
         self.iron = (machine.materials.stator, machine.materials.rotor)
         self.cache: dict = {}
         self.strokes: dict = {}
+        self.warm: np.ndarray | None = None     # node vectors of the latest solved stroke; the one array the context holds
         self.band: dict = {}
         self.at(rating_speeds(req)[0], frozenset())     # refusals before any map or stroke solve
         if callable(result_ref):
@@ -297,7 +298,10 @@ class ThermalContext:
                 coil = phase_current_samples(trace.current, self.angles, self.tau, self.q) * self.scale
                 sl = stroke_losses(self.static, self.ref, self.angles, coil, rpm, solver=self.solver_name,
                                    workers=self.workers, cache_dir=self.cache_dir, cancel=self.cancel,
-                                   cut_process=req.cut_process, fractions=self.band)
+                                   cut_process=req.cut_process, fractions=self.band, start=self.warm)
+                if sl.fields.a is not None:
+                    self.warm = sl.fields.a
+                sl = dataclasses.replace(sl, fields=dataclasses.replace(sl.fields, a=None))
             self.strokes[key] = None if sl is None else (trace, sl)
             if self.progress is not None:
                 self.progress("strokes", len(self.strokes), len(self.strokes))

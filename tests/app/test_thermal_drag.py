@@ -151,3 +151,58 @@ def test_secant_ask_above_the_em_top_falls_back_to_the_plain_step(monkeypatch):
     solved.clear()
     assert not fell and ctx.load_at(RPM, frozenset())(top) is not None
     assert max(solved) <= em_top and len(solved) >= 3
+
+
+def warm_ctx(monkeypatch, a_of):
+    """A context whose strokes come from a stub `stroke_losses`; `a_of(n)` is the solution of the n-th solve."""
+    ctx = th.ThermalContext.__new__(th.ThermalContext)
+    ctx.strokes, ctx.band, ctx.warm = {}, {}, None
+    ctx.req = types.SimpleNamespace(bus_voltage_v=400.0, cut_process="unspecified")
+    ctx.ref = types.SimpleNamespace(machine=None)
+    ctx.hot = types.SimpleNamespace(resistance=1.0)
+    ctx.capped, ctx.angles, ctx.tau, ctx.q, ctx.scale = None, None, 1.0, 3, 1.0
+    ctx.static, ctx.solver_name, ctx.workers, ctx.cache_dir, ctx.progress = None, "ngsolve", 1, None, None
+    ctx.cancel = None
+    starts = []
+    monkeypatch.setattr(th, "min_copper_stroke", lambda *a: types.SimpleNamespace(current=None))
+    monkeypatch.setattr(th, "phase_current_samples", lambda *a: 1.0)
+
+    def stub(*args, start=None, **kw):
+        starts.append(start)
+        return types.SimpleNamespace(fields=types.SimpleNamespace(a=a_of(len(starts))), iron_w=1.0)
+
+    monkeypatch.setattr(th, "stroke_losses", stub)
+    monkeypatch.setattr(th.dataclasses, "replace", lambda o, **kw: types.SimpleNamespace(**{**vars(o), **kw}))
+    return ctx, starts
+
+
+def test_second_stroke_gets_the_first_solution(monkeypatch):
+    marks = [np.full(2, 1.0), np.full(2, 2.0)]
+    ctx, starts = warm_ctx(monkeypatch, lambda n: marks[n - 1])
+    ctx.stroke(RPM, 1.0)
+    ctx.stroke(RPM, 2.0)
+    assert starts[0] is None and starts[1] is marks[0] and ctx.warm is marks[1]
+
+
+def test_stored_strokes_drop_the_solution(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch, lambda n: np.zeros(2))
+    ctx.stroke(RPM, 1.0)
+    ctx.stroke(RPM + 1, 1.0)
+    assert all(v[1].fields.a is None for v in ctx.strokes.values())
+
+
+def test_cached_stroke_keeps_the_warm_start(monkeypatch):
+    marker = np.ones(2)
+    ctx, starts = warm_ctx(monkeypatch, lambda n: marker if n == 1 else None)
+    ctx.stroke(RPM, 1.0)
+    ctx.stroke(RPM, 2.0)
+    ctx.stroke(RPM, 3.0)
+    assert ctx.warm is marker and starts[2] is marker
+
+
+def test_cancel_still_interrupts(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch, lambda n: None)
+    ctx.cancel = lambda: True
+    with pytest.raises(InterruptedError):
+        ctx.stroke(RPM, 1.0)
+    assert starts == []
