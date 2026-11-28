@@ -81,6 +81,29 @@
 
 ---
 
+### Task 2b: Nearest earlier solution per angle (amends Task 2)
+
+Measured after Task 2 (2026-11-29): numbers equal (largest relative difference 4.6e-13, 214 strokes) but the rating takes 3804.6 s against 5140.8 s, 26 % faster. A warm start only helps when the new currents are near the old ones (Newton iterations, cold against warm from a stored 10 A solution: 10.3 A 11 against 4; 12 A 14 against 6; 15 A 14 against 7; 20 A 14 against 8; 5 A 8 against 8; 2 A 6 against 15). Task 2 starts from the previous stroke whatever its distance.
+
+**Files:**
+- Modify: `src/srmcore/maps/stroke.py` (`stroke_fields`: `start` may hold `None` rows)
+- Modify: `src/srmapp/thermal.py` (`ThermalContext`: the held solutions and the per-angle choice)
+- Test: `tests/maps/test_stroke.py`, `tests/app/test_thermal_drag.py`
+- Modify: `tests/maps/engine_digest_pin.json` (`python tools/engine_digest.py --update`; no `ENGINE_REVISION` bump, same ruling as Task 1)
+
+**Interfaces:**
+- Consumes: Task 1 and Task 2 as built (`stroke_fields(start=...)`, `StrokeFields.a`, `ThermalContext.warm`).
+- Produces: `stroke_fields(..., start: np.ndarray | Sequence[np.ndarray | None] | None = None)`: one entry per angle, a node vector or `None` (that angle solves cold); the length check stays (one entry per angle). In `srmapp.thermal`: `WARM_KEEP = 6` (solutions held, newest kept) and `WARM_NEAR = 0.4` (largest accepted relative current distance). `ThermalContext.warm` becomes a list of `(coil, a)` pairs, `coil` the stroke's `(n_t, n_phases)` coil currents and `a` its solved `(n_t, n_nodes)` node vectors, at most `WARM_KEEP` long, oldest dropped first. For angle k of a new stroke with coil currents `c`, each held pair gives `d = max|c[k] - coil[k]| / max(max|c[k]|, max|coil[k]|)` (0 when both are zero); the pair with the smallest `d` supplies `a[k]` when `d <= WARM_NEAR`, else the angle's start entry is `None`. A stroke served from the cache (`fields.a is None`) adds nothing. Stored strokes still carry `fields.a = None`.
+
+- [ ] **Step 1: Write the failing tests.** `tests/maps/test_stroke.py`: `test_start_rows_may_be_none`: a `start` list with `None` for half the angles gives B equal to the cold stroke (`rtol=1e-9`), and the recorded `initial` argument of the patched `solve_point` is `None` exactly for those angles. `tests/app/test_thermal_drag.py` (stub `stroke_losses` as in Task 2): `test_nearest_solution_per_angle`: with held strokes at coil currents 10 and 20 (scaled copies of one waveform) a new stroke at 11 gets the 10 solution at every angle; one at 19 gets the 20 solution; `test_far_angles_start_cold`: a new stroke at 2 with only a 10 solution held gets `None` at every angle (`d = 0.8`); `test_zero_current_angles_match`: angles where both strokes carry zero current use the held solution (`d = 0`); `test_held_solutions_capped`: after `WARM_KEEP + 3` strokes `len(ctx.warm) == WARM_KEEP`, the oldest gone; `test_stored_strokes_still_drop_the_solution` stays.
+- [ ] **Step 2: Run** the new tests; expected: FAIL.
+- [ ] **Step 3: Implement** the two interface changes; build the `start` list in `ThermalContext.stroke` from the held pairs before calling `stroke_losses`, vectorised over angles with NumPy.
+- [ ] **Step 4: Run** `tests/maps` (not slow), `tests/app` (not slow), `tests/test_import_rules.py`; expected: PASS. Update the digest pin; run `tests/maps/test_engine_revision.py`.
+- [ ] **Step 5: Equality and timing run** (about 30 to 60 min, background with `systemd-run --user --scope -p MemoryMax=20G`, `--cache-dir` on `/home`, not `/tmp`, which is tmpfs and fills): `examples/rating_timing.py --preset screening --cache-dir DIR --json /tmp/speedup2_screening.json`, then `examples/rating_compare.py` against `docs/validation/bike_gates_rating_screening.json`; expected: exit 0, 214 strokes. Report the new `rating_s`. If a rated number differs by more than 1e-6 or the stroke count differs, stop (BLOCKED) with the numbers.
+- [ ] **Step 6: Commit** `git add -A src tests && git commit -m "Rating: start each angle from the nearest earlier solution, cold when none is near"`.
+
+---
+
 ### Task 3: Assumed expansion coefficient for 10JNEX900
 
 **Files:**
