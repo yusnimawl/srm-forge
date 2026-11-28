@@ -57,6 +57,7 @@ class StrokeFields:
     b_coil: np.ndarray            # (n_t, n_coil, 2) T, stator frame
     coil_side: np.ndarray         # (n_coil,) coil region name
     coil_areas: np.ndarray        # (n_coil,) m²
+    a: np.ndarray | None = None   # (n_t, n_nodes) solved node vectors, a `start` for a neighbouring stroke; None from the cache
 
 
 def stroke_angles(static: StaticMesh, period: float, n: int = DEFAULT_STROKE_ANGLES) -> np.ndarray:
@@ -151,9 +152,14 @@ def _locate(tree: cKDTree, tri_nodes: np.ndarray, points: np.ndarray) -> np.ndar
 
 
 def _solve_job(job):
-    angle, currents = job
-    r = solve_point(_WORKER["static"], _WORKER["design"], angle, currents, _WORKER["solver"], keep_field=True)
-    return r.status, (None if r.status is SolveStatus.NONCONVERGED else r.field.b)
+    angle, currents, a0 = job
+    args = (_WORKER["static"], _WORKER["design"], angle, currents, _WORKER["solver"])
+    r = solve_point(*args, initial=a0, keep_field=True)
+    if a0 is not None and r.status is SolveStatus.NONCONVERGED:
+        r = solve_point(*args, keep_field=True)
+    if r.status is SolveStatus.NONCONVERGED:
+        return r.status, None, None
+    return r.status, r.field.b, r.field.a
 
 
 def _key(design, angles, currents, solver) -> str:
@@ -170,36 +176,44 @@ def _cache_path(cache_dir, design, angles, currents, solver) -> Path:
     return Path(cache_dir) / "strokes" / f"{_key(design, angles, currents, solver)}.npz"
 
 
-def _raw_fields(static, design, angles, currents, solver, workers, progress, cancel):
-    """Per angle B on the stator iron (stator frame), rotor iron (rotor frame) and coil elements (stator frame)."""
+def _raw_fields(static, design, angles, currents, solver, workers, progress, cancel, start=None):
+    """Per angle B over all triangles (stator frame) and the node vector A; each solve starts from the row of
+    `start` when given."""
     circuits = tuple(chr(ord("A") + k) for k in range(design.machine.n_phases))
-    jobs = [(float(a), dict(zip(circuits, map(float, row)))) for a, row in zip(angles, currents)]
+    jobs = [(float(a), dict(zip(circuits, map(float, row))), None if start is None else start[k])
+            for k, (a, row) in enumerate(zip(angles, currents))]
     rows = map_ordered(_solve_job, jobs, workers=workers, initializer=_init_worker,
                        initargs=(static, design, solver, 1 if workers > 1 else None),
                        cancel=cancel, progress=progress)
     if any(r is None for r in rows):
         raise InterruptedError("stroke solve cancelled")
-    for angle, (status, _) in zip(angles, rows):
+    for angle, (status, _, _) in zip(angles, rows):
         if status is SolveStatus.NONCONVERGED:
             raise MapFailed([f"the solve at rotor angle {math.degrees(angle):.4f} deg did not converge"], 1)
-    return np.stack([b for _, b in rows])                 # (n_t, n_triangles, 2)
+    return np.stack([b for _, b, _ in rows]), np.stack([a for _, _, a in rows])
 
 
 def stroke_fields(static: StaticMesh, design: Design, angles: np.ndarray, currents: np.ndarray, *,
                   solver: str = "ngsolve", workers: int | None = None, cache_dir=None,
                   progress: Callable[[int, int], None] | None = None,
-                  cancel: Callable[[], bool] | None = None) -> StrokeFields:
+                  cancel: Callable[[], bool] | None = None, start: np.ndarray | None = None) -> StrokeFields:
     """B(t) over a stroke. `angles` (n_t,) cover one rotor pole pitch [0, tau) and `currents` (n_t, n_phases)
     are the coil currents per phase at those angles (see `phase_currents`). Raises MapFailed naming the angle
-    of a point that did not converge and InterruptedError when `cancel` fires. With `cache_dir`, the solved fields are stored under `strokes/`."""
+    of a point that did not converge and InterruptedError when `cancel` fires. `start` (n_t, n_nodes) is the `a` of an
+    earlier stroke on the same mesh and angles; a solve that does not converge from it is repeated from zero. With `cache_dir`, the solved fields are stored under `strokes/`."""
     p = design.machine
     angles = np.asarray(angles, dtype=float)
     currents = np.asarray(currents, dtype=float)
     if currents.shape != (len(angles), p.n_phases):
         raise ValueError(f"currents must have shape ({len(angles)}, {p.n_phases}), got {currents.shape}")
+    if start is not None:
+        start = np.asarray(start, dtype=float)
+        if start.ndim != 2 or start.shape[0] != len(angles):
+            raise ValueError(f"start must have one row per angle ({len(angles)}), got shape {start.shape}")
     adapter = make_solver(solver)
     path = None if cache_dir is None else _cache_path(cache_dir, design, angles, currents, adapter)
     loaded = None
+    a = None
     if path is not None and path.exists():
         try:
             with np.load(path) as f:
@@ -212,8 +226,8 @@ def stroke_fields(static: StaticMesh, design: Design, angles: np.ndarray, curren
     kind_r = np.array([static.region_kind[n] for n in static.region_names])[static.rotor.region_ids]
     s_iron, r_iron, s_coil = kind_s == "stator_iron", kind_r == "rotor_iron", kind_s == "coil"
     if loaded is None:
-        raw = _raw_fields(static, design, angles, currents, solver,
-                          default_workers(workers, len(angles)), progress, cancel)
+        raw, a = _raw_fields(static, design, angles, currents, solver,
+                             default_workers(workers, len(angles)), progress, cancel, start)
         loaded = (raw[:, :n_s_tri][:, s_iron], raw[:, :n_s_tri][:, s_coil],
                   raw[:, n_s_tri:n_s_tri + n_r_tri][:, r_iron])
         if path is not None:
@@ -229,7 +243,7 @@ def stroke_fields(static: StaticMesh, design: Design, angles: np.ndarray, curren
     _, as_ = _triangle_geometry(static.stator.nodes, static.stator.triangles)
     names = np.array(static.region_names)[static.stator.region_ids]
     return StrokeFields(angles=angles, stator=stator, rotor=rotor, b_coil=b_coil, coil_side=names[s_coil],
-                        coil_areas=as_[s_coil])
+                        coil_areas=as_[s_coil], a=a)
 
 
 def iron_waveforms(static: StaticMesh, design: Design, angles: np.ndarray, b_stator: np.ndarray,
