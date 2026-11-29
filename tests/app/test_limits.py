@@ -228,6 +228,24 @@ def test_gap_limit_full_closure_pass_and_fail():
     assert lim.status == "fail" and lim.value == pytest.approx(1.1 * half)
 
 
+def test_gap_limit_runs_with_assumed_expansion():
+    from srmapp.limits import GAP_SHARE, gap_limit
+    m = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))
+    half = GAP_SHARE * m.air_gap
+    ok = {"continuous_overspeed": _gc(0.9 * half, 0.0), "peak_overspeed": _gc(0.5 * half, 0.0)}
+    lim = gap_limit(m, _gap_rating(ok))
+    assert lim.status in ("pass", "fail") and "assumption" in lim.caveat
+    assert "assumption" not in gap_limit(make_8_6(), _gap_rating(ok)).caveat   # default materials carry no grade C expansion
+
+
+def test_gap_limit_not_run_without_expansion():
+    from srmapp.limits import gap_limit
+    m = make_8_6(materials=RegionMaterials(stator="M19", rotor="10JNEX900"))
+    half = 0.5 * m.air_gap
+    cases = {"continuous_overspeed": _gc(None, 0.5 * half), "peak_overspeed": _gc(None, 0.5 * half)}
+    assert gap_limit(m, _gap_rating(cases, rotor_c=70.0)).status == "not_run"
+
+
 def test_gap_limit_centrifugal_only_and_not_run():
     from srmapp.limits import gap_limit
     m = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))

@@ -50,7 +50,8 @@ def test_10jnex900_conductivity_grade_c():
     t = load_material("10JNEX900").thermal
     assert t.conductivity == 18.6 and t.confidence == "C"
     assert t.specific_heat == 438.0  # carried over from Faiz 2009, owner decision 2026-11-27
-    assert t.expansion is None and t.conductivity_through_stack is None
+    assert t.expansion == 1.2e-5 and t.conductivity_through_stack is None
+    assert "assumption" in t.provenance.source
 
 
 def test_copper_and_steel_1010_blocks():
