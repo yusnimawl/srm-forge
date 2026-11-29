@@ -1,8 +1,9 @@
 """Requirements to scored candidates: generate, stage-1 filter, stage-2 evaluation, Pareto set (v0 spec §4)."""
 import math
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol, TypeVar
 
 import numpy as np
 
@@ -75,33 +76,21 @@ class SearchResult:
 
     def recommended(self) -> tuple[Evaluation, ...]:
         """Feasible designs with finite rated values, lightest first (ties: higher rated continuous kW/kg first)."""
-        ok = [e for e in self.evaluations if e.feasible and math.isfinite(e.rated_continuous_kw_per_kg)
-              and math.isfinite(e.rated_peak_kw_per_kg)]
-        return tuple(sorted(ok, key=lambda e: (e.mass_kg, -e.rated_continuous_kw_per_kg)))
+        return recommended(self.evaluations)
 
     def margin_sensitive(self) -> tuple[Evaluation, ...]:
         """Evaluated designs lighter than the first recommended one that fail only the rated set: their nominal
         check holds and no hard limit fails."""
-        rec = self.recommended()
-        if not rec:
-            return ()
-        return tuple(e for e in self.evaluations if e.mass_kg < rec[0].mass_kg and not e.feasible
-                     and e.nominal_check is not None and e.nominal_check.holds
-                     and not any(lim.status == "fail" for lim in e.limits))
+        return margin_sensitive(self.evaluations)
 
     @property
     def recommendation(self) -> Evaluation | None:
         """The first recommended design, unless a lighter evaluated design holds the nominal check."""
-        rec = self.recommended()
-        return rec[0] if rec and not self.margin_sensitive() else None
+        return recommendation(self.evaluations)
 
     @property
     def notes(self) -> tuple[str, ...]:
-        if self.recommended():
-            return (PEAK_BAND_NOTE,)
-        if any(e.feasible and not math.isfinite(e.rated_continuous_kw_per_kg) for e in self.evaluations):
-            return (NOT_RATED_NOTE,)
-        return ()
+        return search_notes(self.evaluations)
 
     def pareto(self, maximize=(True, True)) -> tuple[Evaluation, ...]:
         """Non-dominated feasible designs over (rated continuous, rated peak) kW/kg; unrated designs are left out."""
@@ -113,14 +102,69 @@ class SearchResult:
         return tuple(e for e, keep in zip(ok, pareto_mask(values, maximize)) if keep)
 
 
+@dataclass(frozen=True)
+class PriorEvaluation:
+    """What `run_search` needs of an already finished design: its status, feasibility and error text."""
+    status: str
+    feasible: bool
+    error: str = ""
+
+
+class Rankable(Protocol):
+    feasible: bool
+    mass_kg: float
+    rated_continuous_kw_per_kg: float
+    rated_peak_kw_per_kg: float
+    nominal_holds: bool
+    hard_limit_failed: bool
+
+
+R = TypeVar("R", bound=Rankable)
+
+
+def recommended(evals: Sequence[R]) -> tuple[R, ...]:
+    """Feasible designs with finite rated values, lightest first (ties: higher rated continuous kW/kg first)."""
+    ok = [e for e in evals if e.feasible and math.isfinite(e.rated_continuous_kw_per_kg)
+          and math.isfinite(e.rated_peak_kw_per_kg)]
+    return tuple(sorted(ok, key=lambda e: (e.mass_kg, -e.rated_continuous_kw_per_kg)))
+
+
+def margin_sensitive(evals: Sequence[R]) -> tuple[R, ...]:
+    """Designs lighter than the first recommended one that fail only the rated set: their nominal check holds and
+    no hard limit fails."""
+    rec = recommended(evals)
+    if not rec:
+        return ()
+    return tuple(e for e in evals if e.mass_kg < rec[0].mass_kg and not e.feasible
+                 and e.nominal_holds and not e.hard_limit_failed)
+
+
+def recommendation(evals: Sequence[R]) -> R | None:
+    """The first recommended design, unless a lighter evaluated design holds the nominal check."""
+    rec = recommended(evals)
+    return rec[0] if rec and not margin_sensitive(evals) else None
+
+
+def search_notes(evals: Sequence[Rankable]) -> tuple[str, ...]:
+    if recommended(evals):
+        return (PEAK_BAND_NOTE,)
+    if any(e.feasible and not math.isfinite(e.rated_continuous_kw_per_kg) for e in evals):
+        return (NOT_RATED_NOTE,)
+    return ()
+
+
 def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *, solver: str = "ngsolve",
                workers: int | None = None, cache_dir=None,
                progress: Callable[[int, int], None] | None = None,
                point_progress: Callable[[int, int, int, int], None] | None = None,
                cancel: Callable[[], bool] | None = None,
-               on_fields: "Callable[[str, ThermalFields], None] | None" = None) -> SearchResult:
+               on_fields: "Callable[[str, ThermalFields], None] | None" = None,
+               on_evaluation: Callable[[Evaluation, float], None] | None = None,
+               done: Mapping[str, PriorEvaluation] | None = None) -> SearchResult:
     """`progress(done, total)` after each stage-2 design; `point_progress(design, designs, points_done, points)`
-    while each design's map is built."""
+    while each design's map is built; `on_evaluation(evaluation, seconds)` after each new evaluation. A design
+    whose id is in `done` is not evaluated again: it counts toward the budget, the per-pole-set cap and the
+    same-failure stop, and appears in none of `evaluations`, `progress` or `on_evaluation`."""
     dropped_sets, pole_sets = {}, []
     for ns, nr, m in settings.pole_sets:
         lim = frequency_limit(nr, req)
@@ -154,41 +198,47 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     evaluations: list[Evaluation] = []
     feasible_in = dict.fromkeys(queues, 0)
     cancelled, stopped, failures = False, "", {}
-    done = 0
-    while done < budget and not (cancelled or stopped):
+    n_done = 0
+    while n_done < budget and not (cancelled or stopped):
         live = [k for k, q in queues.items() if q and (settings.per_pole_set is None or feasible_in[k] < settings.per_pole_set)]
         if not live:
             break
         # lightest head first within a round
         for key in sorted(live, key=lambda k: queues[k][0][1].mass.total):
-            if done == budget:
+            if n_done == budget:
                 break
             if cancel is not None and cancel():
                 cancelled = True
                 break
             candidate, stage = queues[key].pop(0)
-            done += 1
+            n_done += 1
             on_point = None if point_progress is None else (
-                lambda d, t, i=done, n=budget: point_progress(i, n, d, t))
-            evaluation = evaluate_stage2(candidate, req, stage, grid=settings.grid, j_peak=settings.j_peak,
-                                         j_limit=settings.j_limit, j_peak_max=settings.peak_cap,
-                                         margin=margin, solver=solver, workers=workers, scan_workers=workers,
-                                         cache_dir=cache_dir, progress=on_point, cancel=cancel,
-                                         thermal=settings.thermal, n_speeds=settings.n_speeds,
-                                         fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
-            if evaluation.status == "cancelled":
-                cancelled = True
-                break
-            evaluations.append(evaluation)
-            if evaluation.feasible:
+                lambda d, t, i=n_done, n=budget: point_progress(i, n, d, t))
+            prior = None if done is None else done.get(candidate.id)
+            if prior is None:
+                started = time.monotonic()
+                evaluation = evaluate_stage2(candidate, req, stage, grid=settings.grid, j_peak=settings.j_peak,
+                                             j_limit=settings.j_limit, j_peak_max=settings.peak_cap,
+                                             margin=margin, solver=solver, workers=workers, scan_workers=workers,
+                                             cache_dir=cache_dir, progress=on_point, cancel=cancel,
+                                             thermal=settings.thermal, n_speeds=settings.n_speeds,
+                                             fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
+                if evaluation.status == "cancelled":
+                    cancelled = True
+                    break
+                evaluations.append(evaluation)
+                if on_evaluation is not None:
+                    on_evaluation(evaluation, time.monotonic() - started)
+                prior = PriorEvaluation(evaluation.status, evaluation.feasible, evaluation.error)
+                if progress is not None:
+                    progress(n_done, budget)
+            if prior.feasible:
                 feasible_in[key] += 1
-            if progress is not None:
-                progress(done, budget)
-            if evaluation.status not in ("ok", "no_winding"):
-                failures[evaluation.status] = failures.get(evaluation.status, 0) + 1
-                if failures[evaluation.status] == MAX_SAME_FAILURES:
-                    stopped = (f"stopped after {MAX_SAME_FAILURES} evaluations failed with {evaluation.status}: "
-                               f"{evaluation.error}")
+            if prior.status not in ("ok", "no_winding"):
+                failures[prior.status] = failures.get(prior.status, 0) + 1
+                if failures[prior.status] == MAX_SAME_FAILURES:
+                    stopped = (f"stopped after {MAX_SAME_FAILURES} evaluations failed with {prior.status}: "
+                               f"{prior.error}")
                     break
     return SearchResult(req, len(candidates), dropped, len(scored) - len(passing), tuple(evaluations), cancelled, limit_rejected,
                         dropped_sets, stopped)
