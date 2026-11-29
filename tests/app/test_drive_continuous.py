@@ -202,3 +202,25 @@ def test_min_copper_and_fixed_stroke_continuous(monkeypatch):
     # a lower torque at a speed that allows single pulses keeps psi_on at 0
     low = drive.min_copper_stroke(MAP, MACHINE, 400.0, 0.1, 1500.0, 0.5)
     assert low.psi_on == 0.0
+
+
+def test_refined_grid_is_near_a_fine_uniform_grid():
+    rpm, volts = 40000.0, 100.0                     # continuous strokes; the 8-level grid is 20 % high at half the top
+    top = drive.envelope(MAP, MACHINE, volts, 0.1, [rpm]).torque[0]
+    target = 0.5 * top
+    coarse = drive.min_copper_stroke(MAP, MACHINE, volts, 0.1, rpm, target, n_refine=1)
+    fine = drive.min_copper_stroke(MAP, MACHINE, volts, 0.1, rpm, target, n_limits=96, n_refine=1)
+    s = drive.min_copper_stroke(MAP, MACHINE, volts, 0.1, rpm, target)
+    assert coarse.i_rms > 1.03 * fine.i_rms          # the test has teeth
+    assert s.i_rms <= coarse.i_rms * (1 + 1e-12)     # the fine pass only adds candidates
+    assert s.i_rms <= 1.03 * fine.i_rms and s.torque_avg >= target and s.valid
+
+
+def test_refine_bracket_from_zero(monkeypatch):
+    seen = []
+    real = drive._tables
+    monkeypatch.setattr(drive, "_tables", lambda r, p, lim, n: seen.append(lim) or real(r, p, lim, n))
+    drive.min_copper_stroke(MAP, MACHINE, 400.0, 0.1, 1500.0, 0.02)    # 2.5 A (k = 1) reaches 0.0239 N·m
+    top = float(MAP.currents[-1])
+    assert seen[:8] == pytest.approx([k / 8 * top for k in range(1, 9)])
+    assert seen[8:] == pytest.approx([j / drive.N_REFINE * top / 8 for j in range(1, drive.N_REFINE)])

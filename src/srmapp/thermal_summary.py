@@ -116,9 +116,10 @@ def _all_shares(rating: Rating) -> list[dict]:
 
 
 def iron_band(rating: Rating, n_rotor_poles: int) -> tuple[float, float]:
-    """Lowest and highest unfavourable iron factor over the rated speeds (stator electrical frequency rpm/60 x N_r)."""
-    k = [k_iron_hi(s.rpm / 60 * n_rotor_poles) for s in rating.rated]
-    return min(k, default=1.0), max(k, default=1.0)
+    """Lowest single-pulse and highest continuous-conduction unfavourable iron factor over the rated speeds (stator
+    electrical frequency rpm/60 x N_r): the band the rated set can use."""
+    f = [s.rpm / 60 * n_rotor_poles for s in rating.rated]
+    return min((k_iron_hi(x) for x in f), default=1.0), max((k_iron_hi(x, continuous=True) for x in f), default=1.0)
 
 
 def _speed(s: SpeedRating, req: Requirements, limit_c: float) -> dict:

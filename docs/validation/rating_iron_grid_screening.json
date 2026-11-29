@@ -1,0 +1,24 @@
+{
+ "rating_s": 1424.0933032469984,
+ "total_s": 1709.2910365940006,
+ "seconds": {
+  "coefficients": 0.0,
+  "build_network": 1.4,
+  "drive_search": 75.5,
+  "field_solves": 1105.0,
+  "stroke_losses_total": 1293.3,
+  "point_heat": 1.1,
+  "thermal_steady": 23.7,
+  "thermal_transient": 11.2
+ },
+ "calls": {
+  "coefficients": 42,
+  "build_network": 42,
+  "drive_search": 90,
+  "field_solves": 84,
+  "stroke_losses_total": 84,
+  "point_heat": 55,
+  "thermal_steady": 57,
+  "thermal_transient": 8
+ }
+}

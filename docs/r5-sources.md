@@ -472,7 +472,7 @@ V4 inputs added at the run (2026-11-27, `docs/validation/r5_v4_kiyota.json`, res
 
 | Input | Value | Status |
 |---|---|---|
-| Iron loss M | 4400 W from Table III (b), 600 W from (c); nominal = M / `K_IRON_HI` at 1500 Hz, rated = M | printed at 8700 and 7500 r/min; routed through `K_IRON_HI` 3.2, a measured-over-model factor, not a prediction |
+| Iron loss M | 4400 W from Table III (b), 600 W from (c); nominal = M / `K_IRON_HI` at 1500 Hz, rated = M | printed at 8700 and 7500 r/min; routed through `K_IRON_HI` 3.3 (since 2026-11-29), a measured-over-model factor, not a prediction |
 | Model iron loss at (b) | the PR #44 continuous-conduction model value, for comparison only | not an input; R3 finding 2 |
 | Winding resistance | 92.5 mOhm nominal, row up to 97.8 mOhm | 5.3 mOhm of the printed 97.8 is connections and terminal wiring (pp. 5714-5715); winding alone 92.5 to 92.9 mOhm |
 | Ambient | 25 degC | **gap**, assumed; row 40 degC (+0.02 K) |

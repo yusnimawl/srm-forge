@@ -21,7 +21,7 @@ from srmcore.thermal.solve import HotSpot, ThermalSolver
 
 from . import __version__
 from .case import CaseInputs, map_request
-from .cooling import ROWS, CoolingSetup, K_IRON_HI, coefficients
+from .cooling import ROWS, CoolingSetup, K_IRON_HI, K_IRON_HI_CONTINUOUS, coefficients
 from .drive.envelope import envelope, min_copper_stroke
 from .evaluate import END_IMAGE_FACTOR, Evaluation
 from .losses import N_ANGLES, _capped, check_loss_data, phase_current_samples, stroke_losses
@@ -218,6 +218,11 @@ class Rating:
     srmapp_version: str
 
 
+def iron_factor(coeffs, trace) -> float:
+    """The rated iron factor for a stroke: the continuous-conduction one when the flux does not die away (`psi_on` > 0)."""
+    return coeffs.iron_factor_continuous if trace.psi_on > 0 else coeffs.iron_factor
+
+
 def required_torques(req: Requirements, rpm: float) -> tuple[float | None, float]:
     """(continuous torque or None, peak torque) in N·m the requirements ask for at `rpm`."""
     omega = max(rpm, req.base_speed_rpm) * 2 * math.pi / 60
@@ -342,7 +347,7 @@ class ThermalContext:
         s = self.stroke(rpm, em_top)
         if s is None:
             return em_top / coeffs.torque_factor, True
-        loss = (s[1].iron_w * coeffs.iron_factor + mech.total_w) / omega
+        loss = (s[1].iron_w * iron_factor(coeffs, s[0]) + mech.total_w) / omega
         return max(em_top / coeffs.torque_factor - loss, 0.0) * (1.0 - DRAG_TOL), False
 
     def load_at(self, rpm, rows):
@@ -368,7 +373,7 @@ class ThermalContext:
                     continue
                 n += 1
                 trace, sl = s
-                need = (torque + (sl.iron_w * coeffs.iron_factor + mech.total_w) / omega) * coeffs.torque_factor
+                need = (torque + (sl.iron_w * iron_factor(coeffs, trace) + mech.total_w) / omega) * coeffs.torque_factor
                 if trace.torque_avg >= need * (1.0 - DRAG_TOL):
                     break
                 hist.append((ask, need))
@@ -385,7 +390,7 @@ class ThermalContext:
                 raise RuntimeError(f"no stroke covers the shaft torque {torque:g} N.m plus the loss torque within "
                                    f"{DRAG_MAX_STROKES} strokes at {rpm:g} rpm (last need {need:g} N.m)")
             heat = point_heat(sl, trace, domain, self.static, self.hot, self.wire, self.machine, self.limit,
-                              coeffs.iron_factor, rpm, mech)
+                              iron_factor(coeffs, trace), rpm, mech)
             return load_fn(heat, net, self.machine, self.hot)
         return load
 
@@ -517,8 +522,10 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
     notes: list[str] = []
     if setup.placeholder:
         notes.append("cooling uses owner placeholders (ambient, housing or jacket dimensions and flow): ratings are not final")
-    notes.append(f"iron loss rated at x{K_IRON_HI[0][1]:g} up to {K_IRON_HI[0][0]:g} Hz, rising to "
-                 f"x{K_IRON_HI[-1][1]:g} at {K_IRON_HI[-1][0]:g} Hz (K_IRON_HI band)")
+    notes.append(f"iron loss rated at x{K_IRON_HI[0][1]:g} up to {K_IRON_HI[0][0]:g} Hz rising to "
+                 f"x{K_IRON_HI[-1][1]:g} at {K_IRON_HI[-1][0]:g} Hz for single-pulse strokes, and "
+                 f"x{K_IRON_HI_CONTINUOUS[0][1]:g} to x{K_IRON_HI_CONTINUOUS[-1][1]:g} for continuous-conduction "
+                 f"strokes (K_IRON_HI, K_IRON_HI_CONTINUOUS)")
     probe = mechanical_loss(machine, req.bearing, req.max_speed_rpm)
     notes.extend(probe.notes)
     notes.append("windage heats the rotor iron and bearing friction heats the end caps; the rated set takes the high end of both bands")

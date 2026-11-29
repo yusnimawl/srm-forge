@@ -256,7 +256,7 @@ Findings:
    single-pulse rows (a), (c), f1 to f5 at 16.3 mm and f1 to f4 at 15.5 mm equal the 2026-11-18 rows exactly.
 3. Stator yoke 16.3 or 15.5 mm changes the ratios by at most 5 % at the single-pulse points (the table below); at
    15.5 mm the 30 kW point at 13 900 r/min (f5) also has a stroke, now in continuous conduction.
-4. **How `K_IRON_HI` = 3.2 was chosen.** It is the largest measured-over-model ratio at or below 1.5 kHz, 3.170 (torque stroke at (a), yoke 16.3 mm), rounded up. The current-stroke rule would give 3.08. Above 1.5 kHz the curve is linear to 7.0 at 2.78 kHz.
+4. **How `K_IRON_HI` was chosen.** On 2026-11-27 it was 3.2 (the largest ratio at or below 1.5 kHz, 3.170, rounded up). It is 3.3 since 2026-11-29, with a second curve for continuous conduction: see "Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below. Above 1.5 kHz the single-pulse curve is linear to 7.0 at 2.78 kHz.
 5. **The measurement leaves the mechanical loss out.** Table III prints "Mechanical loss" in its own row (0.2, 0.7 and 0.6 kW at (a), (b) and (c)), its efficiencies close only with that loss outside "iron and other", and the paper says the iron and other losses are the input less the output, the copper loss and the mechanical loss (2014 pp. 5718 to 5719). So `K_IRON_HI` holds no windage or friction, and the rated set counts them once.
 
 ### Continuous-conduction points (2026-11-27)
@@ -301,14 +301,9 @@ move the RMS by up to 3.5 %; here the 117.4 A row is 9.7 % under the measured 13
 The 10.23 ratio at 15.5 mm is a valid point at 0.4 % under the torque, closer to the measured torque than the torque
 row (+3.4 %), but 9.7 % under the measured RMS.
 
-Open item: the current-limit grid resolution. It moves the continuous-conduction RMS by up to about 16 % for a 0.4 %
-change in torque, which matters for the bike search against the 10 to 15 % target.
+Open item, closed 2026-11-29: the current-limit grid resolution. The refined grid in "Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below puts the (b) current variant at 129.8 A and 130.1 A.
 
-**The three new points and `K_IRON_HI`.** Measured "iron and other" over model iron is 9.3 to 9.8 at (b), 9.9 to
-10.0 at 59 kW and 12.2 to 12.8 at 99 kW, 6.5 at the 15.5 mm 30 kW point (at 15 % more torque than the measured). The `K_IRON_HI` curve (3.2 up to 1.5 kHz,
-linear to 7.0 at 2.78 kHz): the continuous points at 9.3 to 12.8 sit above the 3.2 to 7.0 curve, so at high power the rated iron factor is on the unsafe side.
-The measured figure also holds stray and AC copper loss, which the data do not separate, so the ratios over-state
-the iron error. The continuous-point ratios (9.3 to 12.8 measured over model) are a factor of 9 to 13 against the owner's 10 to 15 % accuracy target for the iron loss, and the rated factor `K_IRON_HI` (3.2 to 7.0) does not cover them: this is the unsafe side. Changing `K_IRON_HI` is not in this plan; it stays an open item.
+**The three new points and `K_IRON_HI` (2026-11-27 reading).** Measured "iron and other" over model iron is 9.3 to 9.8 at (b), 9.9 to 10.0 at 59 kW and 12.2 to 12.8 at 99 kW, 6.5 at the 15.5 mm 30 kW point (at 15 % more torque than the measured). The single-pulse curve (3.2 to 7.0) did not cover them, so the rated iron factor was on the unsafe side at high power. The measured figure also holds stray and AC copper loss, which the data do not separate, so the ratios over-state the iron error. Fixed on 2026-11-29: a separate continuous curve covers them (next section).
 
 **Mutual coupling is not modelled.** In continuous conduction every phase carries current at every angle (all three
 phases of the 18/12; on an 8/6 the phases overlap far more than in single pulse). The maps hold one excited phase and
@@ -344,3 +339,51 @@ Region shares of the repo 8/6 (10JNEX900), same run: stator yoke 40.7 %, stator 
 Yan et al. 52.9 / 23.9 / 23.2 % (qualitative; different machine and material).
 
 Superseded by the `full` run above (screening and `full` agree within about 5 % on these two rows).
+
+## Refined current-limit grid and conduction-mode iron factor (2026-11-29)
+
+Branch `iron-factor`, srmapp 0.14.0, LattePanda, `full` preset. Records: `docs/validation/kiyota_current_grid.json` (grid study), `kiyota_grid_16p3.json` and `kiyota_grid_15p5.json` (re-run, stator yoke 16.3 and 15.5 mm).
+
+**Grid.** `min_copper_stroke` keeps its 8 coarse current limits and adds a fine pass (`N_REFINE`) below the lowest feasible level. Strokes (RMS A, torque N·m) at yoke 16.3 mm, coarse / refined / 192-level reference:
+
+| Point | Coarse | Refined | Reference |
+|---|---|---|---|
+| (a) | 128.21, 209.04 | 128.17, 209.08 | 127.98, 209.05 |
+| (b), 113 N·m | 136.67, 117.66 | 118.85, 113.77 | 117.84, 113.52 |
+| f7, 99 kW | 111.70, 69.06 | 109.22, 69.13 | 108.10, 68.55 |
+| (c), f1 to f6 | single pulse or unaffected: coarse and refined equal | | within 0.03 % of the reference RMS |
+
+At 15.5 mm: (b) 136.49 / 119.17 / 118.17 A, f5 38.26 / 33.22 / 33.22 A (the 15 % torque overshoot is gone). The refined grid is within 1.1 % of the 192-level reference RMS on every point (0.9 % at (b), 1.0 % at f7) and costs about 2x the coarse time (1.2 to 3.6 s against 0.6 to 1.8 s per point).
+
+**(b) current variant.** The stroke with the measured 130 A RMS now lands: 129.8 A (16.3 mm, -0.15 %) and 130.1 A (15.5 mm, +0.08 %), within 0.5 %. The torque stroke needs 118.8 A and 119.2 A at 113.8 and 113.6 N·m (+0.7 % and +0.5 % torque).
+
+**Re-run ratios** (measured iron and other over model iron, torque stroke; yoke 16.3 / 15.5 mm):
+
+| Point | r/min | Conduction | Ratio |
+|---|---|---|---|
+| (a) | 2768 | single pulse | 3.204 / 3.098 |
+| (b) | 8700 | continuous | 10.884 / 10.320 |
+| (c) | 7500 | single pulse | 2.909 / 2.778 |
+| f1 to f4 (single pulse) | 13 900 | single pulse | 5.066 to 6.077 / 4.950 to 5.898 |
+| f5, 30 kW | 13 900 | single pulse / continuous | 6.961 / 6.521 |
+| f6, 59 kW | 13 900 | continuous | 9.983 / 9.886 |
+| f7, 99 kW | 13 900 | continuous | 12.953 / 12.341 |
+
+Current variants (RMS held at the measured value): (a) 3.077 / 3.009, (b) 9.938 / 9.281, (c) 2.758 / 2.724.
+
+**Why `K_IRON_HI`(1500) moved from 3.2 to 3.3.** The single-pulse point (a) torque ratio went from 3.170 to 3.204 at 16.3 mm (3.082 to 3.098 at 15.5 mm) because the fine levels now reach that point: refined 128.17 A, coarse 128.21 A, reference 127.98 A. The ratio is the largest at or below 1.5 kHz, so the rounded-up value is 3.3.
+
+**Rule R.** Per conduction mode and frequency, take the largest measured-over-model ratio over both yokes and both current variants, rounded up to 0.1.
+
+- Single pulse, 1500 Hz and below: (a) 3.204 gives 3.3 (the (c) ratio is 2.909).
+- Single pulse, 2780 Hz: f5 6.961 gives 7.0.
+- Continuous, 1740 Hz: (b) 10.884 gives 10.9.
+- Continuous, 2780 Hz: f7 12.953 gives 13.0.
+
+Curves: `K_IRON_HI` = ((1500, 3.3), (2780, 7.0)); `K_IRON_HI_CONTINUOUS` = ((1740, 10.9), (2780, 13.0)). Each is linear between its points and held outside them. The continuous curve below 1740 Hz is a held value with no measurement behind it (safe side). The rated set takes the continuous curve for a stroke in continuous conduction and the single-pulse curve for a single pulse, per stroke.
+
+**Accuracy against the owner's 10 to 15 % target.**
+- Current-grid RMS error at a continuous point: up to 16 % before, about 1 % now (at most 1.1 % against the reference).
+- Rated iron heat at the high-power continuous points was 38 to 71 % of the measured value (the unsafe side). It is now at least 100 % of it (1.00 at f7 and (b)), and about +31 % at the 59 kW point (13.0 against 9.9).
+- The nominal iron loss stays 3 to 13 times below the measured "iron and other" (open: no cited split of stray and AC copper loss).
+- The rating at high speed drops (the safe side), and the bike's rated power at high speed goes down.

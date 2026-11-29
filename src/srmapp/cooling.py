@@ -23,14 +23,23 @@ ROWS = ("iron", "em_torque", "cross_wire", "liner", "contact", "air_gap", "cooli
         "lamination_k", "thermal_mesh", "end_winding_model", "mechanical_loss")
 
 # Iron loss factor at the unfavourable end against the stator electrical frequency (Hz): the measured "iron and other"
-# over the model's iron loss on the Kiyota 18/12 (docs/r3-loss-results.md). Flat outside the points; above 2.78 kHz
-# nothing was measured.
-K_IRON_HI = ((1500.0, 3.2), (2780.0, 7.0))
+# over the model's iron loss on the Kiyota 18/12 (docs/r3-loss-results.md). The 1500 Hz value is rounded up to 0.1 from
+# the largest measured/model ratio at or below 1.5 kHz over both yokes and both current variants. Flat outside the
+# points; above 2.78 kHz nothing was measured.
+K_IRON_HI = ((1500.0, 3.3), (2780.0, 7.0))
 
 
-def k_iron_hi(f_elec_hz: float) -> float:
-    """Unfavourable iron loss factor at stator electrical frequency `f_elec_hz` (K_IRON_HI, linear between points)."""
-    return float(np.interp(f_elec_hz, *zip(*K_IRON_HI)))
+# The same factor for strokes in continuous conduction: measured "iron and other" over model iron at the Kiyota
+# continuous-conduction points, (b) at 1740 Hz and the 59 and 99 kW points at 2780 Hz. Held below 1740 Hz (no
+# continuous point below it) and above 2780 Hz. Rounded up to 0.1 from the largest ratio over both stator yokes and both current variants.
+K_IRON_HI_CONTINUOUS = ((1740.0, 10.9), (2780.0, 13.0))
+
+
+def k_iron_hi(f_elec_hz: float, continuous: bool = False) -> float:
+    """Unfavourable iron loss factor at stator electrical frequency `f_elec_hz` (K_IRON_HI, linear between points);
+    `continuous` takes the larger of it and the continuous-conduction curve (K_IRON_HI_CONTINUOUS)."""
+    k = float(np.interp(f_elec_hz, *zip(*K_IRON_HI)))
+    return max(k, float(np.interp(f_elec_hz, *zip(*K_IRON_HI_CONTINUOUS)))) if continuous else k
 
 TORQUE_FLOOR = 0.10                # spec §7: EM torque factor 1 + max(0.10, R4 total)
 K_RESIN = (1.0, 0.6)               # 6.6 / 7: impregnation, nominal and unfavourable, W/(m K)
@@ -116,6 +125,7 @@ class CoolingSetup(_Frozen):
 @dataclass(frozen=True)
 class Coefficients:
     iron_factor: float
+    iron_factor_continuous: float
     torque_factor: float
     k_cross_wire: float            # W/(m K), winding across the wires
     k_liner: float
@@ -212,6 +222,8 @@ def coefficients(setup: CoolingSetup, machine: RadialSRMParams, rpm: float,
     f_elec = rpm / 60 * machine.n_rotor_poles
     if u("iron") and f_elec > K_IRON_HI[-1][0]:
         notes.append(f"iron factor at {f_elec:.0f} Hz held at the {K_IRON_HI[-1][0]:.0f} Hz value: no measurement above it")
+    if u("iron") and f_elec < K_IRON_HI_CONTINUOUS[0][0]:
+        notes.append(f"continuous-conduction iron factor below {K_IRON_HI_CONTINUOUS[0][0]:.0f} Hz held at its first measured value")
     jk = dict(h_jacket=None, jacket_fluid=None, jacket_flow_m3s=None, jacket_inlet_c=None)
     if (j := setup.jacket) is not None:
         length = j.passes * math.pi * (machine.stator_outer_diameter + setup.housing_thickness)
@@ -241,6 +253,7 @@ def coefficients(setup: CoolingSetup, machine: RadialSRMParams, rpm: float,
 
     return Coefficients(
         iron_factor=k_iron_hi(f_elec) if u("iron") else 1.0,
+        iron_factor_continuous=k_iron_hi(f_elec, continuous=True) if u("iron") else 1.0,
         torque_factor=1.0 + max(TORQUE_FLOOR, em_torque_total or 0.0) if u("em_torque") else 1.0,
         k_cross_wire=k_wire, k_liner=k_liner, liner_thickness=machine.slot_liner_thickness,
         k_impregnation=resin, contact_gap=gap, k_housing=K_HOUSING,

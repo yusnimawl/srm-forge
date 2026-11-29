@@ -151,6 +151,6 @@ def test_nan_speed_is_null_safe():
 
 def test_iron_band_spans_the_rated_speeds():
     r = rating(_rated({2000.0: 1, 6000.0: 1}, {2000.0: 1, 6000.0: 1}))
-    assert ts.iron_band(r, 6) == (3.2, 3.2)               # 200 and 600 Hz, under the first measured point
-    assert ts.iron_band(r, 48) == (pytest.approx(3.4969, abs=1e-4), 7.0)   # 1600 Hz and 4800 Hz (held above the last point)
-    assert ts.summary(r, check(), Req, 6)["iron_band"] == [3.2, 3.2]
+    assert ts.iron_band(r, 6) == (3.3, 10.9)              # 200 and 600 Hz, under the first measured point
+    assert ts.iron_band(r, 48) == (pytest.approx(3.5891, abs=1e-4), 13.0)   # 1600 Hz and 4800 Hz (held above the last point)
+    assert ts.summary(r, check(), Req, 6)["iron_band"] == [3.3, 10.9]
