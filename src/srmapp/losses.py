@@ -215,14 +215,16 @@ def iron_fractions(static, delta: float) -> tuple[np.ndarray, np.ndarray]:
 def stroke_losses(static, design: Design, angles: np.ndarray, coil_currents: np.ndarray, rpm: float, *,
                   solver: str = "ngsolve", workers: int | None = None, cache_dir=None, progress=None, cancel=None,
                   model: LossModel | None = None, cut_process: str = "unspecified",
-                  fractions: dict[float, tuple[np.ndarray, np.ndarray]] | None = None) -> StrokeLoss:
+                  fractions: dict[float, tuple[np.ndarray, np.ndarray]] | None = None,
+                  start: np.ndarray | None = None) -> StrokeLoss:
     """Iron loss of a given stroke: the fields at the rotor `angles` (one pole pitch) with the coil currents
     `coil_currents` (n_angles, n_phases), at `rpm`. `model` replaces the loss model of the iron materials.
     `cut_process` ("unspecified" or a key of CUT_PROCESSES) raises the hysteresis and excess loss near cut edges; `cut_edge_rel` is the iron loss range over the process's
     width coefficient (for "unspecified": wedm low to laser high) relative to `iron_w`. `fractions` caches
-    `iron_fractions(static, delta)` by delta; pass the same dict for every stroke on one static mesh."""
+    `iron_fractions(static, delta)` by delta; pass the same dict for every stroke on one static mesh.
+    `start` (n_angles, n_nodes), the `fields.a` of an earlier stroke, is the first guess of each field solve."""
     fields = stroke_fields(static, design, angles, coil_currents, solver=solver, workers=workers,
-                           cache_dir=cache_dir, progress=progress, cancel=cancel)
+                           cache_dir=cache_dir, progress=progress, cancel=cancel, start=start)
     omega = rpm * 2 * math.pi / 60
     d = design.machine.lamination_thickness
     unspecified = cut_process == "unspecified"

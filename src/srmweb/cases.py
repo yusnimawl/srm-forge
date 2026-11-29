@@ -16,10 +16,11 @@ from srmweb.store import Store
 
 BUDGET_S = {"screening": 228.0, "full": 1560.0}   # map time when no map of that preset has been timed
 # rating span (first thermal callback to return, winding checks included) when none has been timed: screening is
-# the LattePanda time x 1.25 of the rated 8/6 evaluation at shaft torque (docs/validation/bike_gates_rating_screening.json);
-# full and reference are the earlier budgets (2039 s, 8155 s) x 5141 / 738.8, the ratio of the shaft-torque to the
-# EM-torque screening time, and are not measured
-RATING_BUDGET_S = {"screening": 6426.0, "full": 14189.0, "reference": 56747.0}
+# the LattePanda time x 1.25 of the rated 8/6 evaluation at shaft torque with warm-started strokes, 3297.7 s, measured
+# 2026-11-29 (docs/validation/rating_speedup_screening.json); full and reference are the earlier budgets (2039 s, 8155 s)
+# x 5141 / 738.8 (the ratio of the shaft-torque to the EM-torque screening time) x 3297.7 / 5140.8 (the warm-start
+# gain), and are scaled, not measured
+RATING_BUDGET_S = {"screening": 4122.0, "full": 9102.0, "reference": 36402.0}
 SCAN_BUDGET_S = {"auto": 454.1, "fixed": 8.0}    # winding-choice time when none has been timed: LattePanda x 1.25
 _WINDING_FIELD = re.compile(r"^(turns|strands|paths|wire)\b")
 

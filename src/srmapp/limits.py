@@ -129,4 +129,10 @@ def gap_limit(machine: RadialSRMParams, rating) -> Limit:
         values = [c.closure for c in cases]
     worst = max(values)
     note = f"{what} {worst * 1e3:.3f} mm at overspeed against {limit * 1e3:.3f} mm ({GAP_SHARE:g} x air gap)"
-    return Limit("gap_closure", "pass" if worst <= limit else "fail", worst, limit, note)
+    caveat = ""
+    if all(c.closure is not None for c in cases):
+        graded = {load_material(n).thermal for n in (machine.materials.stator, machine.materials.rotor)} - {None}
+        if any(t.confidence == "C" for t in graded):
+            caveat = "expansion coefficient is not measured (grade C data or an assumed value)"
+            note += "; " + caveat
+    return Limit("gap_closure", "pass" if worst <= limit else "fail", worst, limit, note, caveat)

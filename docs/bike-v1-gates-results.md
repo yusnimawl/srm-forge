@@ -52,6 +52,39 @@ The branch log has 214 stroke entries. The evaluate path makes a new context for
 
 `RATING_BUDGET_S` in `src/srmweb/cases.py` was 1063 s (screening), 2039 s (full) and 8155 s (reference). Screening is now 6426 s, the measured 5141 s x 1.25. Full is 14189 s and reference 56747 s: the old values x 5141 / 738.8, rounded to the second. Full and reference are scaled, not measured.
 
+## Rating speed-up (warm-started strokes, srmapp 0.12.1)
+
+Machine: LattePanda, 2026-11-29. Records: `docs/validation/rating_speedup_screening.json`, `rating_speedup_profile_before.json`, `rating_speedup_profile_after.json`. Script: `examples/rating_profile.py`.
+
+Each stroke solves its field at 60 angles. A solve at an angle now starts from the nearest earlier solution (a solution at a close current) and starts cold when none is near. The solution is the same, because the Newton solve converges to the same tolerance; only the iteration count falls.
+
+| | Before | After |
+|---|---|---|
+| Rating of the 8/6 screening case (shaft torque) | 5140.8 s | 3297.7 s (36 % less) |
+| Strokes | 214 | 214 |
+| Largest relative difference of the rated numbers | | 4.6e-13 |
+| 2-speed rating (profile) | 2060 s | 1388 s |
+| Field solves in it (87 calls) | 1760.6 s, 20.2 s per stroke | 1096.3 s, 12.6 s per stroke |
+| Drive search | 43.8 s | 42.5 s |
+| Thermal steady | 23.7 s | 23.5 s |
+
+Facts measured inside one stroke:
+
+| Fact | Value |
+|---|---|
+| One stroke on 1 worker | 62 s |
+| One stroke on 4 workers | 15.9 s |
+| One stroke on 6 to 16 workers | about 14 s |
+| First stroke in a pool | 13.6 s |
+| Each further stroke in the same pool | 10.1 s |
+| Cold Newton solve | 3.2 s, 14 iterations |
+| Warm solve, start 3 % away | 0.83 s, 4 iterations |
+| 2 A started from a 10 A solution | 15 iterations (6 cold) |
+
+Not done: reuse of the worker pool across strokes (saves about 3.5 s of the 13.6 s per stroke, about 23 % of the rating), and a start value for the loss-torque loop (it changes the strokes asked). Both are Tracker rows.
+
+`RATING_BUDGET_S` (`srmweb.cases`): screening 4122 s (3297.7 s x 1.25), full 9102 s and reference 36402 s (the earlier values x 3297.7 / 5140.8, not measured).
+
 ## Gate counts
 
 Command: `PYTHONPATH=src:tests python examples/gate_counts.py --json docs/validation/bike_gates_counts.json` (18 s, no maps). 250 screening candidates per ratio, seed 0, split over the pole sets that the frequency limit keeps. A design counts once under each limit it fails.
@@ -160,7 +193,7 @@ Each check is a pass or fail gate, not an accuracy claim. Where a gate has an er
 - Frequency: above 2780 Hz the iron-loss factor is a held value, not a measurement, so those pole sets are removed before sampling. The factor itself is a measured-over-model ratio from one 18/12 machine.
 - Bending: rigid simple supports leave out the bearing compliance. That reads the speed high (unsafe) by an amount with no cited stiffness. The Dunkerley sum, the missing stack stiffness and the mid-span lump read low (safe). The span allowance of 15 mm per end is a placeholder and may be short for a double-bearing set at each end (`docs/r5-sources.md` section 10). The 1.3 margin is not tied to a measured error. No measured bending speed of a small SRM rotor was found, so the figure is not validated.
 - Bearing speed: the factor 0.81 is kept by owner decision (2026-11-28, block at light preload A). The NSK "...SUMP3" may be a medium-preload set. Then the factor is too high (unsafe). With the 0.65 factor the NSK grease limit is 20 800 r/min and the top speed is about 17 333 r/min, not 21 600 r/min. This is an owner input: order the NSK at light preload, or confirm the preload and its factor (`docs/r5-sources.md` section 11).
-- Gap closure: the centrifugal-only path runs only when the rotor is at or below the bore temperature and the bore is at or above 20 degC, in both cases (the stator and rotor are one material, and 10JNEX900 has no expansion coefficient). Then the thermal part opens the gap, so the centrifugal part alone is an upper bound on closure. A hotter rotor gives `not_run`, which never blocks. Where the thermal part runs, the centrifugal growth is raised by 1 / (1 - 0.094) for the FE comparison. The limit is 0.5 x the air gap. In the 8/6 screening timing case the check was not run: the rating notes say there are no thermal expansion data for the stator and rotor materials.
+- Gap closure: the centrifugal-only path runs only when the rotor is at or below the bore temperature and the bore is at or above 20 degC, in both cases (the stator and rotor are one material). Then the thermal part opens the gap, so the centrifugal part alone is an upper bound on closure. A hotter rotor gives `not_run`, which never blocks. Where the thermal part runs, the centrifugal growth is raised by 1 / (1 - 0.094) for the FE comparison. The limit is 0.5 x the air gap. 10JNEX900 carries an assumed expansion of 12e-6 1/K (grade C, owner 2026-11-29, not measured), so the full check runs and passes in the 8/6 screening timing case, with the caveat "expansion coefficient is not measured" in the notes.
 - Current ripple: hard chopping at zero back-EMF, with V the highest bus voltage, is the safe side. It gives twice the ripple of soft chopping, and the hysteresis controller can chop hard (`soft = 0`), so hard chopping is the case that is sized. L is the lowest L_inc with the end winding at image factor 1.0, divided by 1 + `MEASURED_LU_GAP` (the model Lu reads 45 % high against the Krishnan 6/4 measurement). The inverter is not chosen. L between two map current nodes is the lower of the two nodes, which costs about 1 to 2 % of current on screening grids (an estimate, not measured). The derivation of the constant is in `docs/r3-sources.md` section 8.
-- Rating at shaft torque: the loss torque counts all iron loss, with the iron factor, as drag. That is the safe side. The rated drop in torque is explained exactly by the loss torque (table above). The rating takes about 7x longer. A speed-up is an open Tracker item: reuse strokes within `DRAG_TOL`, and start the shaft top from the previous speed.
+- Rating at shaft torque: the loss torque counts all iron loss, with the iron factor, as drag. That is the safe side. The rated drop in torque is explained exactly by the loss torque (table above). The rating takes about 4.5x longer (3298 s against 739 s after warm-started strokes). Open: reuse the worker pool across strokes, and start the loss-torque loop from the previous speed.
 - Peak kW/kg is a band from rated to nominal. The peak-heat check (V4) covers one 14 s copper-dominated pulse. The cooling paths and a 30 s peak from warm have no measured check, and the continuous rating has none.

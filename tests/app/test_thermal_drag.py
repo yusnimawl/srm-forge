@@ -151,3 +151,103 @@ def test_secant_ask_above_the_em_top_falls_back_to_the_plain_step(monkeypatch):
     solved.clear()
     assert not fell and ctx.load_at(RPM, frozenset())(top) is not None
     assert max(solved) <= em_top and len(solved) >= 3
+
+
+NT = 4
+
+
+def warm_ctx(monkeypatch, a_of=lambda n: np.full((NT, 2), float(n))):
+    """A context whose strokes come from a stub `stroke_losses`; `a_of(n)` is the solution of the n-th solve.
+    `ctx.coil` is the coil current of the next stroke."""
+    ctx = th.ThermalContext.__new__(th.ThermalContext)
+    ctx.strokes, ctx.band, ctx.warm = {}, {}, []
+    ctx.req = types.SimpleNamespace(bus_voltage_v=400.0, cut_process="unspecified")
+    ctx.ref = types.SimpleNamespace(machine=None)
+    ctx.hot = types.SimpleNamespace(resistance=1.0)
+    ctx.capped, ctx.angles, ctx.tau, ctx.q, ctx.scale = None, None, 1.0, 3, 1.0
+    ctx.static, ctx.solver_name, ctx.workers, ctx.cache_dir, ctx.progress = None, "ngsolve", 1, None, None
+    ctx.cancel = None
+    ctx.coil = np.tile([1.0, 0.5, 0.0], (NT, 1))
+    starts = []
+    monkeypatch.setattr(th, "min_copper_stroke", lambda *a: types.SimpleNamespace(current=None))
+    monkeypatch.setattr(th, "phase_current_samples", lambda *a: ctx.coil)
+
+    def stub(*args, start=None, **kw):
+        starts.append(start)
+        return types.SimpleNamespace(fields=types.SimpleNamespace(a=a_of(len(starts))), iron_w=1.0)
+
+    monkeypatch.setattr(th, "stroke_losses", stub)
+    monkeypatch.setattr(th.dataclasses, "replace", lambda o, **kw: types.SimpleNamespace(**{**vars(o), **kw}))
+    return ctx, starts
+
+
+def run(ctx, scale, torque=None):
+    ctx.coil = np.tile([1.0, 0.5, 0.0], (NT, 1)) * scale
+    ctx.stroke(RPM, scale if torque is None else torque)
+
+
+def source(start):
+    """The stroke number (the value of the marker array) each angle starts from, None for a cold angle."""
+    return [None if r is None else r[0] for r in start]
+
+
+def test_first_stroke_starts_cold(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    run(ctx, 10.0)
+    assert starts[0] is None
+
+
+def test_nearest_solution_per_angle(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    run(ctx, 10.0)
+    run(ctx, 20.0)
+    run(ctx, 11.0)
+    run(ctx, 19.0)
+    assert source(starts[2]) == [1.0] * NT and source(starts[3]) == [2.0] * NT
+
+
+def test_far_angles_start_cold(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    run(ctx, 10.0)
+    run(ctx, 2.0)      # d = 0.8
+    assert source(starts[1]) == [None] * NT
+
+
+def test_zero_current_angles_match(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    ctx.coil = np.zeros((NT, 3))
+    ctx.stroke(RPM, 1.0)
+    ctx.coil = np.zeros((NT, 3))
+    ctx.stroke(RPM, 2.0)
+    assert source(starts[1]) == [1.0] * NT
+
+
+def test_held_solutions_capped(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch)
+    for k in range(th.WARM_KEEP + 3):
+        run(ctx, 10.0 + 0.01 * k)
+    assert len(ctx.warm) == th.WARM_KEEP
+    assert ctx.warm[0][1][0, 0] == 4.0 and ctx.warm[-1][1][0, 0] == th.WARM_KEEP + 3
+
+
+def test_stored_strokes_still_drop_the_solution(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch)
+    run(ctx, 10.0)
+    run(ctx, 11.0)
+    assert all(v[1].fields.a is None for v in ctx.strokes.values())
+
+
+def test_cached_stroke_adds_nothing(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch, lambda n: np.ones((NT, 2)) if n == 1 else None)
+    run(ctx, 10.0)
+    run(ctx, 10.5)
+    run(ctx, 10.2)
+    assert len(ctx.warm) == 1 and source(starts[2]) == [1.0] * NT
+
+
+def test_cancel_still_interrupts(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    ctx.cancel = lambda: True
+    with pytest.raises(InterruptedError):
+        run(ctx, 10.0)
+    assert starts == []

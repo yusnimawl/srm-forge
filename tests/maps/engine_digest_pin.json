@@ -1,5 +1,5 @@
 {
-  "digest": "5ba9a7289c6ff54db16581c3646d23ec20ce74938e285cad9cb8d958070fba27",
+  "digest": "d2016bc1ae13108420e4c1dc07afdeece25dfa2da06330b886fffb54661e849f",
   "engine_revision": 1,
   "files": {
     "src/srmcore/fields/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -15,7 +15,7 @@
     "src/srmcore/maps/point.py": "a97b3031e916508e3c80578e469b37ff371d821ba83411205b12611daeba8128",
     "src/srmcore/maps/pool.py": "1ca0b9f7a8e75ec68a434eced5a24a96156f1dad3357c89fee856a8b4cd33956",
     "src/srmcore/maps/run.py": "3c8f0d9572313c0e80eae99552d06ce905d491f40bc9548a79e0b103a3a5e8a2",
-    "src/srmcore/maps/stroke.py": "99a07e9e455023e7792a31a05240022a5ed19c5bbbdc6f2dd8e957022c611b2b",
+    "src/srmcore/maps/stroke.py": "a17f925a88f36e160b39b64af467916a46af76bea331de7b07a9851846513fc2",
     "src/srmcore/maps/tables.py": "2cab4d7469f679e5446396724e5795110dab999880650093c6d65f5984e2e98a",
     "src/srmcore/materials/__init__.py": "630b07551c53b496fe524b1568d8d5b3bade67a9c01d571f6345a9db5331ef75",
     "src/srmcore/materials/bh.py": "3085cb2147feac9ca242974d7ad1d3daa664ff7b5f28436629d420c6db3b8326",

@@ -1,4 +1,6 @@
+import json
 import math
+from pathlib import Path
 
 import pytest
 
@@ -91,3 +93,13 @@ def test_estimate_adds_rating(tmp_path, monkeypatch):
     store.add_rating_time("screening", 100.0)
     store.add_rating_time("screening", 200.0)
     assert cases.estimate(inputs, store, tmp_path, thermal=True) == {"new_map": False, "seconds": 170.0, "basis": "history", "rated": True}
+
+
+def test_rating_budget_follows_the_measured_screening_time():
+    measured = json.loads((Path(__file__).parents[2] / "docs/validation/rating_speedup_screening.json").read_text())["rating_s"]
+    scale = measured / 5140.78
+    assert cases.RATING_BUDGET_S == {
+        "screening": round(measured * 1.25),
+        "full": round(14189 * scale),
+        "reference": round(56747 * scale),
+    }
