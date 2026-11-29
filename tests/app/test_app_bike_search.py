@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
@@ -251,6 +251,38 @@ def test_winner_rule_equals_search_result():
         assert (w.winner.data["id"] if w.winner else None) == (res.recommendation.id if res.recommendation else None)
         assert [d.data["id"] for d in w.margin_sensitive] == [e.id for e in res.margin_sensitive()]
         assert w.notes == res.notes
+
+
+def _lo(i, mass, kind="design", rank=None, **kw):
+    d = _dl(i, 8, "jacket", 0, mass, **kw)
+    return {**d, "kind": kind, "loss_only": True, "rank": rank, "em_peak_kw_per_kg": 4.0, "continuous_loss_w_per_kg": 90.0}
+
+
+def test_winner_comes_from_rated_lines():
+    lines = [_lo("A", 1.0), _lo("B", 2.0), _lo("B", 2.0, "rated", 1)]
+    w = winners(lines)[(8, "jacket")]
+    assert w.winner.data["id"] == "B" and not w.pending and [f.data["id"] for f in w.finalists] == ["B"]
+
+
+def test_pending_finalists_have_no_winner():
+    w = winners([_lo("A", 1.0), _lo("B", 2.0)])[(8, "jacket")]
+    assert w.winner is None and w.pending and w.finalists == ()
+    assert FINALISTS_PENDING in format_report({(8, "jacket"): w})
+
+
+def test_report_lists_finalists():
+    lines = [_lo("A", 1.0), _lo("B", 2.0), _lo("B", 2.0, "rated", 2), _lo("A", 1.0, "rated", 1)]
+    text = format_report(winners(lines))
+    assert "EM peak kW/kg" in text and "continuous loss W/kg" in text
+    ls = [x for x in text.splitlines() if x.startswith("8 / jacket #")]
+    assert ls[0].startswith("8 / jacket #1: A EM peak 4.00 kW/kg, loss 90 W/kg, rated 1.00 / 1.00 kW/kg, feasible=True")
+    assert ls[1].startswith("8 / jacket #2: B") and len(ls) == 2
+
+
+def test_old_lines_still_report():
+    text = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)]))
+    row = next(x for x in text.splitlines() if x.startswith("EM peak kW/kg"))
+    assert row.split()[-1] == "-" and "#" not in text
 
 
 def test_winners_pool_seeds_per_ratio_and_cooling():

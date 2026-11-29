@@ -336,25 +336,34 @@ class Winner:
     evaluated: int
     seeds_finished: tuple[int, ...]
     stopped: tuple[str, ...]
+    finalists: tuple[DesignLine, ...] = ()     # the rated lines by rank (loss-only search)
+    pending: bool = False                      # loss-only design lines exist and no finalist is rated yet
+
+
+FINALISTS_PENDING = "loss-only search: the finalists are not rated yet, so no winner"
 
 
 def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
-    """The winner rule of `SearchResult` over the designs of each (ratio, cooling), design lines deduplicated by id
-    (first kept)."""
-    groups: dict[tuple[float, str], tuple[dict[str, DesignLine], list[dict]]] = {}
+    """The winner rule of `SearchResult` over the designs of each (ratio, cooling), lines deduplicated by id (first
+    kept). In a loss-only group the rule runs over the rated lines; with none, there is no winner."""
+    groups: dict[tuple[float, str], tuple[dict[str, DesignLine], dict[str, DesignLine], list[dict]]] = {}
     for d in lines:
-        designs, runs = groups.setdefault((d["ratio"], d["cooling"]), ({}, []))
+        designs, rated, runs = groups.setdefault((d["ratio"], d["cooling"]), ({}, {}, []))
         if d["kind"] == "design":
             designs.setdefault(d["id"], DesignLine.from_dict(d))
+        elif d["kind"] == "rated":
+            rated.setdefault(d["id"], DesignLine.from_dict(d))
         elif d["kind"] == "run":
             runs.append(d)
     out = {}
-    for key, (designs, runs) in groups.items():
-        evs = list(designs.values())
+    for key, (designs, rated, runs) in groups.items():
+        loss_only = any(x.data.get("loss_only") for x in designs.values())
+        fin = tuple(sorted(rated.values(), key=lambda x: x.data["rank"])) if loss_only else ()
+        evs = list(fin if loss_only else designs.values())
         rec = recommended(evs)
         out[key] = Winner(recommendation(evs), rec[0] if rec else None, margin_sensitive(evs), search_notes(evs),
-                          len(evs), tuple(sorted({r["seed"] for r in runs})),
-                          tuple(r["stopped"] for r in runs if r["stopped"]))
+                          len(designs), tuple(sorted({r["seed"] for r in runs})),
+                          tuple(r["stopped"] for r in runs if r["stopped"]), fin, loss_only and not rated)
     return out
 
 
@@ -362,17 +371,18 @@ def _cells(w: Winner) -> list[str]:
     d = w.winner.data if w.winner else None
 
     def get(fmt, key, scale=1.0):
-        return fmt.format(d[key] * scale) if d and d[key] is not None else "-"
+        return fmt.format(d[key] * scale) if d and d.get(key) is not None else "-"
 
     return [f"{d['id']} (seed {d['seed']})" if d else "none", d["pole_set"] if d else "-",
             get("{:.1f}", "od_m", 1e3), get("{:.1f}", "stack_m", 1e3), get("{:.2f}", "mass_kg"),
             get("{:.2f}", "rated_continuous_kw_per_kg"), get("{:.2f}", "rated_peak_kw_per_kg"),
             get("{:.2f}", "nominal_continuous_kw_per_kg"), get("{:.2f}", "nominal_peak_kw_per_kg"),
+            get("{:.2f}", "em_peak_kw_per_kg"), get("{:.0f}", "continuous_loss_w_per_kg"),
             str(w.evaluated), ", ".join(map(str, w.seeds_finished)) or "-", "; ".join(w.stopped) or "-"]
 
 
 ROWS = ("winner", "pole set", "OD mm", "stack mm", "mass kg", "rated continuous kW/kg", "rated peak kW/kg",
-        "nominal continuous kW/kg", "nominal peak kW/kg", "designs evaluated", "seeds finished", "stopped")
+        "nominal continuous kW/kg", "nominal peak kW/kg", "EM peak kW/kg", "continuous loss W/kg", "designs evaluated", "seeds finished", "stopped")
 
 
 def format_report(ws: dict[tuple[float, str], Winner]) -> str:
@@ -390,6 +400,19 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
             out.append(f"{k[0]:g} / {k[1]}: lighter designs fail only the rated set: "
                        + ", ".join(d.data["id"] for d in w.margin_sensitive)
                        + (f"; the lightest recommended design is {w.lightest.data['id']}" if w.lightest else ""))
+    for k in keys:
+        w = ws[k]
+        if w.pending:
+            out.extend(["", f"{k[0]:g} / {k[1]}: {FINALISTS_PENDING}"])
+        for f in w.finalists:
+            d = f.data
+
+            def g(fmt, key):
+                return fmt.format(d[key]) if d.get(key) is not None else "-"
+            out.append(f"{k[0]:g} / {k[1]} #{d['rank']}: {d['id']} EM peak {g('{:.2f}', 'em_peak_kw_per_kg')} kW/kg, "
+                       f"loss {g('{:.0f}', 'continuous_loss_w_per_kg')} W/kg, rated "
+                       f"{g('{:.2f}', 'rated_continuous_kw_per_kg')} / {g('{:.2f}', 'rated_peak_kw_per_kg')} kW/kg, "
+                       f"feasible={d['feasible']}")
     notes = list(dict.fromkeys(n for w in ws.values() for n in w.notes))
     if notes:
         out.append("")
