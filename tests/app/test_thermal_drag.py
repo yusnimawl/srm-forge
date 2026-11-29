@@ -273,3 +273,54 @@ def test_shaft_top_uses_continuous_factor(monkeypatch):
     top, fell_back = ctx.shaft_top(RPM, frozenset(ROWS), 10.0)
     assert not fell_back
     assert top == pytest.approx((10.0 / FACTOR - (IRON_W * IRON_CC + MECH[True]) / OMEGA) * (1 - th.DRAG_TOL))
+
+
+def loss_ctx(monkeypatch, **kw):
+    ctx, asked, heats = make(monkeypatch, **kw)
+    ctx.q, ctx.hot = 4, types.SimpleNamespace(resistance=0.1)
+    monkeypatch.setattr(th, "point_heat", lambda *a: types.SimpleNamespace(i_rms=10.0, skin_ref_w=2.0, prox_ref_w=3.0))
+    return ctx, asked
+
+
+def test_load_at_unchanged_after_covering_stroke(monkeypatch):
+    ctx, asked, _ = make(monkeypatch)
+    ctx.load_at(RPM, frozenset())(2.0)
+    need = (2.0 + (IRON_W * 1.0 + MECH[False]) / OMEGA) * FACTOR
+    assert asked == pytest.approx([2.0 * FACTOR, need])
+
+
+def test_loss_at_sums_copper_iron_and_mechanical(monkeypatch):
+    ctx, _ = loss_ctx(monkeypatch)
+    p = ctx.loss_at(RPM, frozenset(ROWS), 2.0)
+    assert p.copper_w == pytest.approx(4 * 10.0**2 * 0.1 + 5.0)
+    assert p.iron_w == pytest.approx(IRON_W * IRON_FACTOR)
+    assert p.mechanical_w == MECH[True]
+    assert p.total_w == pytest.approx(p.copper_w + p.iron_w + p.mechanical_w)
+
+
+def test_loss_at_continuous_stroke_takes_the_continuous_factor(monkeypatch):
+    ctx, _ = loss_ctx(monkeypatch, psi_on=1.0)
+    assert ctx.loss_at(RPM, frozenset(ROWS), 2.0).iron_w == pytest.approx(IRON_W * IRON_CC)
+
+
+def test_loss_proxy_speeds_from_base_up(monkeypatch):
+    ctx, _ = loss_ctx(monkeypatch)
+    ctx.req = Requirements(peak_power_w=1000.0, peak_torque_nm=3.0, base_speed_rpm=3000.0, max_speed_rpm=6000.0,
+                           continuous_power_w=500.0)
+    out = th.loss_proxy(ctx, n_speeds=6)
+    assert list(out) == [3000.0, 4000.0, 5000.0, 6000.0]
+    for rpm, p in out.items():
+        assert p.torque_nm == pytest.approx(500.0 / (rpm * 2 * math.pi / 60))
+
+
+def test_loss_proxy_without_continuous_power_is_empty(monkeypatch):
+    ctx, asked = loss_ctx(monkeypatch)
+    assert th.loss_proxy(ctx) == {} and asked == []
+
+
+def test_loss_proxy_no_stroke_gives_none(monkeypatch):
+    ctx, _ = loss_ctx(monkeypatch)
+    ctx.req = Requirements(peak_power_w=1000.0, peak_torque_nm=3.0, base_speed_rpm=3000.0, max_speed_rpm=6000.0,
+                           continuous_power_w=500.0)
+    ctx.stroke = lambda rpm, torque: None
+    assert set(th.loss_proxy(ctx).values()) == {None}
