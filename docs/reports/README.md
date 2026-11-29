@@ -21,3 +21,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, part 3 | Continuous conduction in the drive model | 2026-11-27 | #44 | [bike-v1-2.md](bike-v1-2.md) |
 | Bike v1, part 0 | Gates and ranking | 2026-11-28 | #47 | [bike-v1-0.md](bike-v1-0.md) |
 | Bike v1, part 1 | Speed checks | 2026-11-28 | #47 | [bike-v1-1.md](bike-v1-1.md) |
+| Bike v1, rating speed-up | Warm-started strokes, assumed expansion | 2026-11-29 | #48 | [bike-v1-speedup.md](bike-v1-speedup.md) |
