@@ -1,6 +1,6 @@
 # Bike search: run guide
 
-`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 2 run keys, 8 candidates) and `examples/bike_search.json` (part 6: 12 run keys).
+`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 2 run keys, 12 candidates) and `examples/bike_search.json` (part 6: 12 run keys).
 
 ## Run key
 
@@ -29,14 +29,14 @@ From the repository root. The cache directory must be on /home, not under /tmp.
 
 ```bash
 systemd-run --user --unit=bike-smoke --collect -p WorkingDirectory=$PWD -p KillMode=mixed \
-  -p TimeoutStopSec=600 -p MemoryMax=24G -p OOMPolicy=continue --setenv=PYTHONPATH=src \
+  -p TimeoutStopSec=600 -p SuccessExitStatus=143 -p MemoryMax=24G -p OOMPolicy=continue --setenv=PYTHONPATH=src \
   .venv/bin/python -u -m srmapp.bike_search run examples/bike_search_smoke.json runs/bike-smoke --cache-dir cache-bike
 journalctl --user -u bike-smoke -f           # watch
 systemctl --user stop bike-smoke             # stop
 .venv/bin/python -m srmapp.bike_search report runs/bike-smoke
 ```
 
-`KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
+A stop (exit 143) is a normal exit. `KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
 
 ## Resume
 
