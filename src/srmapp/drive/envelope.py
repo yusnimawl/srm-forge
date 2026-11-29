@@ -22,6 +22,7 @@ ON_RANGE = (0.25, 0.80)       # turn-on search range, fraction of the pitch
 OFF_RANGE = (0.45, 1.25)       # turn-off search range, fraction of the pitch from the table start (above 1 wraps)
 OFF_ALIGNED_END = 0.995        # the turn-off grid has n_off points up to here, and continues at the same spacing
 N_ON, N_OFF = 80, 80
+N_REFINE = 8   # fine levels per coarse step below the lowest feasible limit: 15 levels keep the least-copper RMS within 1 % of 192 uniform levels on Kiyota (docs/r3-loss-results.md)
 _EPS = 1e-9
 PERIODIC_TOL = 1e-6          # root tolerance, fraction of the largest limit flux: 1e-4 already moves the least-copper current by 0.2 %
 PERIODIC_MAX_ITER = 60       # Illinois needs at most 22 on the probed designs; a stroke left unconverged is invalid
@@ -357,10 +358,11 @@ class StrokeTrace:
 
 
 def min_copper_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
-                      rpm: float, torque_nm: float, *, n_limits: int = 8, n_theta: int = N_THETA,
+                      rpm: float, torque_nm: float, *, n_limits: int = 8, n_refine: int = N_REFINE, n_theta: int = N_THETA,
                       n_on: int = N_ON, n_off: int = N_OFF) -> StrokeTrace | None:
     """The valid stroke with average torque of at least `torque_nm` and the least copper loss, over turn-on, turn-off
-    and current limits k/n_limits of the map's top current; None when no stroke reaches the torque."""
+    and current limits k/n_limits of the map's top current; None when no stroke reaches the torque. A fine pass then
+    tries `n_refine` - 1 limits between the step below the lowest feasible level and that level."""
     require_complete(result)
     if result.excited != "A":
         raise ValueError("the envelope needs the phase A map (excited='A')")
@@ -372,16 +374,28 @@ def min_copper_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: 
     omega = rpm * 2 * math.pi / 60
     per_rev = machine.n_phases * machine.n_rotor_poles / (2 * math.pi)
     best = None
-    for k in range(1, n_limits + 1):
-        limit = k / n_limits * top_current
+
+    def try_limit(limit):
+        nonlocal best
         t = _tables(result, period, limit, n_theta)
         w_t, _, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, on, off)
         ok = valid & (per_rev * w_t >= torque_nm)
         if not ok.any():
-            continue
+            return False
         j = int(np.argmin(np.where(ok, i2, np.inf)))
         if best is None or i2[j] < best[0]:
             best = (i2[j], t, limit, int(on[j]), int(off[j]), per_rev * w_t[j], float(psi0[j]))
+        return True
+
+    k_star = None
+    for k in range(1, n_limits + 1):
+        if try_limit(k / n_limits * top_current) and k_star is None:
+            k_star = k
+    if k_star is not None:
+        step = top_current / n_limits
+        lo = (k_star - 1) * step
+        for j in range(1, n_refine):
+            try_limit(lo + j / n_refine * step)
     if best is None:
         return None
     i2, t, limit, o, f, tq, p0 = best
