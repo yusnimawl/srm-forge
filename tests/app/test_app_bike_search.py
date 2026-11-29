@@ -1,15 +1,21 @@
+import fcntl
 import json
 import math
+import os
+import signal
 import sys
+from unittest import mock
 from pathlib import Path
 
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, append_line, design_line, read_lines, repair_tail,
-                                requirements_for, run_hash, run_keys, settings_for, summary_line)
+from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, append_line, design_line, main, read_lines, repair_tail,
+                                requirements_for, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
+from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
 from srmapp.pipeline import SearchResult
 from srmapp.thermal import RequirementCheck
@@ -96,3 +102,126 @@ def test_summary_line_counts_new_evaluations_only(srm_8_6):
     line = summary_line(result, RunKey(8.0, "jacket", 0), "abc", skipped=3)
     json.dumps(line, allow_nan=False)
     assert line["evaluated"] == 1 and line["skipped"] == 3
+
+
+def test_read_lines_bad_terminated_last_line_raises_and_repair_keeps_it(tmp_path):
+    p = tmp_path / "a.jsonl"
+    p.write_text('{"a": 1}\nnot json\n')
+    with pytest.raises(ValueError, match="line 2"):
+        read_lines(p)
+    repair_tail(p)
+    assert p.read_text().endswith("not json\n")
+
+
+def _bspec(**kw):
+    d = dict(wheel_rpm=9000.0, base_share=1 / 3, requirements=dict(peak_power_w=kw.pop("peak_power_w", 630.0)),
+             ratios=(1.0,), coolings={"jacket": CoolingSetup(),
+                                      "jacket_spray": CoolingSetup(end_spray=EndSpray(inlet_c=60.0, flow_m3s=1e-5))},
+             seeds=(1,), settings=dict(n_candidates=12, shortlist=3))
+    d.update(kw)
+    return BikeSpec(**d)
+
+
+class Fake:
+    def __init__(self, hook=None):
+        self.calls, self.hook = [], hook
+
+    def __call__(self, candidate, req, stage, **kw):
+        self.calls.append((candidate.id, req.cooling.end_spray is not None))
+        status = "ok"
+        if self.hook:
+            status = self.hook(len(self.calls)) or "ok"
+        nan = float("nan")
+        env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
+        return Evaluation(candidate.id, candidate.design, status, "", stage.mass.total, None, 1.2, 1.1, 5500.0,
+                          5.5 / stage.mass.total, 0.9, status == "ok", env, None)
+
+
+def _run(tmp_path, spec, fake, stop=lambda: False):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=fake):
+        return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
+
+
+def _lines(tmp_path):
+    return [json.loads(x) for x in (tmp_path / "search.jsonl").read_text().splitlines()]
+
+
+def test_run_writes_one_line_per_design_and_a_summary_per_run(tmp_path):
+    assert _run(tmp_path, _bspec(), Fake())
+    lines = _lines(tmp_path)
+    assert [x["kind"] for x in lines] == ["design"] * 3 + ["run"] + ["design"] * 3 + ["run"]
+
+
+def test_coolings_share_the_designs(tmp_path):
+    fake = Fake()
+    _run(tmp_path, _bspec(), fake)
+    first, second = fake.calls[:3], fake.calls[3:]
+    assert [c[0] for c in first] == [c[0] for c in second]
+    assert not any(c[1] for c in first) and all(c[1] for c in second)
+
+
+def test_resume_after_partial_run_writes_no_duplicates(tmp_path):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    _run(ref, _bspec(), Fake())
+    want = [(x["kind"], x.get("id")) for x in _lines(ref)]
+    state = {}
+    stopper = Fake(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    assert not _run(tmp_path, _bspec(), stopper, stop=lambda: state.get("stop", False))
+    assert [x["kind"] for x in _lines(tmp_path)] == ["design"]
+    fake = Fake()
+    assert _run(tmp_path, _bspec(), fake)
+    assert [(x["kind"], x.get("id")) for x in _lines(tmp_path)] == want
+    assert len(fake.calls) == 5      # 6 designs in all, 1 already written
+
+
+def test_finished_output_is_not_rerun(tmp_path):
+    _run(tmp_path, _bspec(), Fake())
+    before = (tmp_path / "search.jsonl").read_bytes()
+    fake = Fake()
+    assert _run(tmp_path, _bspec(), fake)
+    assert fake.calls == [] and (tmp_path / "search.jsonl").read_bytes() == before
+
+
+def test_changed_spec_is_refused(tmp_path):
+    _run(tmp_path, _bspec(), Fake())
+    with pytest.raises(SystemExit, match="run_hash") as e:
+        _run(tmp_path, _bspec(peak_power_w=700.0), Fake())
+    assert "1.0" in str(e.value)
+
+
+def _spec_file(tmp_path):
+    p = tmp_path / "spec.json"
+    p.write_text(_bspec().model_dump_json())
+    return str(p)
+
+
+def test_lock_refuses_second_process(tmp_path, monkeypatch):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    out = tmp_path / "out"
+    out.mkdir()
+    with open(out / "lock", "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        with pytest.raises(SystemExit, match="another bike search"):
+            main(["run", _spec_file(tmp_path), str(out)])
+
+
+def test_tmp_cache_dir_refused(tmp_path):
+    with pytest.raises(SystemExit, match="/tmp"):
+        main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--cache-dir", "/tmp/x"])
+
+
+def test_sigterm_writes_no_line_for_the_design_in_flight(tmp_path, monkeypatch):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    def hook(n):
+        if n == 2:
+            os.kill(os.getpid(), signal.SIGTERM)
+            return "WorkerCrashed"
+    before = (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT))
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook)):
+        with pytest.raises(SystemExit) as e:
+            main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--workers", "1"])
+    assert e.value.code == 128 + signal.SIGTERM
+    assert (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)) == before
+    lines = [json.loads(x) for x in (tmp_path / "out" / "search.jsonl").read_text().splitlines()]
+    assert [x["kind"] for x in lines] == ["design"]
