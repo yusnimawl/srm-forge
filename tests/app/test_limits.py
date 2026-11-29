@@ -234,11 +234,11 @@ def test_gap_limit_runs_with_assumed_expansion():
     half = GAP_SHARE * m.air_gap
     ok = {"continuous_overspeed": _gc(0.9 * half, 0.0), "peak_overspeed": _gc(0.5 * half, 0.0)}
     lim = gap_limit(m, _gap_rating(ok))
-    assert lim.status in ("pass", "fail") and "assumption" in lim.caveat
-    assert "assumption" not in gap_limit(make_8_6(), _gap_rating(ok)).caveat   # default materials carry no grade C expansion
+    assert lim.status in ("pass", "fail") and "not measured" in lim.caveat
+    assert "not measured" not in gap_limit(make_8_6(), _gap_rating(ok)).caveat   # default materials carry no grade C expansion
 
 
-def test_gap_limit_not_run_without_expansion():
+def test_gap_limit_not_run_for_mixed_materials():
     from srmapp.limits import gap_limit
     m = make_8_6(materials=RegionMaterials(stator="M19", rotor="10JNEX900"))
     half = 0.5 * m.air_gap

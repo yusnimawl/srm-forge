@@ -133,6 +133,6 @@ def gap_limit(machine: RadialSRMParams, rating) -> Limit:
     if all(c.closure is not None for c in cases):
         graded = {load_material(n).thermal for n in (machine.materials.stator, machine.materials.rotor)} - {None}
         if any(t.confidence == "C" for t in graded):
-            caveat = "expansion coefficient is an assumption (grade C), not measured"
+            caveat = "expansion coefficient is not measured (grade C data or an assumed value)"
             note += "; " + caveat
     return Limit("gap_closure", "pass" if worst <= limit else "fail", worst, limit, note, caveat)
