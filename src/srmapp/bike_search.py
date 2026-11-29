@@ -139,7 +139,7 @@ def summary_line(result: SearchResult, key: RunKey, rhash: str, skipped: int) ->
     return dict(kind="run", **_key_fields(key, rhash), sampled=result.sampled, dropped=dict(result.dropped),
                 stage1_rejected=result.stage1_rejected, limit_rejected=dict(result.limit_rejected),
                 dropped_pole_sets=dict(result.dropped_pole_sets), stopped=result.stopped,
-                evaluated=len(result.evaluations) - skipped, skipped=skipped)
+                evaluated=len(result.evaluations), skipped=skipped)
 
 
 @dataclass(frozen=True)

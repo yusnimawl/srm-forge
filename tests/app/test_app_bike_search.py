@@ -7,10 +7,11 @@ import pytest
 from pydantic import ValidationError
 
 from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, append_line, design_line, read_lines, repair_tail,
-                                requirements_for, run_hash, run_keys, settings_for)
+                                requirements_for, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
 from srmapp.evaluate import Evaluation
+from srmapp.pipeline import SearchResult
 from srmapp.thermal import RequirementCheck
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
@@ -85,3 +86,13 @@ def test_read_lines_bad_middle_line_raises(tmp_path):
     p.write_text('{"a": 1}\nnot json\n{"a": 3}\n')
     with pytest.raises(ValueError, match="line 2"):
         read_lines(p)
+
+
+def test_summary_line_counts_new_evaluations_only(srm_8_6):
+    design = Design(machine=srm_8_6, mesh=MeshSettings(preset="screening"))
+    ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None)
+    result = SearchResult(requirements=requirements_for(spec(), 8, "jacket"), sampled=10, dropped={},
+                          stage1_rejected=2, evaluations=(ev,), cancelled=False)
+    line = summary_line(result, RunKey(8.0, "jacket", 0), "abc", skipped=3)
+    json.dumps(line, allow_nan=False)
+    assert line["evaluated"] == 1 and line["skipped"] == 3
