@@ -9,7 +9,8 @@ import numpy as np
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
 from srmapp.limits import Limit
-from srmapp.pipeline import NOT_RATED_NOTE, PEAK_BAND_NOTE, SearchResult, SearchSettings, run_search
+from srmapp.pipeline import (MAX_SAME_FAILURES, NOT_RATED_NOTE, PEAK_BAND_NOTE, PriorEvaluation, SearchResult,
+                            SearchSettings, margin_sensitive, recommendation, recommended, run_search, search_notes)
 from srmapp.requirements import Requirements
 from srmapp.thermal import RequirementCheck
 from srmapp.sizing.estimates import J_PEAK_SCREEN, J_SCREEN
@@ -248,3 +249,54 @@ def test_lighter_design_failing_a_hard_limit_is_not_margin_sensitive():
 def test_thermal_off_search_recommends_nothing():
     res = _evs((True, 2.0, float("nan"), None))
     assert res.recommended() == () and res.recommendation is None and res.notes == (NOT_RATED_NOTE,)
+
+
+def _search(fake=_fake, shortlist=3, **kw):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=fake) as ev:
+        res = run_search(_req(peak_torque_nm=2.0, peak_power_w=630.0),
+                         SearchSettings(n_candidates=60, shortlist=shortlist, seed=1, **kw.pop("settings", {})), **kw)
+    return res, ev
+
+
+def test_on_evaluation_gets_each_new_evaluation():
+    seen = []
+    res, _ = _search(on_evaluation=lambda e, s: seen.append((e, s)))
+    assert [e.id for e, _ in seen] == [e.id for e in res.evaluations] and len(seen) == 3
+    assert all(s >= 0 for _, s in seen)
+
+
+def test_done_designs_are_skipped_and_counted():
+    full, _ = _search()
+    ids = [e.id for e in full.evaluations]
+    seen = []
+    res, ev = _search(done={ids[0]: PriorEvaluation("ok", True)}, on_evaluation=lambda e, s: seen.append(e.id))
+    assert [c.args[0].id for c in ev.call_args_list] == ids[1:]
+    assert [e.id for e in res.evaluations] == ids[1:] and seen == ids[1:]
+
+
+def test_done_failures_count_toward_the_stop():
+    fail = lambda n: _failing(["RuntimeError"] * n)   # noqa: E731
+    full, _ = _search(fail(3))
+    ids = [e.id for e in full.evaluations]
+    done = {i: PriorEvaluation("RuntimeError", False, "boom") for i in ids[:2]}
+    res, _ = _search(fail(1), done=done)
+    assert len(res.evaluations) == 1
+    assert res.stopped.startswith(f"stopped after {MAX_SAME_FAILURES}")
+
+
+def test_done_feasible_counts_toward_per_pole_set_cap():
+    full, _ = _search(shortlist=6, settings=dict(per_pole_set=1))
+    ids = [e.id for e in full.evaluations]
+    res, _ = _search(shortlist=6, settings=dict(per_pole_set=1), done={ids[0]: PriorEvaluation("ok", True)})
+    assert [e.id for e in res.evaluations] == ids[1:]
+
+
+def test_rule_functions_equal_search_result():
+    for rows in [((True, 3.0, 1.0, None), (True, 2.0, 2.0, None), (False, 1.0, 5.0, None)),
+                 ((True, 2.0, 1.0, None), (False, 1.0, float("nan"), True)),
+                 ((True, 2.0, 1.0, None), (False, 1.0, float("nan"), False)),
+                 ((True, 2.0, float("nan"), None),), ()]:
+        res = _evs(*rows)
+        ev = res.evaluations
+        assert recommended(ev) == res.recommended() and margin_sensitive(ev) == res.margin_sensitive()
+        assert recommendation(ev) is res.recommendation and search_notes(ev) == res.notes
