@@ -17,13 +17,7 @@
     15
   ],
   "coolings": {
-    "jacket": {},
-    "jacket_spray": {
-      "end_spray": {
-        "inlet_c": 60.0,
-        "flow_m3s": 1e-05
-      }
-    }
+    "jacket": {}
   },
   "seeds": [
     0,
