@@ -41,4 +41,4 @@ def test_load_balance(case):
     load = r.load(HOLD_A)(t)
     total = float(np.sum(load.element_w_per_m3 * _tri_area(d.nodes, d.triangles) * case.machine.stack_length)) + sum(load.lump_w.values())
     copper = case.machine.n_phases * HOLD_A ** 2 * R_USED * CU.resistivity_at(kt.START_C) / CU.resistivity_at(kt.T_REF_C)
-    assert total == pytest.approx(copper + kt.M_IRON_W / 3.2 + kt.MECH_W, rel=1e-9)
+    assert total == pytest.approx(copper + kt.M_IRON_W / 3.3 + kt.MECH_W, rel=1e-9)

@@ -25,13 +25,13 @@ ROWS = ("iron", "em_torque", "cross_wire", "liner", "contact", "air_gap", "cooli
 # Iron loss factor at the unfavourable end against the stator electrical frequency (Hz): the measured "iron and other"
 # over the model's iron loss on the Kiyota 18/12 (docs/r3-loss-results.md). Flat outside the points; above 2.78 kHz
 # nothing was measured.
-K_IRON_HI = ((1500.0, 3.2), (2780.0, 7.0))
+K_IRON_HI = ((1500.0, 3.3), (2780.0, 7.0))
 
 
 # The same factor for strokes in continuous conduction: measured "iron and other" over model iron at the Kiyota
 # continuous-conduction points, (b) at 1740 Hz and the 59 and 99 kW points at 2780 Hz. Held below 1740 Hz (no
-# continuous point below it) and above 2780 Hz. Provisional values.
-K_IRON_HI_CONTINUOUS = ((1740.0, 10.3), (2780.0, 13.0))
+# continuous point below it) and above 2780 Hz. Rounded up to 0.1 from the largest ratio over both stator yokes and both current variants.
+K_IRON_HI_CONTINUOUS = ((1740.0, 10.9), (2780.0, 13.0))
 
 
 def k_iron_hi(f_elec_hz: float, continuous: bool = False) -> float:

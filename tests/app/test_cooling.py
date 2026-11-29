@@ -69,11 +69,11 @@ def test_cooling_h_spray_and_slot_oil():
 
 
 def test_iron_row_follows_frequency():
-    assert k_iron_hi(500.0) == 3.2 and k_iron_hi(1500.0) == 3.2 and k_iron_hi(2780.0) == 7.0
-    assert k_iron_hi(2140.0) == pytest.approx(5.1) and k_iron_hi(10_000.0) == 7.0
+    assert k_iron_hi(500.0) == 3.3 and k_iron_hi(1500.0) == 3.3 and k_iron_hi(2780.0) == 7.0
+    assert k_iron_hi(2140.0) == pytest.approx(5.15) and k_iron_hi(10_000.0) == 7.0
     f = M.n_rotor_poles * 3000.0 / 60
     assert co().iron_factor == 1.0 and co(u={"iron"}).iron_factor == pytest.approx(k_iron_hi(f))
-    assert k_iron_hi(1000.0, continuous=True) == 10.3 and k_iron_hi(1740.0, continuous=True) == 10.3
+    assert k_iron_hi(1000.0, continuous=True) == 10.9 and k_iron_hi(1740.0, continuous=True) == 10.9
     assert k_iron_hi(2780.0, continuous=True) == 13.0 and k_iron_hi(10_000.0, continuous=True) == 13.0
     assert all(k_iron_hi(f, continuous=True) >= k_iron_hi(f) for f in range(0, 4000, 50))
     assert K_IRON_HI_CONTINUOUS[-1][0] == K_IRON_HI[-1][0]      # the frequency limit reads one end
