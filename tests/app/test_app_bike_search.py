@@ -1,0 +1,296 @@
+import fcntl
+import json
+import math
+import os
+import signal
+import sys
+from unittest import mock
+from pathlib import Path
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+                                requirements_for, run_all, run_hash, run_keys, settings_for, summary_line)
+from srmcore.model.design import Design, MeshSettings
+from srmapp.cooling import CoolingSetup, EndSpray
+from srmapp.drive.envelope import Envelope
+from srmapp.evaluate import Evaluation
+from srmapp.pipeline import PEAK_BAND_NOTE, SearchResult
+from srmapp.thermal import RequirementCheck
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
+from bound_share import bike  # noqa: E402
+
+NAN = float("nan")
+REQ = dict(peak_power_w=30_000.0, bus_voltage_v=300.0, max_bus_voltage_v=420.0, max_outer_diameter_m=0.200,
+           max_length_m=0.18, phase_current_a=170.0, switching_frequency_hz=20_000.0, continuous_power_w=12_000.0)
+
+
+def spec(**kw):
+    d = dict(wheel_rpm=1326.0, base_share=1 / 3, requirements=REQ, ratios=(8, 15),
+             coolings={"jacket": CoolingSetup(), "jacket_spray": CoolingSetup(end_spray=EndSpray(inlet_c=60.0, flow_m3s=1e-5))},
+             seeds=(0, 1), settings=dict(shortlist=10, preset="screening"))
+    d.update(kw)
+    return BikeSpec(**d)
+
+
+def test_requirements_for_matches_bound_share_bike():
+    got = requirements_for(spec(), 12.0, "jacket")
+    assert got.model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
+
+
+def test_spec_rejects_derived_fields():
+    with pytest.raises(ValidationError):
+        spec(requirements={**REQ, "max_speed_rpm": 1.0})
+    with pytest.raises(ValidationError):
+        spec(settings={"seed": 3})
+
+
+def test_run_keys_order():
+    keys = run_keys(spec())
+    assert len(keys) == 8
+    assert all(k.ratio == 8 for k in keys[:4])
+    assert [k.cooling for k in keys[:4]] == ["jacket", "jacket_spray"] * 2
+
+
+def test_run_hash_changes_with_requirements_and_settings():
+    s = spec()
+    req, st = requirements_for(s, 8, "jacket"), settings_for(s, 0)
+    h = run_hash(req, st)
+    assert h == run_hash(req, st)
+    assert h != run_hash(req.model_copy(update={"peak_power_w": 31_000.0}), st)
+    assert h != run_hash(req, settings_for(spec(settings=dict(shortlist=11, preset="screening")), 0))
+
+
+def test_design_line_round_trip(srm_8_6):
+    design = Design(machine=srm_8_6, mesh=MeshSettings(preset="screening"))
+    check = RequirementCheck(True, None, (), (), ())
+    ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None,
+                    nominal_check=check)
+    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5)
+    json.dumps(line, allow_nan=False)
+    assert line["rated_continuous_kw_per_kg"] is None and line["winding"] is None
+    d = DesignLine.from_dict(line)
+    assert d.nominal_holds is True and math.isnan(d.rated_continuous_kw_per_kg)
+
+
+def test_read_lines_drops_torn_tail_and_repair_truncates(tmp_path):
+    p = tmp_path / "a.jsonl"
+    p.write_text('{"a": 1}\n{"a": 2}\n{"kind": "des')
+    assert len(read_lines(p)) == 2
+    repair_tail(p)
+    assert p.read_text().endswith("\n") and len(p.read_text().splitlines()) == 2
+    append_line(p, {"a": 3})
+    assert len(read_lines(p)) == 3
+    assert read_lines(tmp_path / "none.jsonl") == []
+
+
+def test_read_lines_bad_middle_line_raises(tmp_path):
+    p = tmp_path / "a.jsonl"
+    p.write_text('{"a": 1}\nnot json\n{"a": 3}\n')
+    with pytest.raises(ValueError, match="line 2"):
+        read_lines(p)
+
+
+def test_summary_line_counts_new_evaluations_only(srm_8_6):
+    design = Design(machine=srm_8_6, mesh=MeshSettings(preset="screening"))
+    ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None)
+    result = SearchResult(requirements=requirements_for(spec(), 8, "jacket"), sampled=10, dropped={},
+                          stage1_rejected=2, evaluations=(ev,), cancelled=False)
+    line = summary_line(result, RunKey(8.0, "jacket", 0), "abc", skipped=3)
+    json.dumps(line, allow_nan=False)
+    assert line["evaluated"] == 1 and line["skipped"] == 3
+
+
+def test_read_lines_bad_terminated_last_line_raises_and_repair_keeps_it(tmp_path):
+    p = tmp_path / "a.jsonl"
+    p.write_text('{"a": 1}\nnot json\n')
+    with pytest.raises(ValueError, match="line 2"):
+        read_lines(p)
+    repair_tail(p)
+    assert p.read_text().endswith("not json\n")
+
+
+def _bspec(**kw):
+    d = dict(wheel_rpm=9000.0, base_share=1 / 3, requirements=dict(peak_power_w=kw.pop("peak_power_w", 630.0)),
+             ratios=(1.0,), coolings={"jacket": CoolingSetup(),
+                                      "jacket_spray": CoolingSetup(end_spray=EndSpray(inlet_c=60.0, flow_m3s=1e-5))},
+             seeds=(1,), settings=dict(n_candidates=12, shortlist=3))
+    d.update(kw)
+    return BikeSpec(**d)
+
+
+class Fake:
+    def __init__(self, hook=None):
+        self.calls, self.hook = [], hook
+
+    def __call__(self, candidate, req, stage, **kw):
+        self.calls.append((candidate.id, req.cooling.end_spray is not None))
+        status = "ok"
+        if self.hook:
+            status = self.hook(len(self.calls)) or "ok"
+        nan = float("nan")
+        env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
+        return Evaluation(candidate.id, candidate.design, status, "", stage.mass.total, None, 1.2, 1.1, 5500.0,
+                          5.5 / stage.mass.total, 0.9, status == "ok", env, None)
+
+
+def _run(tmp_path, spec, fake, stop=lambda: False):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=fake):
+        return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
+
+
+def _lines(tmp_path):
+    return [json.loads(x) for x in (tmp_path / "search.jsonl").read_text().splitlines()]
+
+
+def test_run_writes_one_line_per_design_and_a_summary_per_run(tmp_path):
+    assert _run(tmp_path, _bspec(), Fake())
+    lines = _lines(tmp_path)
+    assert [x["kind"] for x in lines] == ["design"] * 3 + ["run"] + ["design"] * 3 + ["run"]
+
+
+def test_coolings_share_the_designs(tmp_path):
+    fake = Fake()
+    _run(tmp_path, _bspec(), fake)
+    first, second = fake.calls[:3], fake.calls[3:]
+    assert [c[0] for c in first] == [c[0] for c in second]
+    assert not any(c[1] for c in first) and all(c[1] for c in second)
+
+
+def test_resume_after_partial_run_writes_no_duplicates(tmp_path):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    _run(ref, _bspec(), Fake())
+    want = [(x["kind"], x.get("id")) for x in _lines(ref)]
+    state = {}
+    stopper = Fake(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    assert not _run(tmp_path, _bspec(), stopper, stop=lambda: state.get("stop", False))
+    assert [x["kind"] for x in _lines(tmp_path)] == ["design"]
+    fake = Fake()
+    assert _run(tmp_path, _bspec(), fake)
+    assert [(x["kind"], x.get("id")) for x in _lines(tmp_path)] == want
+    assert len(fake.calls) == 5      # 6 designs in all, 1 already written
+
+
+def test_finished_output_is_not_rerun(tmp_path):
+    _run(tmp_path, _bspec(), Fake())
+    before = (tmp_path / "search.jsonl").read_bytes()
+    fake = Fake()
+    assert _run(tmp_path, _bspec(), fake)
+    assert fake.calls == [] and (tmp_path / "search.jsonl").read_bytes() == before
+
+
+def test_changed_spec_is_refused(tmp_path):
+    _run(tmp_path, _bspec(), Fake())
+    with pytest.raises(SystemExit, match="run_hash") as e:
+        _run(tmp_path, _bspec(peak_power_w=700.0), Fake())
+    assert "1.0" in str(e.value)
+
+
+def _spec_file(tmp_path):
+    p = tmp_path / "spec.json"
+    p.write_text(_bspec().model_dump_json())
+    return str(p)
+
+
+def test_lock_refuses_second_process(tmp_path, monkeypatch):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    out = tmp_path / "out"
+    out.mkdir()
+    with open(out / "lock", "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        with pytest.raises(SystemExit, match="another bike search"):
+            main(["run", _spec_file(tmp_path), str(out)])
+
+
+def test_tmp_cache_dir_refused(tmp_path):
+    with pytest.raises(SystemExit, match="/tmp"):
+        main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--cache-dir", "/tmp/x"])
+
+
+def test_sigterm_writes_no_line_for_the_design_in_flight(tmp_path, monkeypatch):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    def hook(n):
+        if n == 2:
+            os.kill(os.getpid(), signal.SIGTERM)
+            return "WorkerCrashed"
+    before = (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT))
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook)):
+        with pytest.raises(SystemExit) as e:
+            main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--workers", "1"])
+    assert e.value.code == 128 + signal.SIGTERM
+    assert (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)) == before
+    lines = [json.loads(x) for x in (tmp_path / "out" / "search.jsonl").read_text().splitlines()]
+    assert [x["kind"] for x in lines] == ["design"]
+
+
+def _dl(i, ratio, cooling, seed, mass, cont=1.0, feasible=True, nominal=False):
+    return dict(kind="design", ratio=ratio, cooling=cooling, seed=seed, id=i, pole_set="8/6", od_m=0.15, stack_m=0.05,
+                mass_kg=mass, feasible=feasible, rated_continuous_kw_per_kg=cont, rated_peak_kw_per_kg=cont,
+                nominal_continuous_kw_per_kg=cont, nominal_peak_kw_per_kg=cont, nominal_holds=nominal,
+                hard_limit_failed=False)
+
+
+def _run_line(ratio, cooling, seed, stopped=""):
+    return dict(kind="run", ratio=ratio, cooling=cooling, seed=seed, stopped=stopped)
+
+
+def test_winner_rule_equals_search_result():
+    from test_app_pipeline import _evs
+    nan = float("nan")
+    for rows in [((True, 3.0, 1.0, None), (True, 2.0, 2.0, None), (False, 1.0, 5.0, None)),
+                 ((True, 2.0, 1.0, None), (False, 1.0, nan, True))]:
+        res = _evs(*rows)
+        key = RunKey(8.0, "jacket", 0)
+        lines = [design_line(e, key, "h", 0.0) for e in res.evaluations]
+        w = winners(lines)[(8.0, "jacket")]
+        assert (w.winner.data["id"] if w.winner else None) == (res.recommendation.id if res.recommendation else None)
+        assert [d.data["id"] for d in w.margin_sensitive] == [e.id for e in res.margin_sensitive()]
+        assert w.notes == res.notes
+
+
+def test_winners_pool_seeds_per_ratio_and_cooling():
+    lines = [_dl("a", 8, "jacket", 0, 3.0), _dl("b", 8, "jacket", 1, 2.0), _dl("b", 8, "jacket", 1, 2.0),
+             _dl("c", 15, "jacket", 0, 5.0), _dl("d", 15, "jacket", 1, 4.0), _dl("e", 8, "spray", 0, 6.0),
+             _run_line(8, "jacket", 0), _run_line(8, "jacket", 1, "same failure")]
+    ws = winners(lines)
+    assert {k: w.winner.data["id"] for k, w in ws.items()} == {(8, "jacket"): "b", (15, "jacket"): "d", (8, "spray"): "e"}
+    w = ws[(8, "jacket")]
+    assert w.evaluated == 2 and w.seeds_finished == (0, 1) and w.stopped == ("same failure",)
+    assert w.winner.data["seed"] == 1
+
+
+def test_report_lists_ratios_side_by_side():
+    lines = [_dl("a", 15, "jacket", 0, 3.0), _dl("b", 8, "jacket", 0, 2.0),
+             _dl("x", 30, "jacket", 0, 1.0, cont=NAN, feasible=False),
+             _dl("y", 30, "jacket", 0, 0.5, cont=NAN, feasible=False, nominal=True),
+             _dl("z", 30, "jacket", 0, 2.0), ]
+    text = format_report(winners(lines))
+    head = text.splitlines()[0]
+    assert head.index("8 / jacket") < head.index("15 / jacket") < head.index("30 / jacket")
+    assert "lighter designs fail only the rated set: y" in text
+    assert text.count(PEAK_BAND_NOTE) == 1
+    none_only = format_report(winners([_dl("x", 8, "jacket", 0, 1.0, cont=NAN, feasible=False)]))
+    assert "none" in none_only
+
+
+def test_report_ignores_torn_tail(tmp_path, capsys):
+    p = tmp_path / "search.jsonl"
+    append_line(p, _dl("a", 8, "jacket", 0, 2.0))
+    with open(p, "ab") as fh:
+        fh.write(b'{"kind": "des')
+    before = p.read_bytes()
+    main(["report", str(tmp_path)])
+    assert "8 / jacket" in capsys.readouterr().out
+    assert p.read_bytes() == before and not (tmp_path / "lock").exists()
+
+
+def test_example_specs_load():
+    ex = Path(__file__).resolve().parents[2] / "examples"
+    smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text())
+    full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text())
+    assert len(run_keys(smoke)) == 1 and len(run_keys(full)) == 6
+    assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)

@@ -92,6 +92,14 @@ class Evaluation:
     nominal_peak_kw_per_kg: float = _NAN
     nominal_check: "RequirementCheck | None" = None   # nominal-set check of the best winding when none holds the rated one
 
+    @property
+    def nominal_holds(self) -> bool:
+        return self.nominal_check is not None and self.nominal_check.holds
+
+    @property
+    def hard_limit_failed(self) -> bool:
+        return any(lim.status == "fail" for lim in self.limits)
+
 
 def _failed(candidate: Candidate, stage: Stage1, status: str, error: str, j_limit: float) -> Evaluation:
     return Evaluation(candidate.id, candidate.design, status, error, stage.mass.iron, None,
