@@ -1,3 +1,3 @@
 """srmapp: requirements-driven search over radial SRM designs, built on srmcore, ranked on thermally rated continuous and peak power. Results are unvalidated."""
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"

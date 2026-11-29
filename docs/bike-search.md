@@ -1,6 +1,6 @@
 # Bike search: run guide
 
-`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 1 run key, 12 candidates) and `examples/bike_search.json` (part 6: 6 run keys). Both specs have one cooling (`jacket`) for now. A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
+`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 1 run key, 12 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (part 6: 6 run keys). Both specs have one cooling (`jacket`) for now. A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
 
 ## Run key
 
@@ -8,7 +8,27 @@ One run key is (ratio, cooling, seed). The ratio sets the top speed (wheel rpm x
 
 ## Output
 
-`OUT_DIR/search.jsonl` holds one JSON line per evaluated design and one summary line per finished run key. The fields are in `design_line` and `summary_line` (`src/srmapp/bike_search.py`).
+`OUT_DIR/search.jsonl` holds one JSON line per evaluated design, one line per rated finalist and one summary line per finished run key. The fields are in `design_line` and `summary_line` (`src/srmapp/bike_search.py`). `OUT_DIR/setups/` holds the setup files of the finalists and the winner (see Loss-only mode).
+
+## Loss-only mode
+
+Both example specs set `"loss_only": true`. The search then does not rate each design. This is much faster per design.
+
+- It ranks designs by EM peak kW/kg: the lowest envelope power from the base speed up, divided by the mass. This is air-gap power. It has no iron, windage or friction loss, so it reads about 10 to 12 % above the shaft rating (8/6 case).
+- It also reports a heat proxy: the loss in W/kg at the required continuous shaft torque, at the worst speed from the base speed up. It is a loss, not a temperature. It only breaks ties between designs with equal EM peak. It never removes a design.
+- A design with no stroke at the continuous torque is infeasible and is never a finalist.
+- After each ratio, the top `finalists` designs (default 5, 1 to 10) per cooling are rated with the same path as the web Evaluate. Only these carry rated numbers. A finalist that fails the rated check keeps its rated numbers for the report.
+- The winner is chosen from the rated finalists of the (ratio, cooling) group by the normal winner rule (lightest rated feasible design). Until a finalist is rated, the report shows `FINALISTS_PENDING`.
+- `finalists` is not part of the run hash. A higher value on resume rates the extra designs. A lower value keeps the lines already written.
+
+Setup files: `run` writes them after each ratio, and `python -m srmapp.bike_search export SPEC OUT_DIR` writes them again from `search.jsonl` (no solve). They are in `OUT_DIR/setups/`:
+
+- `r<ratio>-<cooling>-<rank>-<id>.srm-setup.json`, one per rated finalist (rank 1 is the best EM peak).
+- `r<ratio>-<cooling>-winner.srm-setup.json`, the winner.
+
+To open one in the web app: use Import setup file, then press Evaluate. The winding is `auto` and the limits are unset, so the result is the same as the finalist line.
+
+Time per design in loss-only mode: not measured yet. The smoke run (plan Task 8) measures it.
 
 ## Maps and cooling
 
@@ -16,7 +36,7 @@ Coolings share maps (the cooling changes only the rating). The ratios do not sha
 
 ## Time
 
-One rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 (6 run keys, ratios x 2 seeds) takes days. Part 5 runs 2 designs per run key.
+Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The time per design is not measured yet (smoke run, plan Task 8).
 
 ## Before part 6
 
@@ -33,6 +53,7 @@ systemd-run --user --unit=bike-smoke --collect -p WorkingDirectory=$PWD -p KillM
 journalctl --user -u bike-smoke -f           # watch
 systemctl --user stop bike-smoke             # stop
 .venv/bin/python -m srmapp.bike_search report runs/bike-smoke
+.venv/bin/python -m srmapp.bike_search export examples/bike_search_smoke.json runs/bike-smoke   # rewrite setups/
 ```
 
 A stop (exit 143) is a normal exit. `KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
