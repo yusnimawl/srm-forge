@@ -12,11 +12,12 @@ RPM = 3000.0
 OMEGA = RPM * 2 * math.pi / 60
 FACTOR = 1.1
 IRON_FACTOR = 2.0
+IRON_CC = 5.0
 IRON_W = 100.0
 MECH = {False: 10.0, True: 30.0}     # nominal, unfavourable mechanical loss in W
 
 
-def make(monkeypatch, iron_w=IRON_W, torque_avg=lambda ask: ask):
+def make(monkeypatch, iron_w=IRON_W, torque_avg=lambda ask: ask, psi_on=0.0):
     ctx = th.ThermalContext.__new__(th.ThermalContext)
     ctx.req = Requirements(peak_power_w=1000.0, peak_torque_nm=3.0, base_speed_rpm=3000.0, max_speed_rpm=6000.0)
     ctx.domain = types.SimpleNamespace(triangles=np.zeros((3, 3)))
@@ -26,11 +27,12 @@ def make(monkeypatch, iron_w=IRON_W, torque_avg=lambda ask: ask):
 
     def stroke(rpm, torque):
         asked.append(torque)
-        trace = types.SimpleNamespace(torque_avg=torque_avg(torque))
+        trace = types.SimpleNamespace(torque_avg=torque_avg(torque), psi_on=psi_on)
         return trace, types.SimpleNamespace(iron_w=iron_w(len(asked)) if callable(iron_w) else iron_w)
 
     ctx.stroke = stroke
-    ctx.at = lambda rpm, rows: (types.SimpleNamespace(torque_factor=FACTOR, iron_factor=IRON_FACTOR if "iron" in rows else 1.0),
+    ctx.at = lambda rpm, rows: (types.SimpleNamespace(torque_factor=FACTOR, iron_factor=IRON_FACTOR if "iron" in rows else 1.0,
+                                                     iron_factor_continuous=IRON_CC if "iron" in rows else 1.0),
                                 types.SimpleNamespace())
     monkeypatch.setattr(th, "mechanical_loss",
                         lambda machine, bearing, rpm, unfavourable: types.SimpleNamespace(total_w=MECH[unfavourable]))
@@ -79,7 +81,7 @@ def test_secant_converges_where_plain_steps_would_not(monkeypatch):
     k = 0.8      # need(a) = T f + k a: a plain step shrinks the error by 0.8 only
     f, ik = FACTOR, 1.0
     ctx, asked, _ = make(monkeypatch, iron_w=lambda n: 0.0)
-    ctx.stroke = lambda rpm, a: (asked.append(a), (types.SimpleNamespace(torque_avg=a),
+    ctx.stroke = lambda rpm, a: (asked.append(a), (types.SimpleNamespace(torque_avg=a, psi_on=0.0),
                                                     types.SimpleNamespace(iron_w=k * a * OMEGA / (f * ik))))[1]
     monkeypatch.setattr(th, "mechanical_loss", lambda *a, **kw: types.SimpleNamespace(total_w=0.0))
     ctx.load_at(RPM, frozenset())(2.0)
@@ -142,7 +144,7 @@ def test_secant_ask_above_the_em_top_falls_back_to_the_plain_step(monkeypatch):
             return None
         solved.append(a)
         jump = 1.1 if a > jump_at else 1.0     # single pulse to continuous conduction
-        return (types.SimpleNamespace(torque_avg=a),
+        return (types.SimpleNamespace(torque_avg=a, psi_on=0.0),
                 types.SimpleNamespace(iron_w=share * a * jump * OMEGA / FACTOR))
 
     ctx.stroke = stroke
@@ -251,3 +253,23 @@ def test_cancel_still_interrupts(monkeypatch):
     with pytest.raises(InterruptedError):
         run(ctx, 10.0)
     assert starts == []
+
+
+def test_continuous_stroke_takes_the_continuous_factor(monkeypatch):
+    ctx, asked, heats = make(monkeypatch, psi_on=0.1)
+    ctx.load_at(RPM, frozenset(ROWS))(2.0)
+    assert asked[1] == pytest.approx((2.0 + (IRON_W * IRON_CC + MECH[True]) / OMEGA) * FACTOR)
+    assert heats[0][8] == IRON_CC
+
+
+def test_continuous_stroke_nominal_set_is_factor_one(monkeypatch):
+    ctx, _, heats = make(monkeypatch, psi_on=0.1)
+    ctx.load_at(RPM, frozenset())(2.0)
+    assert heats[0][8] == 1.0
+
+
+def test_shaft_top_uses_continuous_factor(monkeypatch):
+    ctx, _, _ = make(monkeypatch, psi_on=0.1)
+    top, fell_back = ctx.shaft_top(RPM, frozenset(ROWS), 10.0)
+    assert not fell_back
+    assert top == pytest.approx((10.0 / FACTOR - (IRON_W * IRON_CC + MECH[True]) / OMEGA) * (1 - th.DRAG_TOL))
