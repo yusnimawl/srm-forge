@@ -30,6 +30,10 @@ Check the rating's peak transient against a measured one: Kiyota 2014 Fig. 8, th
 
 Against the 10 to 15 % target: V4 checks the copper heating of a short pulse. It does not check the cooling paths, a 30 s peak from warm, or the continuous rating.
 
+## Note, 2026-11-29
+
+`K_IRON_HI`(1500) moved from 3.2 to 3.3 (`docs/reports/bike-v1-iron-grid.md`), so gate V4 was re-run. It still passes: nominal end peak 39.21 K against the 39.5 K trace (r +0.00725), printed 41 K r +0.0455, band 36.53 to 42.48 K. The implied residual is 0.007251; `END_WINDING_PEAK_RESIDUAL` stays 0.007159 (difference under 0.0001). The numbers in this report are the 2026-11-27 run.
+
 ## Decisions
 
 - 2026-11-27, owner: 10JNEX900 specific heat 438 J/(kg K) from Faiz 2009, grade C; V5 is not a gate.
