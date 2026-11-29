@@ -9,6 +9,7 @@ import logging
 import math
 import os
 import signal
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, NamedTuple
@@ -16,9 +17,11 @@ from typing import Callable, NamedTuple
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import srmcore
+from srmcore.model.design import Design
 from srmapp import __version__ as SRMAPP_VERSION
+from srmapp.case import CaseInputs, evaluate_design
 from srmapp.cooling import CoolingSetup
-from srmapp.pipeline import (PriorEvaluation, SearchResult, SearchSettings, margin_sensitive, recommendation, recommended,
+from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
                              run_search, search_notes)
 from srmapp.requirements import Requirements
 
@@ -36,6 +39,8 @@ class BikeSpec(BaseModel):
     coolings: dict[str, CoolingSetup]
     seeds: tuple[int, ...]
     settings: dict = {}
+    loss_only: bool = False         # no rating in the search; the finalists are rated after each ratio
+    finalists: int = Field(5, ge=1, le=10)   # per (ratio, cooling); not part of the run hash
 
     @field_validator("requirements")
     @classmethod
@@ -100,7 +105,8 @@ def requirements_for(spec: BikeSpec, ratio: float, cooling: str) -> Requirements
 
 
 def settings_for(spec: BikeSpec, seed: int) -> SearchSettings:
-    return SearchSettings(**{**spec.settings, "seed": seed})
+    extra = dict(thermal=False, loss_only=True) if spec.loss_only else {}
+    return SearchSettings(**{**spec.settings, **extra, "seed": seed})
 
 
 def run_hash(req: Requirements, settings: SearchSettings) -> str:
@@ -120,18 +126,22 @@ def _key_fields(key: RunKey, rhash: str) -> dict:
     return dict(ratio=key.ratio, cooling=key.cooling, seed=key.seed, run_hash=rhash)
 
 
-def design_line(ev, key: RunKey, rhash: str, seconds: float) -> dict:
+def design_line(ev, key: RunKey, rhash: str, seconds: float, *, kind: str = "design", loss_only: bool = False,
+                rank: int | None = None) -> dict:
     m = ev.design.machine
     check = ev.thermal_check
     w = ev.winding
     return dict(
-        kind="design", **_key_fields(key, rhash), id=ev.id, pole_set=f"{m.n_stator_poles}/{m.n_rotor_poles}",
+        kind=kind, loss_only=loss_only, rank=rank, **_key_fields(key, rhash), id=ev.id, pole_set=f"{m.n_stator_poles}/{m.n_rotor_poles}",
         od_m=_num(m.stator_outer_diameter), stack_m=_num(m.stack_length), design=json.loads(ev.design.to_json()),
         status=ev.status, error=ev.error, feasible=bool(ev.feasible), mass_kg=_num(ev.mass_kg),
         rated_continuous_kw_per_kg=_num(ev.rated_continuous_kw_per_kg),
         rated_peak_kw_per_kg=_num(ev.rated_peak_kw_per_kg),
         nominal_continuous_kw_per_kg=_num(ev.nominal_continuous_kw_per_kg),
         nominal_peak_kw_per_kg=_num(ev.nominal_peak_kw_per_kg),
+        em_peak_kw_per_kg=_num(ev.em_peak_kw_per_kg), continuous_loss_w_per_kg=_num(ev.continuous_loss_w_per_kg),
+        loss_points=[dict(rpm=_num(p.rpm), torque_nm=_num(p.torque_nm), copper_w=_num(p.copper_w),
+                          iron_w=_num(p.iron_w), mechanical_w=_num(p.mechanical_w)) for p in ev.loss_points],
         nominal_holds=bool(ev.nominal_holds), hard_limit_failed=bool(ev.hard_limit_failed),
         thermal_reason=check.reason if check else "", thermal_which=check.which if check else "",
         failed_limits=[lim.name for lim in ev.limits if lim.status == "fail"],
@@ -157,14 +167,17 @@ class DesignLine:
     nominal_holds: bool
     hard_limit_failed: bool
     data: dict
+    em_peak_kw_per_kg: float = math.nan
+    continuous_loss_w_per_kg: float = math.nan
 
     @classmethod
     def from_dict(cls, d: dict) -> "DesignLine":
         def f(k):
-            v = d[k]
+            v = d.get(k)
             return math.nan if v is None else float(v)
         return cls(bool(d["feasible"]), f("mass_kg"), f("rated_continuous_kw_per_kg"), f("rated_peak_kw_per_kg"),
-                   bool(d["nominal_holds"]), bool(d["hard_limit_failed"]), d)
+                   bool(d["nominal_holds"]), bool(d["hard_limit_failed"]), d, f("em_peak_kw_per_kg"),
+                   f("continuous_loss_w_per_kg"))
 
 
 def read_lines(path) -> list[dict]:
@@ -208,6 +221,41 @@ OUTPUT = "search.jsonl"
 VOLATILE_ROOT = Path("/tmp")    # a cache here is lost on reboot
 
 
+def finalist_inputs(spec: BikeSpec, line: dict) -> CaseInputs:
+    return CaseInputs(requirements=requirements_for(spec, line["ratio"], line["cooling"]),
+                      design=Design.model_validate(line["design"]), winding="auto")
+
+
+def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Path, workers: int | None,
+                   stop: Callable[[], bool]) -> bool:
+    """Rate the finalists of each cooling of one ratio (seeds pooled, design lines deduplicated by id) that have no
+    rated line yet, in rank order. A rated line is written only for a finished rating while `stop` is false, and a
+    failed rating is written and not retried. False when `stop` ended it."""
+    path = Path(out_dir) / OUTPUT
+    for cooling in spec.coolings:
+        lines = [d for d in read_lines(path) if (d["ratio"], d["cooling"]) == (ratio, cooling)]
+        designs: dict[str, DesignLine] = {}
+        for d in lines:
+            if d["kind"] == "design":
+                designs.setdefault(d["id"], DesignLine.from_dict(d))
+        done = {d["id"] for d in lines if d["kind"] == "rated"}
+        for rank, f in enumerate(finalists(list(designs.values()), spec.finalists), 1):
+            line = f.data
+            if line["id"] in done:
+                continue
+            t0 = time.monotonic()
+            ev = evaluate_design(finalist_inputs(spec, line), case_id=line["id"], thermal=True,
+                                 n_speeds=settings_for(spec, line["seed"]).n_speeds, workers=workers,
+                                 cache_dir=cache_dir, cancel=stop)
+            if stop() or ev.status == "cancelled":
+                return False
+            append_line(path, design_line(ev, RunKey(ratio, cooling, line["seed"]), line["run_hash"],
+                                          time.monotonic() - t0, kind="rated", loss_only=True, rank=rank))
+            print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {ev.status} "
+                  f"feasible={ev.feasible}", flush=True)
+    return True
+
+
 def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | None,
             stop: Callable[[], bool]) -> bool:
     """Run every run key not yet summarised in OUT_DIR/search.jsonl. True when all keys have a summary line,
@@ -215,7 +263,8 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
     false, so a resume evaluates exactly the designs an uninterrupted run would."""
     path = Path(out_dir) / OUTPUT
     lines = read_lines(path)
-    for key in run_keys(spec):
+    keys = run_keys(spec)
+    for key in keys:
         req, settings = requirements_for(spec, key.ratio, key.cooling), settings_for(spec, key.seed)
         rhash = run_hash(req, settings)
         mine = [d for d in lines if (d["ratio"], d["cooling"], d["seed"]) == tuple(key)]
@@ -223,6 +272,9 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             raise SystemExit(f"{path}: run {tuple(key)} was written with another run_hash; "
                              "the spec, srmapp or srmcore changed, use a new OUT_DIR")
         if any(d["kind"] == "run" for d in mine):
+            if spec.loss_only and key == [k for k in keys if k.ratio == key.ratio][-1] and not rate_finalists(
+                    spec, out_dir, key.ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+                return False
             continue
         prior = {d["id"]: PriorEvaluation(d["status"], d["feasible"], d["error"]) for d in mine}
         label = f"ratio {key.ratio:g} {key.cooling} seed {key.seed}"
@@ -230,7 +282,7 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
         def on_evaluation(ev, seconds, key=key, rhash=rhash, label=label):
             if stop():
                 return
-            append_line(path, design_line(ev, key, rhash, seconds))
+            append_line(path, design_line(ev, key, rhash, seconds, loss_only=spec.loss_only))
             print(f"{label}: {ev.id} {ev.status} feasible={ev.feasible} {seconds:.0f} s", flush=True)
 
         result = run_search(req, settings, workers=workers, cache_dir=cache_dir, cancel=stop,
@@ -239,6 +291,9 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             return False
         append_line(path, summary_line(result, key, rhash, skipped=len(prior)))
         print(f"{label}: done, {len(result.evaluations)} new, {len(prior)} skipped", flush=True)
+        if spec.loss_only and key == [k for k in keys if k.ratio == key.ratio][-1] and not rate_finalists(
+                spec, out_dir, key.ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+            return False
     return True
 
 

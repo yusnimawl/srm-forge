@@ -12,7 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
-                                requirements_for, run_all, run_hash, run_keys, settings_for, summary_line)
+                                requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
 from srmapp.drive.envelope import Envelope
@@ -134,7 +134,8 @@ class Fake:
         nan = float("nan")
         env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
         return Evaluation(candidate.id, candidate.design, status, "", stage.mass.total, None, 1.2, 1.1, 5500.0,
-                          5.5 / stage.mass.total, 0.9, status == "ok", env, None)
+                          5.5 / stage.mass.total, 0.9, status == "ok", env, None,
+                          em_peak_kw_per_kg=5.5 / stage.mass.total)
 
 
 def _run(tmp_path, spec, fake, stop=lambda: False):
@@ -294,3 +295,86 @@ def test_example_specs_load():
     full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text())
     assert len(run_keys(smoke)) == 1 and len(run_keys(full)) == 6
     assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
+
+
+class FakeRate:
+    def __init__(self, hook=None):
+        self.calls, self.hook = [], hook
+
+    def __call__(self, inputs, *, case_id, **kw):
+        self.calls.append((case_id, inputs.requirements.cooling, inputs.winding))
+        status = (self.hook(len(self.calls)) if self.hook else None) or "ok"
+        return Evaluation(case_id, inputs.design, status, "", 5.0, None, 1.2, 1.1, 5500.0, 1.0, 0.9,
+                          status == "ok", None, None)
+
+
+def _run_loss(tmp_path, spec, rate, stop=lambda: False):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
+
+
+def _lspec(**kw):
+    return _bspec(loss_only=True, finalists=2, coolings={"jacket": CoolingSetup()}, **kw)
+
+
+def test_loss_only_spec_sets_the_settings():
+    s = settings_for(_bspec(loss_only=True), 1)
+    assert s.thermal is False and s.loss_only is True
+    assert settings_for(_bspec(), 1).loss_only is False
+
+
+def test_finalists_rated_after_the_ratio(tmp_path):
+    rate = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), rate)
+    lines = _lines(tmp_path)
+    rated = [x for x in lines if x["kind"] == "rated"]
+    designs = sorted((x for x in lines if x["kind"] == "design"), key=lambda x: -x["em_peak_kw_per_kg"])
+    assert [x["rank"] for x in rated] == [1, 2]
+    assert [x["id"] for x in rated] == [x["id"] for x in designs[:2]]
+    assert all(c[2] == "auto" for c in rate.calls)
+    kinds = [x["kind"] for x in lines]
+    assert kinds.index("rated") > kinds.index("run")
+
+
+def test_finalists_resume_rates_only_the_missing(tmp_path):
+    state = {}
+    first = FakeRate(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    assert not _run_loss(tmp_path, _lspec(), first, stop=lambda: state.get("stop", False))
+    assert [x["rank"] for x in _lines(tmp_path) if x["kind"] == "rated"] == [1]
+    second = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), second)
+    rated = [x for x in _lines(tmp_path) if x["kind"] == "rated"]
+    assert [x["rank"] for x in rated] == [1, 2]
+    assert [c[0] for c in second.calls] == [rated[1]["id"]]
+
+
+def test_failed_finalist_is_not_rated_again(tmp_path):
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook=lambda n: "RuntimeError"))
+    assert all(x["status"] == "RuntimeError" for x in _lines(tmp_path) if x["kind"] == "rated")
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again)
+    assert again.calls == []
+
+
+def test_fewer_feasible_than_finalists(tmp_path):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook=lambda n: None if n == 1 else "NoStroke")), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=FakeRate()):
+        assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 1
+
+
+def test_rated_mode_has_no_finalist_phase(tmp_path):
+    rate = FakeRate()
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        assert run_all(_bspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert rate.calls == []
+
+
+def test_finalist_inputs_rebuild_the_case(tmp_path):
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    line = next(x for x in _lines(tmp_path) if x["kind"] == "design")
+    inp = finalist_inputs(_lspec(), line)
+    assert inp.requirements == requirements_for(_lspec(), line["ratio"], line["cooling"])
+    assert inp.design == Design.model_validate(line["design"])
