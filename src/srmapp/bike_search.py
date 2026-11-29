@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 import srmcore
 from srmcore.model.design import Design
 from srmapp import __version__ as SRMAPP_VERSION
-from srmapp.case import CaseInputs, evaluate_design
+from srmapp.case import CaseInputs, evaluate_design, setup_document
 from srmapp.cooling import CoolingSetup
 from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
                              run_search, search_notes)
@@ -256,6 +256,38 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
     return True
 
 
+def _write_setup(path: Path, line: dict, spec: BikeSpec) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(setup_document(finalist_inputs(spec, line)), indent=2) + "\n")
+    os.replace(tmp, path)
+
+
+def export_setups(spec: BikeSpec, out_dir: Path) -> list[Path]:
+    """Write OUT_DIR/setups/: a setup file per rated finalist (`r{ratio}-{cooling}-{rank}-{id}`) and one per
+    (ratio, cooling) winner (`r{ratio}-{cooling}-winner`). A rated-mode search has the winner file only. Returns the
+    paths written."""
+    out_dir = Path(out_dir)
+    target = out_dir / "setups"
+    written: list[Path] = []
+    for (ratio, cooling), w in sorted(winners(read_lines(out_dir / OUTPUT)).items()):
+        todo = [(f"r{ratio:g}-{cooling}-{f.data['rank']}-{f.data['id']}", f.data) for f in w.finalists]
+        if w.winner is not None:
+            todo.append((f"r{ratio:g}-{cooling}-winner", w.winner.data))
+        for name, line in todo:
+            target.mkdir(exist_ok=True)
+            _write_setup(target / f"{name}.srm-setup.json", line, spec)
+            written.append(target / f"{name}.srm-setup.json")
+    return written
+
+
+def _finish_ratio(spec, out_dir, ratio, cache_dir, workers, stop) -> bool:
+    """After the last run of a ratio: rate the finalists (loss-only), then refresh the setup files."""
+    if spec.loss_only and not rate_finalists(spec, out_dir, ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+        return False
+    export_setups(spec, out_dir)
+    return True
+
+
 def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | None,
             stop: Callable[[], bool]) -> bool:
     """Run every run key not yet summarised in OUT_DIR/search.jsonl. True when all keys have a summary line,
@@ -272,8 +304,8 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             raise SystemExit(f"{path}: run {tuple(key)} was written with another run_hash; "
                              "the spec, srmapp or srmcore changed, use a new OUT_DIR")
         if any(d["kind"] == "run" for d in mine):
-            if spec.loss_only and key == [k for k in keys if k.ratio == key.ratio][-1] and not rate_finalists(
-                    spec, out_dir, key.ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+            if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
+                    spec, out_dir, key.ratio, cache_dir, workers, stop):
                 return False
             continue
         prior = {d["id"]: PriorEvaluation(d["status"], d["feasible"], d["error"]) for d in mine}
@@ -291,8 +323,8 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             return False
         append_line(path, summary_line(result, key, rhash, skipped=len(prior)))
         print(f"{label}: done, {len(result.evaluations)} new, {len(prior)} skipped", flush=True)
-        if spec.loss_only and key == [k for k in keys if k.ratio == key.ratio][-1] and not rate_finalists(
-                spec, out_dir, key.ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+        if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
+                spec, out_dir, key.ratio, cache_dir, workers, stop):
             return False
     return True
 
@@ -436,8 +468,14 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--workers", type=int)
     p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
     p.add_argument("out_dir")
+    e = sub.add_parser("export", help="write the finalists and winners as setup files to OUT_DIR/setups (read-only on search.jsonl)")
+    e.add_argument("spec")
+    e.add_argument("out_dir")
     args = ap.parse_args(argv)
-    (_run if args.command == "run" else _report)(args)
+    if args.command == "export":
+        export_setups(BikeSpec.model_validate_json(Path(args.spec).read_text()), Path(args.out_dir))
+    else:
+        (_run if args.command == "run" else _report)(args)
 
 
 if __name__ == "__main__":

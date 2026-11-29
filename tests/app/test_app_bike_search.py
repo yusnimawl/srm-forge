@@ -1,3 +1,4 @@
+import dataclasses
 import fcntl
 import json
 import math
@@ -11,7 +12,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
@@ -410,3 +411,46 @@ def test_finalist_inputs_rebuild_the_case(tmp_path):
     inp = finalist_inputs(_lspec(), line)
     assert inp.requirements == requirements_for(_lspec(), line["ratio"], line["cooling"])
     assert inp.design == Design.model_validate(line["design"])
+
+
+def _setup_files(tmp_path):
+    return sorted(str(x.relative_to(tmp_path)) for x in (tmp_path / "setups").glob("*"))
+
+
+def test_export_writes_finalists_and_winner(tmp_path):
+    class Light(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            ev = super().__call__(inputs, case_id=case_id, **kw)
+            return dataclasses.replace(ev, mass_kg=5.0 - len(self.calls), rated_continuous_kw_per_kg=1.0,
+                                   rated_peak_kw_per_kg=1.0)
+    assert _run_loss(tmp_path, _lspec(), Light())
+    rated = sorted((x for x in _lines(tmp_path) if x["kind"] == "rated"), key=lambda x: x["rank"])
+    paths = export_setups(_lspec(), tmp_path)
+    names = [f"setups/r1-jacket-{x['rank']}-{x['id']}.srm-setup.json" for x in rated]
+    assert sorted(str(p.relative_to(tmp_path)) for p in paths) == sorted(names + ["setups/r1-jacket-winner.srm-setup.json"])
+    assert _setup_files(tmp_path) == sorted(names + ["setups/r1-jacket-winner.srm-setup.json"])
+    win = (tmp_path / "setups/r1-jacket-winner.srm-setup.json").read_bytes()
+    assert win == (tmp_path / names[1]).read_bytes()
+    doc = json.loads(win)
+    assert doc["schema"] == "srm-setup" and doc["winding"]["mode"] == "auto" and doc["winding"]["fixed"] is None
+    assert "search" not in doc
+
+
+def test_export_without_winner_writes_no_winner_file(tmp_path):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook=lambda n: "NoStroke")):
+        run_all(_bspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert export_setups(_bspec(), tmp_path) == []
+
+
+def test_export_command_matches_run(tmp_path):
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(_lspec().model_dump_json())
+    out = tmp_path / "out"
+    out.mkdir()
+    _run_loss(out, _lspec(), FakeRate())
+    before = {p.name: p.read_bytes() for p in (out / "setups").glob("*")}
+    assert before
+    for p in (out / "setups").glob("*"):
+        p.unlink()
+    main(["export", str(spec_file), str(out)])
+    assert {p.name: p.read_bytes() for p in (out / "setups").glob("*")} == before
