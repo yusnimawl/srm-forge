@@ -286,3 +286,11 @@ def test_report_ignores_torn_tail(tmp_path, capsys):
     main(["report", str(tmp_path)])
     assert "8 / jacket" in capsys.readouterr().out
     assert p.read_bytes() == before and not (tmp_path / "lock").exists()
+
+
+def test_example_specs_load():
+    ex = Path(__file__).resolve().parents[2] / "examples"
+    smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text())
+    full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text())
+    assert len(run_keys(smoke)) == 2 and len(run_keys(full)) == 12
+    assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)

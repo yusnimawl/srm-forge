@@ -1,0 +1,34 @@
+{
+  "wheel_rpm": 1326.0,
+  "base_share": 0.3333333333333333,
+  "requirements": {
+    "peak_power_w": 30000.0,
+    "bus_voltage_v": 300.0,
+    "max_bus_voltage_v": 420.0,
+    "max_outer_diameter_m": 0.2,
+    "max_length_m": 0.18,
+    "phase_current_a": 170.0,
+    "switching_frequency_hz": 20000.0,
+    "continuous_power_w": 12000.0
+  },
+  "ratios": [
+    15
+  ],
+  "coolings": {
+    "jacket": {},
+    "jacket_spray": {
+      "end_spray": {
+        "inlet_c": 60.0,
+        "flow_m3s": 1e-05
+      }
+    }
+  },
+  "seeds": [
+    0
+  ],
+  "settings": {
+    "preset": "screening",
+    "n_candidates": 8,
+    "shortlist": 2
+  }
+}
