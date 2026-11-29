@@ -1,6 +1,6 @@
 # Bike search: run guide
 
-`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 1 run key, 12 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (part 6: 6 run keys). Both specs have one cooling (`jacket`) for now. A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
+`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 1 run key, 30 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (part 6: 6 run keys). Both specs have one cooling (`jacket`) for now. A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
 
 ## Run key
 

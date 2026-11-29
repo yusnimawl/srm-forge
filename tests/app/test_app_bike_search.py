@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
@@ -269,6 +269,21 @@ def test_pending_finalists_have_no_winner():
     w = winners([_lo("A", 1.0), _lo("B", 2.0)])[(8, "jacket")]
     assert w.winner is None and w.pending and w.finalists == ()
     assert FINALISTS_PENDING in format_report({(8, "jacket"): w})
+
+
+def test_no_feasible_design_is_not_pending():
+    w = winners([_lo("A", 1.0, feasible=False), _lo("B", 2.0, feasible=False)])[(8, "jacket")]
+    assert w.winner is None and not w.pending
+    text = format_report({(8, "jacket"): w})
+    assert NO_FINALISTS in text and FINALISTS_PENDING not in text
+
+
+def test_rated_lines_without_feasible_one_have_no_winner_and_no_note():
+    lines = [_lo("A", 1.0), _lo("A", 1.0, "rated", 1, feasible=False)]
+    w = winners(lines)[(8, "jacket")]
+    assert w.winner is None and not w.pending
+    text = format_report({(8, "jacket"): w})
+    assert NO_FINALISTS not in text and FINALISTS_PENDING not in text
 
 
 def test_report_lists_finalists():

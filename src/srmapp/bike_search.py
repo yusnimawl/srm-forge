@@ -369,10 +369,12 @@ class Winner:
     seeds_finished: tuple[int, ...]
     stopped: tuple[str, ...]
     finalists: tuple[DesignLine, ...] = ()     # the rated lines by rank (loss-only search)
-    pending: bool = False                      # loss-only design lines exist and no finalist is rated yet
+    pending: bool = False                      # a possible finalist exists and no finalist is rated yet
+    no_finalists: bool = False                 # loss-only design lines exist, none is feasible, none is rated
 
 
 FINALISTS_PENDING = "loss-only search: the finalists are not rated yet, so no winner"
+NO_FINALISTS = "loss-only search: no feasible design, so no finalists and no winner"
 
 
 def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
@@ -393,9 +395,11 @@ def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
         fin = tuple(sorted(rated.values(), key=lambda x: x.data["rank"])) if loss_only else ()
         evs = list(fin if loss_only else designs.values())
         rec = recommended(evs)
+        possible = bool(finalists(list(designs.values()), 1))
         out[key] = Winner(recommendation(evs), rec[0] if rec else None, margin_sensitive(evs), search_notes(evs),
                           len(designs), tuple(sorted({r["seed"] for r in runs})),
-                          tuple(r["stopped"] for r in runs if r["stopped"]), fin, loss_only and not rated)
+                          tuple(r["stopped"] for r in runs if r["stopped"]), fin,
+                          loss_only and possible and not rated, loss_only and not possible and not rated)
     return out
 
 
@@ -436,6 +440,8 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
         w = ws[k]
         if w.pending:
             out.extend(["", f"{k[0]:g} / {k[1]}: {FINALISTS_PENDING}"])
+        if w.no_finalists:
+            out.extend(["", f"{k[0]:g} / {k[1]}: {NO_FINALISTS}"])
         for f in w.finalists:
             d = f.data
 

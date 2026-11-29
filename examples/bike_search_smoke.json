@@ -24,7 +24,7 @@
   ],
   "settings": {
     "preset": "screening",
-    "n_candidates": 12,
+    "n_candidates": 30,
     "shortlist": 6
   }
 }
