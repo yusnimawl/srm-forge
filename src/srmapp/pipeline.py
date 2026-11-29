@@ -39,6 +39,11 @@ class SearchSettings:
     n_speeds: int = 6               # speeds per rating
     pole_sets: tuple[tuple[int, int, int], ...] = POLE_SETS   # (stator poles, rotor poles, phases)
     per_pole_set: int | None = None  # feasible evaluations per pole set; None: no cap
+    loss_only: bool = False         # no rating: EM peak kW/kg and a continuous-loss proxy (needs thermal=False)
+
+    def __post_init__(self):
+        if self.loss_only and self.thermal:
+            raise ValueError("loss_only needs thermal=False")
 
     @property
     def peak_cap(self) -> float:
@@ -120,6 +125,24 @@ class Rankable(Protocol):
 
 
 R = TypeVar("R", bound=Rankable)
+
+
+class Shortlistable(Protocol):
+    feasible: bool
+    mass_kg: float
+    em_peak_kw_per_kg: float
+    continuous_loss_w_per_kg: float
+
+
+S = TypeVar("S", bound=Shortlistable)
+
+
+def finalists(evals: Sequence[S], k: int) -> tuple[S, ...]:
+    """The first k feasible designs with a finite EM peak kW/kg, ordered by (higher peak, lower loss with NaN last,
+    lower mass). The loss only breaks ties; it never removes a design."""
+    ok = [e for e in evals if e.feasible and math.isfinite(e.em_peak_kw_per_kg)]
+    loss = lambda e: e.continuous_loss_w_per_kg if math.isfinite(e.continuous_loss_w_per_kg) else math.inf
+    return tuple(sorted(ok, key=lambda e: (-e.em_peak_kw_per_kg, loss(e), e.mass_kg))[:k])
 
 
 def recommended(evals: Sequence[R]) -> tuple[R, ...]:
@@ -221,7 +244,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                                              j_limit=settings.j_limit, j_peak_max=settings.peak_cap,
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
                                              cache_dir=cache_dir, progress=on_point, cancel=cancel,
-                                             thermal=settings.thermal, n_speeds=settings.n_speeds,
+                                             thermal=settings.thermal, n_speeds=settings.n_speeds, loss_only=settings.loss_only,
                                              fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
                 if evaluation.status == "cancelled":
                     cancelled = True

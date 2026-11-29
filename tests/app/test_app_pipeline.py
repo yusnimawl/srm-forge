@@ -1,5 +1,6 @@
 import dataclasses
 import math
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -10,7 +11,7 @@ from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
 from srmapp.limits import Limit
 from srmapp.pipeline import (MAX_SAME_FAILURES, NOT_RATED_NOTE, PEAK_BAND_NOTE, PriorEvaluation, SearchResult,
-                            SearchSettings, margin_sensitive, recommendation, recommended, run_search, search_notes)
+                            SearchSettings, finalists, margin_sensitive, recommendation, recommended, run_search, search_notes)
 from srmapp.requirements import Requirements
 from srmapp.thermal import RequirementCheck
 from srmapp.sizing.estimates import J_PEAK_SCREEN, J_SCREEN
@@ -300,3 +301,27 @@ def test_rule_functions_equal_search_result():
         ev = res.evaluations
         assert recommended(ev) == res.recommended() and margin_sensitive(ev) == res.margin_sensitive()
         assert recommendation(ev) is res.recommendation and search_notes(ev) == res.notes
+
+
+def test_loss_only_reaches_evaluate_stage2():
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=_fake) as ev:
+        run_search(_req(), SearchSettings(thermal=False, loss_only=True, shortlist=2, n_candidates=12, seed=1),
+                   solver="skfem")
+    assert ev.call_args_list
+    assert all(c.kwargs["loss_only"] is True and c.kwargs["thermal"] is False for c in ev.call_args_list)
+
+
+def test_loss_only_with_thermal_is_refused():
+    with pytest.raises(ValueError):
+        SearchSettings(loss_only=True)
+
+
+def test_finalists_order_and_cut():
+    nan = float("nan")
+    items = [SimpleNamespace(em_peak_kw_per_kg=p, continuous_loss_w_per_kg=l, mass_kg=m, feasible=f)
+             for p, l, m, f in [(5, 10, 3, True), (6, 20, 4, True), (6, 10, 5, True), (9, 1, 1, False),
+                                (nan, 1, 1, True), (6, nan, 2, True)]]
+    got = finalists(items, 3)
+    assert [(e.em_peak_kw_per_kg, e.continuous_loss_w_per_kg, e.mass_kg) for e in got][:2] == [(6, 10, 5), (6, 20, 4)]
+    assert got[2] is items[5]
+    assert len(finalists(items, 10)) == 4
