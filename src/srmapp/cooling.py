@@ -23,8 +23,9 @@ ROWS = ("iron", "em_torque", "cross_wire", "liner", "contact", "air_gap", "cooli
         "lamination_k", "thermal_mesh", "end_winding_model", "mechanical_loss")
 
 # Iron loss factor at the unfavourable end against the stator electrical frequency (Hz): the measured "iron and other"
-# over the model's iron loss on the Kiyota 18/12 (docs/r3-loss-results.md). Flat outside the points; above 2.78 kHz
-# nothing was measured.
+# over the model's iron loss on the Kiyota 18/12 (docs/r3-loss-results.md). The 1500 Hz value is rounded up to 0.1 from
+# the largest measured/model ratio at or below 1.5 kHz over both yokes and both current variants. Flat outside the
+# points; above 2.78 kHz nothing was measured.
 K_IRON_HI = ((1500.0, 3.3), (2780.0, 7.0))
 
 

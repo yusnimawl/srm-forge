@@ -1,7 +1,7 @@
 # Bike v1: refined current grid and conduction-mode iron factor
 
 Merged <date>, PR TBD. Versions after the merge: srmapp 0.14.0 (srmcore 0.8.0 and srmweb 0.12.3 unchanged).
-Plan `docs/superpowers/plans/2026-11-29-iron-factor-current-grid.md` (if present). Detailed results `docs/r3-loss-results.md` (section "Refined current-limit grid and conduction-mode iron factor (2026-11-29)").
+Plan `docs/superpowers/plans/2026-11-29-iron-factor-current-grid.md`. Detailed results `docs/r3-loss-results.md` (section "Refined current-limit grid and conduction-mode iron factor (2026-11-29)").
 
 ## Goal
 
@@ -40,4 +40,4 @@ Against the 10 to 15 % target: the current-grid RMS error is now about 1 %. The 
 
 ## Evidence
 
-PR TBD, CI result to fill at merge. Fast tests run: `tests/app/test_cooling.py`, `tests/app/test_iron_factor_kiyota.py`.
+PR TBD, CI result to fill at merge. Fast tests run: `tests/app/test_cooling.py`, `tests/app/test_iron_factor_kiyota.py`. Also run, all passed: `tests/app/test_thermal_drag.py`, `tests/app/test_drive_continuous.py`, `tests/app/test_thermal_summary.py`, `tests/thermal/test_thermal_kiyota.py` (the app suite: 575 passed, 1 skipped).
