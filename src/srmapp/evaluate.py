@@ -30,12 +30,13 @@ from .sizing.winding import DENSITY_MAX_TURNS, Winding
 from .turns import END_IMAGE_FACTOR, _envelope, ripple_note, ScanCancelled, ScanPoint, choose_turns, requirement_ratios, rescale_turns, speed_grid, turns_scale  # noqa: F401
 
 if TYPE_CHECKING:
-    from .thermal import Rating, RequirementCheck
+    from .thermal import LossPoint, Rating, RequirementCheck
     from .thermal_fields import ThermalFields
 
 _NAN = float("nan")
 _log = logging.getLogger(__name__)
 NOT_RATED = "not thermally rated"
+LOSS_ONLY = "loss only"
 MAX_THERMAL_CHECKS = 4    # ranked windings checked against the rated hot-spot limit per design, best first
 
 
@@ -91,6 +92,9 @@ class Evaluation:
     nominal_continuous_kw_per_kg: float = _NAN   # as rated_*, from the nominal set (no row unfavourable)
     nominal_peak_kw_per_kg: float = _NAN
     nominal_check: "RequirementCheck | None" = None   # nominal-set check of the best winding when none holds the rated one
+    em_peak_kw_per_kg: float = _NAN            # lowest envelope power over base..max speed / mass (no thermal limit)
+    continuous_loss_w_per_kg: float = _NAN     # loss-only mode: the largest loss at the continuous power / mass
+    loss_points: "tuple[LossPoint, ...]" = ()  # loss-only mode: the loss at each rating speed
 
     @property
     def nominal_holds(self) -> bool:
@@ -114,6 +118,11 @@ def _rated_kw_per_kg(rating, req: Requirements, field: str, mass: float, which: 
     return min(getattr(r, field) * r.rpm * 2 * math.pi / 60 for r in getattr(rating, which) if r.rpm >= req.base_speed_rpm) / 1000 / mass
 
 
+def _em_peak(env: Envelope, req: Requirements, mass: float) -> float:
+    """Lowest envelope power over the speeds from the base speed up, kW per kg."""
+    return float(np.min(env.power[env.speeds_rpm >= req.base_speed_rpm])) / 1000 / mass
+
+
 def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, grid: StageTwoGrid = StageTwoGrid(),
                     j_peak: float = J_PEAK, j_limit: float = J_LIMIT,
                     j_peak_max: float | None = None, margin: float = 1.0, max_turns: int = DENSITY_MAX_TURNS,
@@ -124,7 +133,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                     scan_workers: int | None = 1,
                     scan_progress: Callable[[int, int], None] | None = None, thermal: bool = True, n_speeds: int = 6,
                     thermal_progress: Callable[[str, int, int], None] | None = None, rate_failed: bool = False,
-                    fields_out: "Callable[[ThermalFields], None] | None" = None) -> Evaluation:
+                    fields_out: "Callable[[ThermalFields], None] | None" = None, loss_only: bool = False) -> Evaluation:
     """`only` evaluates that one winding instead of scanning; `i_map` replaces `stage.i_map` as the map's I_max;
     `on_scan` is called once the map is complete (built or cached), before the winding is chosen. The winding scan
     runs on `scan_workers` processes (None: half the logical CPUs) and reports `scan_progress(done, total)`;
@@ -134,7 +143,12 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     infeasible; with `rate_failed` that best winding is rated in full anyway. `fields_out` receives the temperature
     fields of every rating made. A refusal (`MissingLossData`, `MissingCoolingData`) makes the design infeasible, unrated (note
     "not thermally rated"); any other error fails the evaluation and is logged. When no winding holds, the best
-    winding is also checked with every cooling row at its nominal value (`Evaluation.nominal_check`)."""
+    winding is also checked with every cooling row at its nominal value (`Evaluation.nominal_check`). `loss_only`
+    (needs `thermal=False`) skips the thermal checks and rating: the first EM-feasible winding gets the loss at the
+    continuous power for each rating speed (`thermal.loss_proxy`), and the design is infeasible where no stroke
+    covers that torque or a refusal comes up."""
+    if loss_only and thermal:
+        raise ValueError("loss_only needs thermal=False")
     design = candidate.design
     machine = design.machine
     try:
@@ -165,11 +179,38 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
         return _failed(candidate, stage, "no_winding",
                        f"no turn count meets the wire, phase current and current-density limits{cap_text}", j_limit)
     point, env, feasible, rating, held = choice.point, choice.envelope, choice.feasible, None, None
-    nominal = None
+    nominal, loss_points, loss_w = None, (), _NAN
     notes = []
     if not thermal:
         notes.append(NOT_RATED)
         notes.append("power check without iron, windage and friction loss (thermal off)")
+        if loss_only and choice.ranked:
+            from . import thermal as th   # thermal imports this module
+            try:
+                ctx = th.thermal_context(req, design, result, point.winding, solver=solver, workers=workers,
+                                         cache_dir=cache_dir, cancel=cancel)
+                proxy = th.loss_proxy(ctx, n_speeds)
+            except InterruptedError:
+                return _failed(candidate, stage, "cancelled", "thermal check cancelled", j_limit)
+            except (MissingLossData, MissingCoolingData) as exc:   # refusals come before any solve
+                notes.append(f"{LOSS_ONLY}: {exc}")
+                feasible = False
+            except Exception as exc:  # batch boundary, as for the map
+                _log.exception("loss proxy of candidate %s failed", candidate.id)
+                return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
+            else:
+                loss_points = tuple(p for p in proxy.values() if p is not None)
+                for rpm, p in proxy.items():
+                    if p is None:
+                        feasible = False
+                        notes.append(f"{LOSS_ONLY}: no stroke reaches the required continuous torque at {rpm:.0f} rpm")
+                        break
+                else:
+                    if loss_points:
+                        worst = max(loss_points, key=lambda p: p.total_w)
+                        loss_w = worst.total_w / (stage.mass.iron + point.winding.copper_mass)
+                        notes.append(f"{LOSS_ONLY}: continuous loss {loss_w:.0f} W/kg at {worst.rpm:.0f} rpm (copper at the "
+                                     "hot-spot limit, iron x the rated factor)")
     elif not choice.ranked:
         notes.append(f"no winding is EM-feasible; {NOT_RATED}")
     else:
@@ -284,4 +325,5 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                       rated_peak_kw_per_l=_rated_kw_per_kg(rating, req, "peak_nm", litres), limits=limits,
                       nominal_continuous_kw_per_kg=_rated_kw_per_kg(rating, req, "continuous_nm", mass, "nominal"),
                       nominal_peak_kw_per_kg=_rated_kw_per_kg(rating, req, "peak_nm", mass, "nominal"),
-                      nominal_check=nominal)
+                      nominal_check=nominal, em_peak_kw_per_kg=_em_peak(env, req, mass),
+                      continuous_loss_w_per_kg=loss_w, loss_points=loss_points)
