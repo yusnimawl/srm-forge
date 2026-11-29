@@ -11,13 +11,13 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.cooling import CoolingSetup, EndSpray
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
-from srmapp.pipeline import SearchResult
+from srmapp.pipeline import PEAK_BAND_NOTE, SearchResult
 from srmapp.thermal import RequirementCheck
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
@@ -225,3 +225,64 @@ def test_sigterm_writes_no_line_for_the_design_in_flight(tmp_path, monkeypatch):
     assert (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)) == before
     lines = [json.loads(x) for x in (tmp_path / "out" / "search.jsonl").read_text().splitlines()]
     assert [x["kind"] for x in lines] == ["design"]
+
+
+def _dl(i, ratio, cooling, seed, mass, cont=1.0, feasible=True, nominal=False):
+    return dict(kind="design", ratio=ratio, cooling=cooling, seed=seed, id=i, pole_set="8/6", od_m=0.15, stack_m=0.05,
+                mass_kg=mass, feasible=feasible, rated_continuous_kw_per_kg=cont, rated_peak_kw_per_kg=cont,
+                nominal_continuous_kw_per_kg=cont, nominal_peak_kw_per_kg=cont, nominal_holds=nominal,
+                hard_limit_failed=False)
+
+
+def _run_line(ratio, cooling, seed, stopped=""):
+    return dict(kind="run", ratio=ratio, cooling=cooling, seed=seed, stopped=stopped)
+
+
+def test_winner_rule_equals_search_result():
+    from test_app_pipeline import _evs
+    nan = float("nan")
+    for rows in [((True, 3.0, 1.0, None), (True, 2.0, 2.0, None), (False, 1.0, 5.0, None)),
+                 ((True, 2.0, 1.0, None), (False, 1.0, nan, True))]:
+        res = _evs(*rows)
+        key = RunKey(8.0, "jacket", 0)
+        lines = [design_line(e, key, "h", 0.0) for e in res.evaluations]
+        w = winners(lines)[(8.0, "jacket")]
+        assert (w.winner.data["id"] if w.winner else None) == (res.recommendation.id if res.recommendation else None)
+        assert [d.data["id"] for d in w.margin_sensitive] == [e.id for e in res.margin_sensitive()]
+        assert w.notes == res.notes
+
+
+def test_winners_pool_seeds_per_ratio_and_cooling():
+    lines = [_dl("a", 8, "jacket", 0, 3.0), _dl("b", 8, "jacket", 1, 2.0), _dl("b", 8, "jacket", 1, 2.0),
+             _dl("c", 15, "jacket", 0, 5.0), _dl("d", 15, "jacket", 1, 4.0), _dl("e", 8, "spray", 0, 6.0),
+             _run_line(8, "jacket", 0), _run_line(8, "jacket", 1, "same failure")]
+    ws = winners(lines)
+    assert {k: w.winner.data["id"] for k, w in ws.items()} == {(8, "jacket"): "b", (15, "jacket"): "d", (8, "spray"): "e"}
+    w = ws[(8, "jacket")]
+    assert w.evaluated == 2 and w.seeds_finished == (0, 1) and w.stopped == ("same failure",)
+    assert w.winner.data["seed"] == 1
+
+
+def test_report_lists_ratios_side_by_side():
+    lines = [_dl("a", 15, "jacket", 0, 3.0), _dl("b", 8, "jacket", 0, 2.0),
+             _dl("x", 30, "jacket", 0, 1.0, cont=NAN, feasible=False),
+             _dl("y", 30, "jacket", 0, 0.5, cont=NAN, feasible=False, nominal=True),
+             _dl("z", 30, "jacket", 0, 2.0), ]
+    text = format_report(winners(lines))
+    head = text.splitlines()[0]
+    assert head.index("8 / jacket") < head.index("15 / jacket") < head.index("30 / jacket")
+    assert "lighter designs fail only the rated set: y" in text
+    assert text.count(PEAK_BAND_NOTE) == 1
+    none_only = format_report(winners([_dl("x", 8, "jacket", 0, 1.0, cont=NAN, feasible=False)]))
+    assert "none" in none_only
+
+
+def test_report_ignores_torn_tail(tmp_path, capsys):
+    p = tmp_path / "search.jsonl"
+    append_line(p, _dl("a", 8, "jacket", 0, 2.0))
+    with open(p, "ab") as fh:
+        fh.write(b'{"kind": "des')
+    before = p.read_bytes()
+    main(["report", str(tmp_path)])
+    assert "8 / jacket" in capsys.readouterr().out
+    assert p.read_bytes() == before and not (tmp_path / "lock").exists()

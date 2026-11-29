@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 import srmcore
 from srmapp import __version__ as SRMAPP_VERSION
 from srmapp.cooling import CoolingSetup
-from srmapp.pipeline import PriorEvaluation, SearchResult, SearchSettings, run_search
+from srmapp.pipeline import (PriorEvaluation, SearchResult, SearchSettings, margin_sensitive, recommendation, recommended,
+                             run_search, search_notes)
 from srmapp.requirements import Requirements
 
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
@@ -270,6 +271,82 @@ def _run(args) -> None:
         raise SystemExit(128 + got[0])
 
 
+@dataclass(frozen=True)
+class Winner:
+    """One (ratio, cooling) column of the report, the seeds pooled."""
+    winner: DesignLine | None
+    lightest: DesignLine | None
+    margin_sensitive: tuple[DesignLine, ...]
+    notes: tuple[str, ...]
+    evaluated: int
+    seeds_finished: tuple[int, ...]
+    stopped: tuple[str, ...]
+
+
+def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
+    """The winner rule of `SearchResult` over the designs of each (ratio, cooling), design lines deduplicated by id
+    (first kept)."""
+    groups: dict[tuple[float, str], tuple[dict[str, DesignLine], list[dict]]] = {}
+    for d in lines:
+        designs, runs = groups.setdefault((d["ratio"], d["cooling"]), ({}, []))
+        if d["kind"] == "design":
+            designs.setdefault(d["id"], DesignLine.from_dict(d))
+        elif d["kind"] == "run":
+            runs.append(d)
+    out = {}
+    for key, (designs, runs) in groups.items():
+        evs = list(designs.values())
+        rec = recommended(evs)
+        out[key] = Winner(recommendation(evs), rec[0] if rec else None, margin_sensitive(evs), search_notes(evs),
+                          len(evs), tuple(sorted({r["seed"] for r in runs})),
+                          tuple(r["stopped"] for r in runs if r["stopped"]))
+    return out
+
+
+def _cells(w: Winner) -> list[str]:
+    d = w.winner.data if w.winner else None
+
+    def get(fmt, key, scale=1.0):
+        return fmt.format(d[key] * scale) if d and d[key] is not None else "-"
+
+    return [f"{d['id']} (seed {d['seed']})" if d else "none", d["pole_set"] if d else "-",
+            get("{:.1f}", "od_m", 1e3), get("{:.1f}", "stack_m", 1e3), get("{:.2f}", "mass_kg"),
+            get("{:.2f}", "rated_continuous_kw_per_kg"), get("{:.2f}", "rated_peak_kw_per_kg"),
+            get("{:.2f}", "nominal_continuous_kw_per_kg"), get("{:.2f}", "nominal_peak_kw_per_kg"),
+            str(w.evaluated), ", ".join(map(str, w.seeds_finished)) or "-", "; ".join(w.stopped) or "-"]
+
+
+ROWS = ("winner", "pole set", "OD mm", "stack mm", "mass kg", "rated continuous kW/kg", "rated peak kW/kg",
+        "nominal continuous kW/kg", "nominal peak kW/kg", "designs evaluated", "seeds finished", "stopped")
+
+
+def format_report(ws: dict[tuple[float, str], Winner]) -> str:
+    cooling_order = list(dict.fromkeys(c for _, c in ws))
+    keys = sorted(ws, key=lambda k: (k[0], cooling_order.index(k[1])))
+    cols = [_cells(ws[k]) for k in keys]
+    head = [f"{r:g} / {c}" for r, c in keys]
+    table = [[""] + head] + [[ROWS[i]] + [c[i] for c in cols] for i in range(len(ROWS))]
+    widths = [max(len(row[j]) for row in table) for j in range(len(head) + 1)]
+    out = ["  ".join(cell.ljust(w) for cell, w in zip(row, widths)).rstrip() for row in table]
+    for k in keys:
+        w = ws[k]
+        if w.winner is None and w.margin_sensitive:
+            out.append("")
+            out.append(f"{k[0]:g} / {k[1]}: lighter designs fail only the rated set: "
+                       + ", ".join(d.data["id"] for d in w.margin_sensitive)
+                       + (f"; the lightest recommended design is {w.lightest.data['id']}" if w.lightest else ""))
+    notes = list(dict.fromkeys(n for w in ws.values() for n in w.notes))
+    if notes:
+        out.append("")
+        out.extend(notes)
+    return "\n".join(out)
+
+
+def _report(args) -> None:
+    lines = read_lines(Path(args.out_dir) / OUTPUT)
+    print(format_report(winners(lines)))
+
+
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO)
     ap = argparse.ArgumentParser(prog="bike_search")
@@ -279,8 +356,10 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("out_dir")
     r.add_argument("--cache-dir")
     r.add_argument("--workers", type=int)
+    p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
+    p.add_argument("out_dir")
     args = ap.parse_args(argv)
-    _run(args)
+    (_run if args.command == "run" else _report)(args)
 
 
 if __name__ == "__main__":
