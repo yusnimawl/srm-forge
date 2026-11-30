@@ -155,3 +155,12 @@ def test_no_stack_target_is_unchanged(monkeypatch):
     e, calls, _ = _run_stack(2.0)
     assert [s for s, _ in calls] == [HI] and e.design.machine.stack_length == HI
     assert not e.error.startswith("stack")
+
+
+def test_infinite_worst_after_the_top_does_not_raise():
+    calls = []
+    def f(s):
+        calls.append(s)
+        return 1.3 if len(calls) == 1 else float("inf")
+    r = solve_stack(f, 0.05, 0.2, 1.232)
+    assert r.reached and 0.05 <= r.stack_m <= 0.2

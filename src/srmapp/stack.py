@@ -66,7 +66,7 @@ def solve_stack(worst: Callable[[float], float], lo: float, hi: float, target: f
             e = min(max(e, _E_MIN), _E_MAX)
         s, w = scans[-1]
         if not (math.isfinite(w) and w > 0):  # no usable secant: bisect (a miss exists, since `hi` met the target)
-            g = 0.5 * (a + b)
+            g = 0.5 * ((lo if a is None else a) + b)
         else:
             g = s * (target / w) ** (1 / e)
         if a is None:

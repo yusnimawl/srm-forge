@@ -240,7 +240,7 @@ Why: the smoke search sampled the stack at random. Stage 1 rejected 22 of 30 can
 
 Decisions (2026-11-30):
 
-1. Solve the stack per candidate. The 2D map is reused exactly (`rescale_stack`), so the cost is winding scans only.
+1. Solve the stack per candidate. The 2D map is reused exactly (`rescale_stack`) for every stack step, so the search costs winding scans only. The finalist rating rebuilds the map at the solved stack (the map hash covers the stack length; about 430 s per finalist, estimate); the numbers are equal.
 2. The generator gives every candidate the top stack: the smaller of 1.2 x OD and `max_length_m` less both end windings. A lamination whose end windings alone reach the limit is dropped under "length".
 3. Stack target: max(margin, 1.10) x (1 + `rated_allowance`), `rated_allowance` 0.12. Default 1.232. The two factors cover the same model error, so the larger one is taken, not the product.
 4. Bracket: top is the candidate stack. Bottom is the stack at which the optimistic torque bound reaches the target. No shorter stack can meet it.
@@ -267,5 +267,7 @@ Cost (estimate): 3 to 4 scans at about 7 min each add about 25 min per design in
 Accuracy against the 10 to 15 % target: the stack solve changes no model. The EM peak kW/kg of the designs compare at the same power. The ranking error is the model error (10 to 12 % between EM peak and rated shaft peak) plus 2 % from the stack tolerance. That is inside the target.
 
 Not verified: that the worst ratio is monotone in the stack for every lamination. The solve never returns a stack that missed the target.
+
+Not verified: the stack is sized for the best winding, but the rated checks try windings in `_torque_first` order. At the solved stack only the top winding may reach 1.232, so the first ones tried (1.10 to 1.2) can fail with `NO_STROKE` under the loss torque, and the `rated_allowance` may not do its job. The smoke re-run records the rated winding's worst ratio.
 
 Smoke re-run: Task 5.
