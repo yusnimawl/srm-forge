@@ -1,5 +1,6 @@
 import dataclasses
 import fcntl
+import inspect
 import json
 import math
 import os
@@ -15,6 +16,7 @@ from pydantic import ValidationError
 from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
+from srmapp.case import evaluate_design
 from srmapp.cooling import CoolingSetup, EndSpray
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
@@ -359,6 +361,7 @@ class FakeRate:
         self.calls, self.hook = [], hook
 
     def __call__(self, inputs, *, case_id, **kw):
+        inspect.signature(evaluate_design).bind(inputs, case_id=case_id, **kw)   # a signature mismatch fails here
         self.calls.append((case_id, inputs.requirements.cooling, inputs.winding))
         status = (self.hook(len(self.calls)) if self.hook else None) or "ok"
         return Evaluation(case_id, inputs.design, status, "", 5.0, None, 1.2, 1.1, 5500.0, 1.0, 0.9,
@@ -478,3 +481,71 @@ def test_export_command_matches_run(tmp_path):
         p.unlink()
     main(["export", str(spec_file), str(out)])
     assert {p.name: p.read_bytes() for p in (out / "setups").glob("*")} == before
+
+
+def test_raising_finalist_is_written_failed_and_not_retried(tmp_path):
+    class Boom(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            super().__call__(inputs, case_id=case_id, **kw)
+            raise RuntimeError("boom")
+    boom = Boom()
+    assert _run_loss(tmp_path, _lspec(), boom)
+    rated = [x for x in _lines(tmp_path) if x["kind"] == "rated"]
+    assert [x["rank"] for x in rated] == [1, 2] and len(boom.calls) == 2
+    assert all(x["status"] == "RuntimeError" and not x["feasible"] and x["error"] == "boom" for x in rated)
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again)
+    assert again.calls == []
+
+
+def test_keyboard_interrupt_is_not_caught(tmp_path):
+    class Stop(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        _run_loss(tmp_path, _lspec(), Stop())
+
+
+def test_finalist_inputs_carry_the_search_limits(tmp_path):
+    spec = _lspec()
+    _run_loss(tmp_path, spec, FakeRate())
+    line = next(x for x in _lines(tmp_path) if x["kind"] == "design")
+    got, want = finalist_inputs(spec, line).search_settings(), settings_for(spec, line["seed"])
+    for k in ("margin", "j_peak", "j_limit", "j_peak_max", "preset", "materials", "grid"):
+        assert getattr(got, k) == getattr(want, k), k
+
+
+def test_loss_only_spec_refuses_a_grid_setting():
+    with pytest.raises(ValidationError, match="grid"):
+        _bspec(loss_only=True, settings=dict(grid=1))
+
+
+def test_export_refuses_lines_of_another_spec(tmp_path):
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    other = _lspec(requirements=dict(peak_power_w=700.0))
+    with pytest.raises(ValueError, match="not written with this spec"):
+        export_setups(other, tmp_path)
+
+
+def test_rated_mode_winner_export(tmp_path):
+    class Rated(Fake):
+        def __call__(self, candidate, req, stage, **kw):
+            return dataclasses.replace(super().__call__(candidate, req, stage, **kw), rated_continuous_kw_per_kg=1.0,
+                                       rated_peak_kw_per_kg=1.0)
+    _run(tmp_path, _bspec(coolings={"jacket": CoolingSetup()}), Rated())
+    paths = export_setups(_bspec(coolings={"jacket": CoolingSetup()}), tmp_path)
+    assert _setup_files(tmp_path) == ["setups/r1-jacket-winner.srm-setup.json"]
+    assert [str(p.relative_to(tmp_path)) for p in paths] == _setup_files(tmp_path)
+
+
+def test_partly_rated_finalists_are_pending(tmp_path):
+    state = {}
+    first = FakeRate(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    _run_loss(tmp_path, _lspec(), first, stop=lambda: state.get("stop", False))
+    lines = read_lines(tmp_path / "search.jsonl")
+    assert not winners(lines)[(1.0, "jacket")].pending    # without the spec the count is unknown
+    w = winners(lines, 2)[(1.0, "jacket")]
+    assert w.pending and w.rated_of == (1, 2)
+    assert "loss-only search: 1 of 2 finalists rated" in format_report({(1.0, "jacket"): w})
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    assert not winners(read_lines(tmp_path / "search.jsonl"), 2)[(1.0, "jacket")].pending

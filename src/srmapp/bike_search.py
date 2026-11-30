@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 import srmcore
 from srmcore.model.design import Design
@@ -57,6 +57,12 @@ class BikeSpec(BaseModel):
         if bad:
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
         return v
+
+    @model_validator(mode="after")
+    def _no_grid_when_loss_only(self):
+        if self.loss_only and "grid" in self.settings:
+            raise ValueError("settings.grid is not allowed with loss_only: the finalist rating uses the default grid")
+        return self
 
     @field_validator("ratios")
     @classmethod
@@ -217,6 +223,7 @@ def append_line(path, line: dict) -> None:
         os.fsync(fh.fileno())
 
 
+_log = logging.getLogger(__name__)
 OUTPUT = "search.jsonl"
 VOLATILE_ROOT = Path("/tmp")    # a cache here is lost on reboot
 
@@ -244,9 +251,20 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
             if line["id"] in done:
                 continue
             t0 = time.monotonic()
-            ev = evaluate_design(finalist_inputs(spec, line), case_id=line["id"], thermal=True,
-                                 n_speeds=settings_for(spec, line["seed"]).n_speeds, workers=workers,
-                                 cache_dir=cache_dir, cancel=stop)
+            try:
+                ev = evaluate_design(finalist_inputs(spec, line), case_id=line["id"], thermal=True,
+                                     n_speeds=settings_for(spec, line["seed"]).n_speeds, workers=workers,
+                                     cache_dir=cache_dir, cancel=stop)
+            except Exception as exc:  # one bad finalist must not stop the others (not BaseException)
+                _log.exception("rating of finalist %s failed", line["id"])
+                if stop():
+                    return False
+                nones = {k: None for k in ("rated_continuous_kw_per_kg", "rated_peak_kw_per_kg",
+                                           "nominal_continuous_kw_per_kg", "nominal_peak_kw_per_kg", "winding")}
+                append_line(path, {**line, **nones, "kind": "rated", "rank": rank, "status": type(exc).__name__,
+                                   "error": str(exc), "feasible": False, "seconds": _num(time.monotonic() - t0)})
+                print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {type(exc).__name__}", flush=True)
+                continue
             if stop() or ev.status == "cancelled":
                 return False
             append_line(path, design_line(ev, RunKey(ratio, cooling, line["seed"]), line["run_hash"],
@@ -269,7 +287,13 @@ def export_setups(spec: BikeSpec, out_dir: Path) -> list[Path]:
     out_dir = Path(out_dir)
     target = out_dir / "setups"
     written: list[Path] = []
-    for (ratio, cooling), w in sorted(winners(read_lines(out_dir / OUTPUT)).items()):
+    lines = read_lines(out_dir / OUTPUT)
+    for d in lines:
+        if d["cooling"] not in spec.coolings or d["run_hash"] != run_hash(
+                requirements_for(spec, d["ratio"], d["cooling"]), settings_for(spec, d["seed"])):
+            raise ValueError(f"{out_dir / OUTPUT}: {d['kind']} line {d.get('id', '')!r} (ratio {d['ratio']:g}, "
+                             f"{d['cooling']}, seed {d['seed']}) was not written with this spec")
+    for (ratio, cooling), w in sorted(winners(lines, spec.finalists).items()):
         todo = [(f"r{ratio:g}-{cooling}-{f.data['rank']}-{f.data['id']}", f.data) for f in w.finalists]
         if w.winner is not None:
             todo.append((f"r{ratio:g}-{cooling}-winner", w.winner.data))
@@ -369,8 +393,9 @@ class Winner:
     seeds_finished: tuple[int, ...]
     stopped: tuple[str, ...]
     finalists: tuple[DesignLine, ...] = ()     # the rated lines by rank (loss-only search)
-    pending: bool = False                      # a possible finalist exists and no finalist is rated yet
+    pending: bool = False                      # a possible finalist exists and not every finalist is rated yet
     no_finalists: bool = False                 # loss-only design lines exist, none is feasible, none is rated
+    rated_of: tuple[int, int] = (0, 0)         # finalists rated, finalists expected (known with `finalists` given)
 
 
 FINALISTS_PENDING = "loss-only search: the finalists are not rated yet, so no winner"
@@ -380,9 +405,10 @@ NO_FINALISTS = "loss-only search: no feasible design, so no finalists and no win
 RANK_KEYS = ("em_peak_kw_per_kg", "continuous_loss_w_per_kg")
 
 
-def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
+def winners(lines: list[dict], finalists_wanted: int | None = None) -> dict[tuple[float, str], Winner]:
     """The winner rule of `SearchResult` over the designs of each (ratio, cooling), lines deduplicated by id (first
-    kept). In a loss-only group the rule runs over the rated lines; with none, there is no winner."""
+    kept). In a loss-only group the rule runs over the rated lines; with none, there is no winner. With
+    `finalists_wanted` (`BikeSpec.finalists`) a group with fewer rated lines than finalists is pending."""
     groups: dict[tuple[float, str], tuple[dict[str, DesignLine], dict[str, DesignLine], list[dict]]] = {}
     for d in lines:
         designs, rated, runs = groups.setdefault((d["ratio"], d["cooling"]), ({}, {}, []))
@@ -401,11 +427,14 @@ def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
                            key=lambda x: x.data["rank"])) if loss_only else ()
         evs = list(fin if loss_only else designs.values())
         rec = recommended(evs)
-        possible = bool(finalists(list(designs.values()), 1))
+        expected = len(finalists(list(designs.values()), finalists_wanted or 1))
+        possible = expected > 0
+        short = finalists_wanted is not None and len(rated) < expected
         out[key] = Winner(recommendation(evs), rec[0] if rec else None, margin_sensitive(evs), search_notes(evs),
                           len(designs), tuple(sorted({r["seed"] for r in runs})),
                           tuple(r["stopped"] for r in runs if r["stopped"]), fin,
-                          loss_only and possible and not rated, loss_only and not possible and not rated)
+                          loss_only and possible and (not rated or short), loss_only and not possible and not rated,
+                          (len(rated), expected) if loss_only and short else (0, 0))
     return out
 
 
@@ -445,7 +474,8 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
     for k in keys:
         w = ws[k]
         if w.pending:
-            out.extend(["", f"{k[0]:g} / {k[1]}: {FINALISTS_PENDING}"])
+            text = f"loss-only search: {w.rated_of[0]} of {w.rated_of[1]} finalists rated" if w.rated_of[0] else FINALISTS_PENDING
+            out.extend(["", f"{k[0]:g} / {k[1]}: {text}"])
         if w.no_finalists:
             out.extend(["", f"{k[0]:g} / {k[1]}: {NO_FINALISTS}"])
         for f in w.finalists:
@@ -466,7 +496,8 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
 
 def _report(args) -> None:
     lines = read_lines(Path(args.out_dir) / OUTPUT)
-    print(format_report(winners(lines)))
+    spec = BikeSpec.model_validate_json(Path(args.spec).read_text()) if args.spec else None
+    print(format_report(winners(lines, spec and spec.finalists)))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -480,6 +511,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--workers", type=int)
     p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
     p.add_argument("out_dir")
+    p.add_argument("--spec", help="the spec file; with it a loss-only column with fewer rated lines than finalists is pending")
     e = sub.add_parser("export", help="write the finalists and winners as setup files to OUT_DIR/setups (read-only on search.jsonl)")
     e.add_argument("spec")
     e.add_argument("out_dir")
