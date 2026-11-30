@@ -123,6 +123,12 @@ def _em_peak(env: Envelope, req: Requirements, mass: float) -> float:
     return float(np.min(env.power[env.speeds_rpm >= req.base_speed_rpm])) / 1000 / mass
 
 
+def _torque_first(ranked) -> list:
+    """The rated set asks for (1 + TORQUE_FLOOR) x the required torque (no em_budget here), so a winding whose EM
+    ratio is below that can hardly hold: those go last (stable sort, best-first inside each group)."""
+    return sorted(ranked, key=lambda s: s.worst < 1.0 + TORQUE_FLOOR)
+
+
 def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, grid: StageTwoGrid = StageTwoGrid(),
                     j_peak: float = J_PEAK, j_limit: float = J_LIMIT,
                     j_peak_max: float | None = None, margin: float = 1.0, max_turns: int = DENSITY_MAX_TURNS,
@@ -186,6 +192,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
         notes.append("power check without iron, windage and friction loss (thermal off)")
         if loss_only and choice.ranked:
             from . import thermal as th   # thermal imports this module
+            first = _torque_first(choice.ranked)[0]   # the winding the rating tries first
+            if first is not point:
+                point, env = first, _envelope(result, machine, req, first.winding, speed_grid(req), j_limit)
             try:
                 ctx = th.thermal_context(req, design, result, point.winding, solver=solver, workers=workers,
                                          cache_dir=cache_dir, cancel=cancel)
@@ -215,9 +224,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
         notes.append(f"no winding is EM-feasible; {NOT_RATED}")
     else:
         from . import thermal as th   # thermal imports this module
-        # The rated set asks for (1 + TORQUE_FLOOR) x the required torque (no em_budget here), so a winding whose EM
-        # ratio is below that can hardly hold; check those last (stable sort: best-first inside each group).
-        checks = sorted(choice.ranked, key=lambda s: s.worst < 1.0 + TORQUE_FLOOR)[:MAX_THERMAL_CHECKS]
+        checks = _torque_first(choice.ranked)[:MAX_THERMAL_CHECKS]
 
         def context(cand):
             return th.thermal_context(req, design, result, cand.winding, solver=solver, workers=workers,
