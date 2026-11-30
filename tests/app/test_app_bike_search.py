@@ -18,6 +18,7 @@ from srmapp.bike_search import (MAX_RATING_ATTEMPTS, export_setups, BikeSpec, De
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
 from srmapp.cooling import CoolingSetup, EndSpray
+from srmapp.stack import RATED_ALLOWANCE
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
 from srmapp.pipeline import PEAK_BAND_NOTE, SearchResult
@@ -65,6 +66,19 @@ def test_run_hash_changes_with_requirements_and_settings():
     assert h == run_hash(req, st)
     assert h != run_hash(req.model_copy(update={"peak_power_w": 31_000.0}), st)
     assert h != run_hash(req, settings_for(spec(settings=dict(shortlist=11, preset="screening")), 0))
+
+
+def test_spec_takes_stack_solve():
+    smoke = BikeSpec.model_validate_json(Path("examples/bike_search_smoke.json").read_text())
+    s = settings_for(smoke, 0)
+    assert s.stack_solve and s.rated_allowance == RATED_ALLOWANCE
+    off = smoke.model_copy(update={"settings": {k: v for k, v in smoke.settings.items() if k != "stack_solve"}})
+    req = requirements_for(smoke, 15, "jacket")
+    assert run_hash(req, s) != run_hash(req, settings_for(off, 0))
+
+
+def test_full_spec_takes_stack_solve():
+    assert settings_for(BikeSpec.model_validate_json(Path("examples/bike_search.json").read_text()), 0).stack_solve
 
 
 def test_design_line_round_trip(srm_8_6):

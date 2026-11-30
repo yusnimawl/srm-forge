@@ -34,9 +34,19 @@ The heat proxy comes from the winding the rating tries first (the EM-best windin
 
 Coolings share maps (the cooling changes only the rating). The ratios do not share maps. The coolings of one design set run back to back, so a second cooling reads the maps from the cache. The example specs have one cooling.
 
+## Stack solve
+
+With `"stack_solve": true` in `settings` (both example specs), the search does not sample the stack length. Each candidate starts at the top of the range, the shorter of 1.2 x outer diameter and the length limit less both end windings. The search then finds the shortest stack whose best winding gives at least the stack target on the restacked map. The map is reused, so the cost is winding scans only.
+
+The target is max(margin, 1.10) x (1 + `rated_allowance`). With the defaults it is 1.10 x 1.12 = 1.232. The rated set asks 1.10 times the required torque. The 12 % covers the loss torque, which cuts the rated shaft torque by 10 to 12 %. Set `rated_allowance` in `settings` to change it.
+
+The solve brackets the stack and takes log-secant steps. It stops at 2 % of the stack, or after 6 scans. It never returns a stack that missed the target. If the top stack misses, the design runs there and a note says so. The finalist rule does not change: a finalist that fails the rated check is skipped, and the next one is rated. Decisions: `docs/bike-v1-gates-results.md`, "Stack solve".
+
 ## Time
 
-Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The smoke run (30 candidates, 6 designs evaluated, 2 finalists, 1 rated) took 4.4 h. Each rated finalist can take about 3 h. Memory was the limit before srmapp 0.15.1 (one rating reached 24 GB and 15.6 GB swap). Since 0.15.1 the whole rating of a finalist peaks at about 1 GB RSS (967 MB, 365 strokes). The whole evaluation (cached map, winding scan and rating, every stroke cached) took 2853 s; a fresh rating still takes about 3 h of solves. Rate the finalists one at a time; do not start two units on one cache. Numbers: `docs/r5-thermal-results.md`, section "Rating memory (srmapp 0.15.1)".
+Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). With the stack solve, a design takes about 25 min more in density mode (3 to 4 winding scans of about 7 min; estimate, not measured). The smoke search is then estimated at about 10 h (estimate; the number is replaced when the smoke run is recorded). The next sentence is the run before the stack solve. The smoke run (30 candidates, 6 designs evaluated, 2 finalists, 1 rated) took 4.4 h. Each rated finalist can take about 3 h. Memory was the limit before srmapp 0.15.1 (one rating reached 24 GB and 15.6 GB swap). Since 0.15.1 the whole rating of a finalist peaks at about 1 GB RSS (967 MB, 365 strokes). The whole evaluation (cached map, winding scan and rating, every stroke cached) took 2853 s; a fresh rating still takes about 3 h of solves. Rate the finalists one at a time; do not start two units on one cache. Numbers: `docs/r5-thermal-results.md`, section "Rating memory (srmapp 0.15.1)".
+
+Output folders written by srmapp 0.15.1 cannot be resumed with 0.16.0: the settings repr and the version changed the run hash. Start a new folder.
 
 A changed seed list needs a new output folder. The run hash does not cover the seeds, and an added seed re-ranks the finalists. `report --spec SPEC` shows a column with fewer rated lines than `finalists` as pending ("N of M finalists rated"); `export` refuses a `search.jsonl` written with another spec.
 

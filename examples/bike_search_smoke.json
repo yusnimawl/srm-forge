@@ -24,6 +24,7 @@
   ],
   "settings": {
     "preset": "screening",
+    "stack_solve": true,
     "n_candidates": 30,
     "shortlist": 6
   }
