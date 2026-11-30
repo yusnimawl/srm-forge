@@ -1568,10 +1568,14 @@ export interface components {
         EvaluationOut: {
             /** Active Volume L */
             active_volume_l?: number | null;
+            /** Continuous Loss W Per Kg */
+            continuous_loss_w_per_kg?: number | null;
             curves?: components["schemas"]["MapCurvesOut"] | null;
             design: components["schemas"]["Design"];
             /** Efficiency Base */
             efficiency_base: number | null;
+            /** Em Peak Kw Per Kg */
+            em_peak_kw_per_kg?: number | null;
             envelope: components["schemas"]["EnvelopeOut"] | null;
             /** Error */
             error: string;
@@ -1591,6 +1595,11 @@ export interface components {
              * @default []
              */
             limits: components["schemas"]["LimitOut"][];
+            /**
+             * Loss Points
+             * @default []
+             */
+            loss_points: components["schemas"]["LossPointOut"][];
             map?: components["schemas"]["MapArraysOut"] | null;
             /** Mass Kg */
             mass_kg: number | null;
@@ -2163,6 +2172,19 @@ export interface components {
         LoginIn: {
             /** Token */
             token: string;
+        };
+        /** LossPointOut */
+        LossPointOut: {
+            /** Copper W */
+            copper_w?: number | null;
+            /** Iron W */
+            iron_w?: number | null;
+            /** Mechanical W */
+            mechanical_w?: number | null;
+            /** Rpm */
+            rpm?: number | null;
+            /** Torque Nm */
+            torque_nm?: number | null;
         };
         /** LossesBody */
         LossesBody: {

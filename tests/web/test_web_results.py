@@ -43,6 +43,20 @@ def test_curves_reach_the_evaluation_json():
     assert evaluation_json(evaluation("c1", ok=False))["curves"] is None
 
 
+def test_loss_only_fields_reach_the_evaluation_json():
+    from srmapp.thermal import LossPoint
+    ev = dataclasses.replace(evaluation("c0"), em_peak_kw_per_kg=2.5, continuous_loss_w_per_kg=float("nan"),
+                             loss_points=(LossPoint(1000.0, 5.0, 10.0, 20.0, float("nan")),))
+    out = evaluation_json(ev)
+    json.dumps(out, allow_nan=False)
+    got = results.EvaluationOut.model_validate(out)
+    assert got.em_peak_kw_per_kg == 2.5 and got.continuous_loss_w_per_kg is None
+    assert got.loss_points[0].iron_w == 20.0 and got.loss_points[0].mechanical_w is None
+    old = results.EvaluationOut.model_validate({k: v for k, v in out.items()
+                                                if k not in ("em_peak_kw_per_kg", "continuous_loss_w_per_kg", "loss_points")})
+    assert old.em_peak_kw_per_kg is None and old.loss_points == []
+
+
 def test_search_result_route_keeps_nan_as_null(client):
     job_id = store_search(client, evaluation("c0"), evaluation("c1", ok=False))
     r = client.get(f"/api/jobs/{job_id}/result")

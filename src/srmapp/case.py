@@ -10,7 +10,7 @@ from srmcore.maps import EmValidation, build_map, em_validate
 from srmcore.maps.dataset import provenance, provenance_hash
 from srmcore.maps.grids import GRID_SIZES, aligned_angle, angle_grid, current_grid
 from srmcore.mesh.settings import resolve_mesh_settings
-from srmcore.model.design import Design
+from srmcore.model.design import Design, MeshSettings
 from srmcore.solvers.factory import make_solver
 
 from .evaluate import Evaluation, StageTwoGrid, evaluate_stage2
@@ -133,3 +133,21 @@ def map_key(inputs: CaseInputs, *, solver: str = "ngsolve") -> str:
 def map_cache_hit(inputs: CaseInputs, cache_dir, *, solver: str = "ngsolve") -> bool:
     """Whether `evaluate_design` finds its map in `cache_dir`."""
     return Path(cache_dir, f"map_{map_key(inputs, solver=solver)}.h5").exists()
+
+
+def setup_document(inputs: CaseInputs) -> dict:
+    """The JSON of a version-1 `srm-setup` file for a case's inputs, without a `search` section; the web export of
+    a case returns the same document."""
+    mesh = inputs.design.mesh
+    if mesh != MeshSettings(preset=mesh.preset):
+        raise ValueError("the design's mesh settings hold more than the preset: a setup file cannot carry them")
+    machine, req = inputs.design.machine, inputs.requirements
+    fixed = None if inputs.winding == "auto" else inputs.winding
+    return {
+        "schema": "srm-setup", "version": 1, "requirements": req.model_dump(mode="json"),
+        "geometry": {"machine": machine.model_dump(mode="json", exclude={"materials"}), "preset": mesh.preset},
+        "materials": machine.materials.model_dump(mode="json"),
+        "winding": {"mode": "auto" if fixed is None else "fixed",
+                    "fixed": None if fixed is None else fixed.model_dump(mode="json"),
+                    **{k: getattr(inputs, k) for k in LIMIT_FIELDS}},
+        "drive": {"bus_voltage_v": req.bus_voltage_v, "phase_current_a": req.phase_current_a}}

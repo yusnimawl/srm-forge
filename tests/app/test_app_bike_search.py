@@ -1,4 +1,6 @@
+import dataclasses
 import fcntl
+import inspect
 import json
 import math
 import os
@@ -11,9 +13,10 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (BikeSpec, DesignLine, RunKey, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
-                                requirements_for, run_all, run_hash, run_keys, settings_for, summary_line)
+from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+                                requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
+from srmapp.case import evaluate_design
 from srmapp.cooling import CoolingSetup, EndSpray
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
@@ -134,7 +137,8 @@ class Fake:
         nan = float("nan")
         env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
         return Evaluation(candidate.id, candidate.design, status, "", stage.mass.total, None, 1.2, 1.1, 5500.0,
-                          5.5 / stage.mass.total, 0.9, status == "ok", env, None)
+                          5.5 / stage.mass.total, 0.9, status == "ok", env, None,
+                          em_peak_kw_per_kg=5.5 / stage.mass.total)
 
 
 def _run(tmp_path, spec, fake, stop=lambda: False):
@@ -252,6 +256,60 @@ def test_winner_rule_equals_search_result():
         assert w.notes == res.notes
 
 
+def _lo(i, mass, kind="design", rank=None, **kw):
+    d = _dl(i, 8, "jacket", 0, mass, **kw)
+    return {**d, "kind": kind, "loss_only": True, "rank": rank, "em_peak_kw_per_kg": 4.0, "continuous_loss_w_per_kg": 90.0}
+
+
+def test_winner_comes_from_rated_lines():
+    lines = [_lo("A", 1.0), _lo("B", 2.0), _lo("B", 2.0, "rated", 1)]
+    w = winners(lines)[(8, "jacket")]
+    assert w.winner.data["id"] == "B" and not w.pending and [f.data["id"] for f in w.finalists] == ["B"]
+
+
+def test_pending_finalists_have_no_winner():
+    w = winners([_lo("A", 1.0), _lo("B", 2.0)])[(8, "jacket")]
+    assert w.winner is None and w.pending and w.finalists == ()
+    assert FINALISTS_PENDING in format_report({(8, "jacket"): w})
+
+
+def test_no_feasible_design_is_not_pending():
+    w = winners([_lo("A", 1.0, feasible=False), _lo("B", 2.0, feasible=False)])[(8, "jacket")]
+    assert w.winner is None and not w.pending
+    text = format_report({(8, "jacket"): w})
+    assert NO_FINALISTS in text and FINALISTS_PENDING not in text
+
+
+def test_rated_lines_without_feasible_one_have_no_winner_and_no_note():
+    lines = [_lo("A", 1.0), _lo("A", 1.0, "rated", 1, feasible=False)]
+    w = winners(lines)[(8, "jacket")]
+    assert w.winner is None and not w.pending
+    text = format_report({(8, "jacket"): w})
+    assert NO_FINALISTS not in text and FINALISTS_PENDING not in text
+
+
+def test_report_lists_finalists():
+    lines = [_lo("A", 1.0), _lo("B", 2.0), _lo("B", 2.0, "rated", 2), _lo("A", 1.0, "rated", 1)]
+    text = format_report(winners(lines))
+    assert "EM peak kW/kg" in text and "continuous loss W/kg" in text
+    ls = [x for x in text.splitlines() if x.startswith("8 / jacket #")]
+    assert ls[0].startswith("8 / jacket #1: A EM peak 4.00 kW/kg, loss 90 W/kg, rated 1.00 / 1.00 kW/kg, feasible=True")
+    assert ls[1].startswith("8 / jacket #2: B") and len(ls) == 2
+
+
+def test_finalist_line_takes_em_peak_and_loss_from_the_design_line():
+    rated = {**_lo("A", 1.0, "rated", 1), "em_peak_kw_per_kg": 9.0, "continuous_loss_w_per_kg": None}
+    text = format_report(winners([_lo("A", 1.0), rated]))
+    line = next(x for x in text.splitlines() if x.startswith("8 / jacket #1"))
+    assert "EM peak 4.00 kW/kg, loss 90 W/kg" in line
+
+
+def test_old_lines_still_report():
+    text = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)]))
+    row = next(x for x in text.splitlines() if x.startswith("EM peak kW/kg"))
+    assert row.split()[-1] == "-" and "#" not in text
+
+
 def test_winners_pool_seeds_per_ratio_and_cooling():
     lines = [_dl("a", 8, "jacket", 0, 3.0), _dl("b", 8, "jacket", 1, 2.0), _dl("b", 8, "jacket", 1, 2.0),
              _dl("c", 15, "jacket", 0, 5.0), _dl("d", 15, "jacket", 1, 4.0), _dl("e", 8, "spray", 0, 6.0),
@@ -293,4 +351,201 @@ def test_example_specs_load():
     smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text())
     full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text())
     assert len(run_keys(smoke)) == 1 and len(run_keys(full)) == 6
+    assert smoke.loss_only and full.loss_only
+    assert smoke.finalists == 2 and full.finalists == 5
     assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
+
+
+class FakeRate:
+    def __init__(self, hook=None):
+        self.calls, self.hook = [], hook
+
+    def __call__(self, inputs, *, case_id, **kw):
+        inspect.signature(evaluate_design).bind(inputs, case_id=case_id, **kw)   # a signature mismatch fails here
+        self.calls.append((case_id, inputs.requirements.cooling, inputs.winding))
+        status = (self.hook(len(self.calls)) if self.hook else None) or "ok"
+        return Evaluation(case_id, inputs.design, status, "", 5.0, None, 1.2, 1.1, 5500.0, 1.0, 0.9,
+                          status == "ok", None, None)
+
+
+def _run_loss(tmp_path, spec, rate, stop=lambda: False):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
+
+
+def _lspec(**kw):
+    return _bspec(loss_only=True, finalists=2, coolings={"jacket": CoolingSetup()}, **kw)
+
+
+def test_loss_only_spec_sets_the_settings():
+    s = settings_for(_bspec(loss_only=True), 1)
+    assert s.thermal is False and s.loss_only is True
+    assert settings_for(_bspec(), 1).loss_only is False
+
+
+def test_finalists_rated_after_the_ratio(tmp_path):
+    rate = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), rate)
+    lines = _lines(tmp_path)
+    rated = [x for x in lines if x["kind"] == "rated"]
+    designs = sorted((x for x in lines if x["kind"] == "design"), key=lambda x: -x["em_peak_kw_per_kg"])
+    assert [x["rank"] for x in rated] == [1, 2]
+    assert [x["id"] for x in rated] == [x["id"] for x in designs[:2]]
+    assert all(c[2] == "auto" for c in rate.calls)
+    kinds = [x["kind"] for x in lines]
+    assert kinds.index("rated") > kinds.index("run")
+
+
+def test_finalists_resume_rates_only_the_missing(tmp_path):
+    state = {}
+    first = FakeRate(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    assert not _run_loss(tmp_path, _lspec(), first, stop=lambda: state.get("stop", False))
+    assert [x["rank"] for x in _lines(tmp_path) if x["kind"] == "rated"] == [1]
+    second = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), second)
+    rated = [x for x in _lines(tmp_path) if x["kind"] == "rated"]
+    assert [x["rank"] for x in rated] == [1, 2]
+    assert [c[0] for c in second.calls] == [rated[1]["id"]]
+
+
+def test_failed_finalist_is_not_rated_again(tmp_path):
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook=lambda n: "RuntimeError"))
+    assert all(x["status"] == "RuntimeError" for x in _lines(tmp_path) if x["kind"] == "rated")
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again)
+    assert again.calls == []
+
+
+def test_fewer_feasible_than_finalists(tmp_path):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook=lambda n: None if n == 1 else "NoStroke")), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=FakeRate()):
+        assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 1
+
+
+def test_rated_mode_has_no_finalist_phase(tmp_path):
+    rate = FakeRate()
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        assert run_all(_bspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert rate.calls == []
+
+
+def test_finalist_inputs_rebuild_the_case(tmp_path):
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    line = next(x for x in _lines(tmp_path) if x["kind"] == "design")
+    inp = finalist_inputs(_lspec(), line)
+    assert inp.requirements == requirements_for(_lspec(), line["ratio"], line["cooling"])
+    assert inp.design == Design.model_validate(line["design"])
+
+
+def _setup_files(tmp_path):
+    return sorted(str(x.relative_to(tmp_path)) for x in (tmp_path / "setups").glob("*"))
+
+
+def test_export_writes_finalists_and_winner(tmp_path):
+    class Light(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            ev = super().__call__(inputs, case_id=case_id, **kw)
+            return dataclasses.replace(ev, mass_kg=5.0 - len(self.calls), rated_continuous_kw_per_kg=1.0,
+                                   rated_peak_kw_per_kg=1.0)
+    assert _run_loss(tmp_path, _lspec(), Light())
+    rated = sorted((x for x in _lines(tmp_path) if x["kind"] == "rated"), key=lambda x: x["rank"])
+    paths = export_setups(_lspec(), tmp_path)
+    names = [f"setups/r1-jacket-{x['rank']}-{x['id']}.srm-setup.json" for x in rated]
+    assert sorted(str(p.relative_to(tmp_path)) for p in paths) == sorted(names + ["setups/r1-jacket-winner.srm-setup.json"])
+    assert _setup_files(tmp_path) == sorted(names + ["setups/r1-jacket-winner.srm-setup.json"])
+    win = (tmp_path / "setups/r1-jacket-winner.srm-setup.json").read_bytes()
+    assert win == (tmp_path / names[1]).read_bytes()
+    doc = json.loads(win)
+    assert doc["schema"] == "srm-setup" and doc["winding"]["mode"] == "auto" and doc["winding"]["fixed"] is None
+    assert "search" not in doc
+
+
+def test_export_without_winner_writes_no_winner_file(tmp_path):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook=lambda n: "NoStroke")):
+        run_all(_bspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert export_setups(_bspec(), tmp_path) == []
+
+
+def test_export_command_matches_run(tmp_path):
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(_lspec().model_dump_json())
+    out = tmp_path / "out"
+    out.mkdir()
+    _run_loss(out, _lspec(), FakeRate())
+    before = {p.name: p.read_bytes() for p in (out / "setups").glob("*")}
+    assert before
+    for p in (out / "setups").glob("*"):
+        p.unlink()
+    main(["export", str(spec_file), str(out)])
+    assert {p.name: p.read_bytes() for p in (out / "setups").glob("*")} == before
+
+
+def test_raising_finalist_is_written_failed_and_not_retried(tmp_path):
+    class Boom(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            super().__call__(inputs, case_id=case_id, **kw)
+            raise RuntimeError("boom")
+    boom = Boom()
+    assert _run_loss(tmp_path, _lspec(), boom)
+    rated = [x for x in _lines(tmp_path) if x["kind"] == "rated"]
+    assert [x["rank"] for x in rated] == [1, 2] and len(boom.calls) == 2
+    assert all(x["status"] == "RuntimeError" and not x["feasible"] and x["error"] == "boom" for x in rated)
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again)
+    assert again.calls == []
+
+
+def test_keyboard_interrupt_is_not_caught(tmp_path):
+    class Stop(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        _run_loss(tmp_path, _lspec(), Stop())
+
+
+def test_finalist_inputs_carry_the_search_limits(tmp_path):
+    spec = _lspec()
+    _run_loss(tmp_path, spec, FakeRate())
+    line = next(x for x in _lines(tmp_path) if x["kind"] == "design")
+    got, want = finalist_inputs(spec, line).search_settings(), settings_for(spec, line["seed"])
+    for k in ("margin", "j_peak", "j_limit", "j_peak_max", "preset", "materials", "grid"):
+        assert getattr(got, k) == getattr(want, k), k
+
+
+def test_loss_only_spec_refuses_a_grid_setting():
+    with pytest.raises(ValidationError, match="grid"):
+        _bspec(loss_only=True, settings=dict(grid=1))
+
+
+def test_export_refuses_lines_of_another_spec(tmp_path):
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    other = _lspec(requirements=dict(peak_power_w=700.0))
+    with pytest.raises(ValueError, match="not written with this spec"):
+        export_setups(other, tmp_path)
+
+
+def test_rated_mode_winner_export(tmp_path):
+    class Rated(Fake):
+        def __call__(self, candidate, req, stage, **kw):
+            return dataclasses.replace(super().__call__(candidate, req, stage, **kw), rated_continuous_kw_per_kg=1.0,
+                                       rated_peak_kw_per_kg=1.0)
+    _run(tmp_path, _bspec(coolings={"jacket": CoolingSetup()}), Rated())
+    paths = export_setups(_bspec(coolings={"jacket": CoolingSetup()}), tmp_path)
+    assert _setup_files(tmp_path) == ["setups/r1-jacket-winner.srm-setup.json"]
+    assert [str(p.relative_to(tmp_path)) for p in paths] == _setup_files(tmp_path)
+
+
+def test_partly_rated_finalists_are_pending(tmp_path):
+    state = {}
+    first = FakeRate(hook=lambda n: state.update(stop=True) if n == 2 else None)
+    _run_loss(tmp_path, _lspec(), first, stop=lambda: state.get("stop", False))
+    lines = read_lines(tmp_path / "search.jsonl")
+    assert not winners(lines)[(1.0, "jacket")].pending    # without the spec the count is unknown
+    w = winners(lines, 2)[(1.0, "jacket")]
+    assert w.pending and w.rated_of == (1, 2)
+    assert "loss-only search: 1 of 2 finalists rated" in format_report({(1.0, "jacket"): w})
+    _run_loss(tmp_path, _lspec(), FakeRate())
+    assert not winners(read_lines(tmp_path / "search.jsonl"), 2)[(1.0, "jacket")].pending

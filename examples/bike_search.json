@@ -1,4 +1,6 @@
 {
+  "loss_only": true,
+  "finalists": 5,
   "wheel_rpm": 1326.0,
   "base_share": 0.3333333333333333,
   "requirements": {

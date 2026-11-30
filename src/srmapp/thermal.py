@@ -350,49 +350,93 @@ class ThermalContext:
         loss = (s[1].iron_w * iron_factor(coeffs, s[0]) + mech.total_w) / omega
         return max(em_top / coeffs.torque_factor - loss, 0.0) * (1.0 - DRAG_TOL), False
 
+    def covering_stroke(self, rpm, rows, torque):
+        """The (trace, losses) of a stroke that covers the shaft `torque` (> 0) plus the loss torque, or None when no
+        stroke reaches it. `torque` is at the shaft: the stroke must also cover the iron, windage and friction torque.
+        All the iron loss counts as drag torque (safe side: part of the core loss is supplied electrically, so this
+        understates the shaft torque)."""
+        coeffs, omega, mech = self._drag_terms(rpm, rows)
+        ask, need, hist = torque * coeffs.torque_factor, float("nan"), []
+        n, secant = 0, False
+        while n < DRAG_MAX_STROKES:
+            s = self.stroke(rpm, ask)
+            if s is None:
+                if not secant:
+                    return None
+                ask, secant = need, False   # a secant ask can pass the EM envelope; the plain step does not
+                continue
+            n += 1
+            trace, sl = s
+            need = (torque + (sl.iron_w * iron_factor(coeffs, trace) + mech.total_w) / omega) * coeffs.torque_factor
+            if trace.torque_avg >= need * (1.0 - DRAG_TOL):
+                return s
+            hist.append((ask, need))
+            nxt = need
+            secant = False
+            if len(hist) >= 2:   # secant step on the fixed point a = need(a)
+                (a0, n0), (a1, n1) = hist[-2:]
+                den = 1.0 - (n1 - n0) / (a1 - a0) if a1 != a0 else 0.0
+                if den > 0:
+                    nxt = a1 + (n1 - a1) / den
+                    secant = math.isfinite(nxt) and nxt > 0 and nxt != need
+            ask = nxt if math.isfinite(nxt) and nxt > 0 else need
+        raise RuntimeError(f"no stroke covers the shaft torque {torque:g} N.m plus the loss torque within "
+                           f"{DRAG_MAX_STROKES} strokes at {rpm:g} rpm (last need {need:g} N.m)")
+
+    def _heat(self, rpm, rows, s):
+        coeffs, _, mech = self._drag_terms(rpm, rows)
+        trace, sl = s
+        return point_heat(sl, trace, self.domain, self.static, self.hot, self.wire, self.machine, self.limit,
+                          iron_factor(coeffs, trace), rpm, mech)
+
+    def loss_at(self, rpm, rows, torque):
+        """Copper, iron and mechanical loss (W) at the shaft `torque` (> 0), or None when no stroke covers it. DC copper
+        is at the hot-spot limit temperature (its upper end). Skin and proximity loss scale as 1/rho, so at that
+        temperature they are at their low end; they are taken at the hot-spot limit temperature."""
+        s = self.covering_stroke(rpm, rows, torque)
+        if s is None:
+            return None
+        coeffs, _, mech = self._drag_terms(rpm, rows)
+        heat = self._heat(rpm, rows, s)
+        copper = self.q * heat.i_rms ** 2 * self.hot.resistance + heat.skin_ref_w + heat.prox_ref_w
+        return LossPoint(rpm, torque, copper, s[1].iron_w * iron_factor(coeffs, s[0]), mech.total_w)
+
     def load_at(self, rpm, rows):
-        coeffs, net = self.at(rpm, rows)
+        net = self.at(rpm, rows)[1]
         domain = self.domain
-        _, omega, mech = self._drag_terms(rpm, rows)
 
         def load(torque: float):
             if torque <= 0:
                 zero = ThermalLoad(np.zeros(len(domain.triangles)), {})
                 return lambda t: zero
-            # `torque` is at the shaft: the stroke must also cover the iron, windage and friction torque. All the iron
-            # loss counts as drag torque (safe side: part of the core loss is supplied electrically, so this
-            # understates the shaft torque).
-            ask, need, hist = torque * coeffs.torque_factor, float("nan"), []
-            n, secant = 0, False
-            while n < DRAG_MAX_STROKES:
-                s = self.stroke(rpm, ask)
-                if s is None:
-                    if not secant:
-                        return None
-                    ask, secant = need, False   # a secant ask can pass the EM envelope; the plain step does not
-                    continue
-                n += 1
-                trace, sl = s
-                need = (torque + (sl.iron_w * iron_factor(coeffs, trace) + mech.total_w) / omega) * coeffs.torque_factor
-                if trace.torque_avg >= need * (1.0 - DRAG_TOL):
-                    break
-                hist.append((ask, need))
-                nxt = need
-                secant = False
-                if len(hist) >= 2:   # secant step on the fixed point a = need(a)
-                    (a0, n0), (a1, n1) = hist[-2:]
-                    den = 1.0 - (n1 - n0) / (a1 - a0) if a1 != a0 else 0.0
-                    if den > 0:
-                        nxt = a1 + (n1 - a1) / den
-                        secant = math.isfinite(nxt) and nxt > 0 and nxt != need
-                ask = nxt if math.isfinite(nxt) and nxt > 0 else need
-            else:
-                raise RuntimeError(f"no stroke covers the shaft torque {torque:g} N.m plus the loss torque within "
-                                   f"{DRAG_MAX_STROKES} strokes at {rpm:g} rpm (last need {need:g} N.m)")
-            heat = point_heat(sl, trace, domain, self.static, self.hot, self.wire, self.machine, self.limit,
-                              iron_factor(coeffs, trace), rpm, mech)
-            return load_fn(heat, net, self.machine, self.hot)
+            s = self.covering_stroke(rpm, rows, torque)
+            if s is None:
+                return None
+            return load_fn(self._heat(rpm, rows, s), net, self.machine, self.hot)
         return load
+
+
+@dataclass(frozen=True)
+class LossPoint:
+    rpm: float
+    torque_nm: float
+    copper_w: float
+    iron_w: float
+    mechanical_w: float
+
+    @property
+    def total_w(self) -> float:
+        return self.copper_w + self.iron_w + self.mechanical_w
+
+
+def loss_proxy(ctx: ThermalContext, n_speeds: int = 6, rows: frozenset = frozenset(ROWS)) -> dict[float, LossPoint | None]:
+    """The loss at the required continuous power for each rating speed from the base speed up; {} without a
+    continuous power requirement. None where no stroke covers the shaft torque."""
+    req = ctx.req
+    if req.continuous_power_w is None:
+        return {}
+    return {rpm: ctx.loss_at(rpm, rows, req.continuous_power_w / (rpm * 2 * math.pi / 60))
+            for rpm in rating_speeds(req, n_speeds) if rpm >= req.base_speed_rpm}
 
 
 def thermal_context(req: Requirements, ref: Design, result_ref, w: Winding, *, em_budget: UncertaintyBudget | None = None,

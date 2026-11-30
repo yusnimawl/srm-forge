@@ -2,9 +2,10 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
-from srmapp.case import LIMIT_FIELDS, CaseInputs
+from srmapp.case import LIMIT_FIELDS, CaseInputs, setup_document
 from srmapp.requirements import Requirements
 from srmweb.setup import SetupFile, case_inputs_from_setup, setup_from_case
+from srmcore.model.design import MeshSettings
 from web_support import REQ, make_client
 
 WIRE = {"kind": "round", "diameter": 1e-3, "outer_diameter": 1.1e-3}
@@ -200,3 +201,20 @@ def test_setup_without_bike_gate_fields_imports_defaults(client):
         assert got.get(k) == getattr(defaults, k)
     assert got["bearing"].get("span_m") is None and got["bearing"].get("candidate") is None
     assert got["bearing"].get("lubrication", "grease") == "grease"
+
+
+def test_setup_document_equals_the_web_export(client):
+    case, r = _setup(client, winding={"turns": 20, "strands": 1, "paths": 1}, margin=1.2)
+    inputs = CaseInputs.model_validate(client.get(f"/api/cases/{case['id']}").json()["inputs"])
+    doc = setup_document(inputs)
+    assert doc == r.json()
+    assert case_inputs_from_setup(SetupFile.model_validate(doc)) == inputs
+    auto = CaseInputs.model_validate(_reference(client)["inputs"])
+    assert setup_document(auto)["winding"]["mode"] == "auto"
+
+
+def test_setup_document_refuses_extra_mesh_settings(client):
+    inputs = CaseInputs.model_validate(_reference(client)["inputs"])
+    design = inputs.design.model_copy(update={"mesh": MeshSettings(preset="screening", scale=0.5)})
+    with pytest.raises(ValueError, match="mesh settings"):
+        setup_document(inputs.model_copy(update={"design": design}))
