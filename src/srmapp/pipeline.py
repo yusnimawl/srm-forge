@@ -11,13 +11,15 @@ from srmcore.materials.library import load_material
 from srmcore.maps.validation import GRADE_ALLOWANCE, JS_STEP
 from srmcore.model.design import RegionMaterials
 
+from .cooling import TORQUE_FLOOR
 from .limits import SEARCH_REQUIRES_PASS, frequency_limit, hard_limits
 from .evaluate import Evaluation, StageTwoGrid, evaluate_stage2
 from .pareto import pareto_mask
 from .requirements import Requirements
-from .sizing.estimates import J_PEAK, J_PEAK_SCREEN, J_SCREEN
+from .sizing.estimates import J_PEAK, J_PEAK_SCREEN, J_SCREEN, active_mass
 from .sizing.generator import POLE_SETS, sample_candidates
 from .sizing.stage1 import BOUND_SHARE, stage1
+from .stack import RATED_ALLOWANCE, at_stack, lower_stack, stack_estimate
 
 if TYPE_CHECKING:
     from .thermal_fields import ThermalFields
@@ -41,9 +43,21 @@ class SearchSettings:
     per_pole_set: int | None = None  # feasible evaluations per pole set; None: no cap
     loss_only: bool = False         # no rating: EM peak kW/kg and a continuous-loss proxy (needs thermal=False)
 
+    stack_solve: bool = False       # solve each design's stack length for the target instead of sampling it
+    rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
+
     def __post_init__(self):
         if self.loss_only and self.thermal:
             raise ValueError("loss_only needs thermal=False")
+        if self.rated_allowance < 0:
+            raise ValueError("rated_allowance must not be negative")
+
+    @property
+    def stack_target(self) -> float | None:
+        """Worst ratio the stack solve aims for; None without `stack_solve`."""
+        if not self.stack_solve:
+            return None
+        return max(self.resolved_margin, 1 + TORQUE_FLOOR) * (1 + self.rated_allowance)
 
     @property
     def peak_cap(self) -> float:
@@ -196,7 +210,8 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
         else:
             pole_sets.append((ns, nr, m))
     candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
-                                           materials=settings.materials, preset=settings.preset)
+                                           materials=settings.materials, preset=settings.preset,
+                                           stack_solve=settings.stack_solve)
     margin = settings.resolved_margin
     scored = [(c, stage1(req, c.design.machine, margin, settings.j_peak, settings.peak_cap))
               for c in candidates]
@@ -204,7 +219,9 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     for c, s in scored:
         if not s.passes:
             continue
-        bad = [lim.name for lim in hard_limits(req, c.design.machine)
+        target = settings.stack_target
+        checked = c.design.machine if target is None else at_stack(c.design.machine, lower_stack(c.design.machine, s, req, target))
+        bad = [lim.name for lim in hard_limits(req, checked)
                if lim.status == "fail" or (lim.status == "not_run" and lim.name in SEARCH_REQUIRES_PASS)]
         for name in bad:
             limit_rejected[name] = limit_rejected.get(name, 0) + 1
@@ -214,7 +231,14 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     # required torque), each group lightest first, then round-robin over the pole sets.
     need = margin * req.peak_torque_nm
     queues: dict[tuple[int, int, int], list] = {}
-    for cs in sorted(passing, key=lambda cs: (BOUND_SHARE * cs[1].torque_upper < need, cs[1].mass.total)):
+    def order_mass(cs):
+        # in stack mode the mass at the estimated solved stack, not at the top stack
+        if settings.stack_target is None:
+            return cs[1].mass.total
+        m = cs[0].design.machine
+        return active_mass(at_stack(m, stack_estimate(m, cs[1], req, settings.stack_target))).total
+
+    for cs in sorted(passing, key=lambda cs: (BOUND_SHARE * cs[1].torque_upper < need, order_mass(cs))):
         m = cs[0].design.machine
         queues.setdefault((m.n_stator_poles, m.n_rotor_poles, m.n_phases), []).append(cs)
     budget = min(settings.shortlist, len(passing))
@@ -227,7 +251,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
         if not live:
             break
         # lightest head first within a round
-        for key in sorted(live, key=lambda k: queues[k][0][1].mass.total):
+        for key in sorted(live, key=lambda k: order_mass(queues[k][0])):
             if n_done == budget:
                 break
             if cancel is not None and cancel():
@@ -245,6 +269,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
                                              cache_dir=cache_dir, progress=on_point, cancel=cancel,
                                              thermal=settings.thermal, n_speeds=settings.n_speeds, loss_only=settings.loss_only,
+                                             stack_target=settings.stack_target,
                                              fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
                 if evaluation.status == "cancelled":
                     cancelled = True

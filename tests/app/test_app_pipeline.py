@@ -325,3 +325,39 @@ def test_finalists_order_and_cut():
     assert [(e.em_peak_kw_per_kg, e.continuous_loss_w_per_kg, e.mass_kg) for e in got][:2] == [(6, 10, 5), (6, 20, 4)]
     assert got[2] is items[5]
     assert len(finalists(items, 10)) == 4
+
+
+def test_stack_target():
+    from srmapp.cooling import TORQUE_FLOOR
+    from srmapp.stack import RATED_ALLOWANCE
+    assert SearchSettings().stack_target is None
+    s = SearchSettings(stack_solve=True)
+    assert s.stack_target == pytest.approx(max(s.resolved_margin, 1 + TORQUE_FLOOR) * (1 + RATED_ALLOWANCE))
+    with pytest.raises(ValueError):
+        SearchSettings(rated_allowance=-0.1)
+
+
+def test_run_search_passes_the_stack_target():
+    _, ev = _search(settings=dict(stack_solve=True))
+    assert ev.call_args_list and all(
+        c.kwargs["stack_target"] == pytest.approx(SearchSettings(stack_solve=True).stack_target) for c in ev.call_args_list)
+    _, ev = _search()
+    assert all(c.kwargs["stack_target"] is None for c in ev.call_args_list)
+
+
+def test_stack_mode_checks_limits_at_the_lower_stack():
+    from srmapp.limits import hard_limits as real
+    seen = {}
+
+    def bending_fails_when_long(req, machine):
+        top = seen.setdefault("top", {})
+        long_ = machine.stack_length > 0.6 * 1.2 * machine.stator_outer_diameter
+        top[long_] = top.get(long_, 0) + 1
+        out = [lim for lim in real(req, machine) if lim.name != "bending"]
+        return out + [Limit("bending", "fail" if long_ else "pass", 1.0, 1.0, "", "")]
+
+    with mock.patch("srmapp.pipeline.hard_limits", bending_fails_when_long):
+        res, _ = _search(settings=dict(stack_solve=True))
+        normal, _ = _search()
+    assert "bending" not in res.limit_rejected and res.evaluations
+    assert normal.limit_rejected.get("bending", 0) > 0
