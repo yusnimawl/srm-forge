@@ -503,7 +503,7 @@ Cause: the rating held the B arrays of every stroke it made, about 100 MB per st
 | | Before (0.15.0) | After (0.15.1) |
 |---|---|---|
 | Strokes | 150 (stopped by `--max-strokes`) | 365 (whole evaluation) |
-| RSS slope | 82 MB per stroke (about 100 from stroke 45) | 0.82 MB per stroke |
+| RSS slope | 82 MB per stroke (about 100 MB per stroke from stroke 50 to 140) | 0.82 MB per stroke |
 | Peak RSS (`VmHWM`) | 12.67 GB | 967 MB |
 | Anonymous memory, peak | 12.3 GB | 561 MB |
 | Swap | 0 | 0 in every sample |
@@ -513,10 +513,10 @@ Pass limits of the plan: peak RSS below 4096 MB, slope below 2 MB per stroke, sw
 
 Equality:
 - Density mode: the four kW/kg values and the winding equal the recorded rated line of the smoke run exactly (`==`): rated continuous 0.2618372445016184, rated peak 1.095990278298195, nominal continuous 1.2303845681535377, nominal peak 1.5614606532793365 kW/kg; 42 turns x 1 path, 147.2773611618267 A.
-- Wire mode (`examples/rating_timing.py`, 8/6 screening, 2 rating speeds, 215 strokes, same cache directory; `examples/rating_compare.py` before against after): every difference is 0.0 (continuous_nm, peak_nm, ask_nm, torque_avg_nm, iron_w). The times differ (3479 s before, strokes solved fresh; 1010 s after, strokes read from the cache), so they are not a speed comparison.
+- Wire mode (`examples/rating_timing.py`, 8/6 screening, 2 rating speeds, 215 strokes, same cache directory; `python examples/rating_compare.py` on `docs/validation/rating_memory_wire_before.json` and `docs/validation/rating_memory_wire_after.json`): every difference is 0.0 (continuous_nm, peak_nm, ask_nm, torque_avg_nm, iron_w). The times differ (3479 s before, strokes solved fresh; 1010 s after, strokes read from the cache), so they are not a speed comparison.
 
 Arithmetic (plan Decision 7): a held stroke is about 0.55 MB (the two per-element loss arrays plus the trace), so 365 strokes hold about 0.2 GB. The base of the main process is the rest. Before, 365 strokes at about 100 MB would have held about 36 GB.
 
-The first before run stopped at 40 strokes and showed only 2.5 MB per stroke (peak 1.47 GB, `before_40strokes_notrace.json`). The first strokes of this rating mostly have no trace, because the rated check stops at the first failing speed. The run was repeated with 150 strokes, which passed the point where traces start.
+The first before run stopped at 40 strokes and showed only 2.5 MB per stroke (peak 1.47 GB, `docs/validation/rating_memory_before_40.json`). The first strokes of this rating mostly have no trace, because the rated check stops at the first failing speed. The run was repeated with 150 strokes, which passed the point where traces start.
 
 The cgroup peak after the fix was 16.1 GB. That is page cache: the cache hits read the npz files, and `file_mb` grew to 15.2 GB by the last sample. It is reclaimable (`MemoryHigh` takes it back first). The memory the fix removed is the anonymous memory.

@@ -10,7 +10,6 @@ the evaluation is cancelled after that many strokes. Each sample prints as one J
 import argparse
 import json
 import math
-import sys
 import time
 from pathlib import Path
 
