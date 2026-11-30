@@ -106,12 +106,26 @@ def test_length_limit_caps_the_total_and_still_fills_n():
 
 def test_stack_solve_puts_every_stack_at_the_top():
     from srmapp.sizing.estimates import active_length
-    cands, dropped = sample_candidates(_req(max_outer_diameter_m=0.2, max_length_m=0.18), 12, seed=0, stack_solve=True)
-    assert cands and dropped["length"] == 0
-    for c in cands:
-        m = c.design.machine
-        assert (active_length(m) == pytest.approx(0.18, abs=1e-9)
-                or m.stack_length == pytest.approx(1.2 * m.stator_outer_diameter))
+    for limit in (0.18, 0.15, 0.12, 0.10, 0.07):
+        for seed in range(3):
+            cands, _ = sample_candidates(_req(max_outer_diameter_m=0.2, max_length_m=limit), 12, seed=seed, stack_solve=True)
+            assert cands
+            for c in cands:
+                m = c.design.machine
+                assert active_length(m) <= limit
+                assert (active_length(m) == pytest.approx(limit, abs=1e-9)
+                        or m.stack_length == pytest.approx(1.2 * m.stator_outer_diameter))
+
+
+def test_stack_top_never_exceeds_the_limit_and_drops_a_tiny_one():
+    from conftest import make_8_6
+    from srmapp.sizing.estimates import active_length
+    from srmapp.sizing.generator import _stack_top
+    m = make_8_6()
+    for limit in (0.18, 0.15, 0.12, 0.10, 0.07):
+        top = _stack_top(m, limit)
+        assert active_length(m.model_copy(update={"stack_length": top})) <= limit
+    assert _stack_top(m, 1e-4) <= 0
 
 
 def test_stack_solve_without_length_limit_uses_1_2_od():

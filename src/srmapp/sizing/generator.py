@@ -65,6 +65,18 @@ def _machine(u: np.ndarray, ns: int, nr: int, m: int, d_lo: float, d_hi: float, 
     return machine.model_copy(update={"rotor_fillet_radius": ROTOR_FILLET_SHARE * root})
 
 
+def _stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
+    """Top of the stack range: 1.2 x outer diameter, or less so that stack plus both end windings stay within
+    `max_length` (never above it by rounding). Zero or negative when the end windings alone reach it."""
+    top = machine.stack_length
+    if max_length is None:
+        return top
+    top = min(top, max_length - (active_length(machine) - machine.stack_length))
+    while top > 0 and active_length(machine.model_copy(update={"stack_length": top})) > max_length:
+        top = math.nextafter(top, 0.0)
+    return top
+
+
 def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POLE_SETS,
                       materials: RegionMaterials = RegionMaterials(),
                       preset: Literal["screening", "full"] = "full", stack_solve: bool = False) -> tuple[list[Candidate], dict[str, int]]:
@@ -95,8 +107,8 @@ def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POL
             try:
                 machine = _machine(u, ns, nr, m, d_lo, d_hi, req.max_speed_rpm, materials, lamination, req.max_length_m,
                                    stack_solve)
-                if stack_solve and req.max_length_m is not None:
-                    top = min(machine.stack_length, req.max_length_m - (active_length(machine) - machine.stack_length))
+                if stack_solve:
+                    top = _stack_top(machine, req.max_length_m)
                     if top <= 0:
                         dropped["length"] += 1
                         continue

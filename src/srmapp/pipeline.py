@@ -215,11 +215,11 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     margin = settings.resolved_margin
     scored = [(c, stage1(req, c.design.machine, margin, settings.j_peak, settings.peak_cap))
               for c in candidates]
+    target = settings.stack_target
     passing, limit_rejected = [], {}
     for c, s in scored:
         if not s.passes:
             continue
-        target = settings.stack_target
         checked = c.design.machine if target is None else at_stack(c.design.machine, lower_stack(c.design.machine, s, req, target))
         bad = [lim.name for lim in hard_limits(req, checked)
                if lim.status == "fail" or (lim.status == "not_run" and lim.name in SEARCH_REQUIRES_PASS)]
@@ -233,10 +233,10 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     queues: dict[tuple[int, int, int], list] = {}
     def order_mass(cs):
         # in stack mode the mass at the estimated solved stack, not at the top stack
-        if settings.stack_target is None:
+        if target is None:
             return cs[1].mass.total
         m = cs[0].design.machine
-        return active_mass(at_stack(m, stack_estimate(m, cs[1], req, settings.stack_target))).total
+        return active_mass(at_stack(m, stack_estimate(m, cs[1], req, target))).total
 
     for cs in sorted(passing, key=lambda cs: (BOUND_SHARE * cs[1].torque_upper < need, order_mass(cs))):
         m = cs[0].design.machine
@@ -269,7 +269,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
                                              cache_dir=cache_dir, progress=on_point, cancel=cancel,
                                              thermal=settings.thermal, n_speeds=settings.n_speeds, loss_only=settings.loss_only,
-                                             stack_target=settings.stack_target,
+                                             stack_target=target,
                                              fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
                 if evaluation.status == "cancelled":
                     cancelled = True
