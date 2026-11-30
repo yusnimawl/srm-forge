@@ -55,3 +55,22 @@ def test_bounds_and_estimate():
     assert lo <= est <= m.stack_length
     assert est == pytest.approx(min(m.stack_length, max(lo, lo / BOUND_SHARE)))
     assert at_stack(m, 0.05).model_dump(exclude={"stack_length"}) == m.model_dump(exclude={"stack_length"})
+
+
+@pytest.mark.parametrize("low", [0.0, -1.0, float("nan")])
+def test_unusable_miss_takes_the_midpoint(low):
+    step = lambda s: 2.0 if s >= 0.15 else low
+    r = solve_stack(step, 0.05, 0.2, 1.232)
+    assert r.reached and 0.15 <= r.stack_m <= 0.2 and len(r.scans) <= MAX_STACK_SCANS
+    assert step(r.stack_m) >= 1.232
+
+
+def test_nan_at_the_top_is_a_miss():
+    r = solve_stack(lambda s: float("nan"), 0.05, 0.2, 1.232)
+    assert (r.reached, r.stack_m, len(r.scans)) == (False, 0.2, 1)
+
+
+def test_scan_limit_stops_with_a_meeting_stack():
+    step = lambda s: 2.0 if s >= 0.15 else 0.5
+    r = solve_stack(step, 0.05, 0.2, 1.232, max_scans=3)
+    assert len(r.scans) == 3 and r.reached and step(r.stack_m) >= 1.232

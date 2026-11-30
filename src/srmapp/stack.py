@@ -56,16 +56,19 @@ def solve_stack(worst: Callable[[float], float], lo: float, hi: float, target: f
     """Log-secant on worst = c stack^e; returns the shortest scanned stack that meets the target (`hi` if none does)."""
     b, wb = hi, worst(hi)
     scans = [(b, wb)]
-    if wb < target:
+    if not wb >= target:  # NaN counts as a miss
         return StackSolve(b, wb, False, target, tuple(scans))
     a = None  # longest scanned stack that misses
     while len(scans) < max_scans and b > lo and (a is None or b - a > rel_tol * b):
         e = STACK_EXPONENT0
-        if len(scans) > 1 and scans[-1][0] != scans[-2][0] and min(scans[-1][1], scans[-2][1]) > 0:
+        if len(scans) > 1 and scans[-1][0] != scans[-2][0] and all(math.isfinite(w) and w > 0 for _, w in scans[-2:]):
             e = math.log(scans[-1][1] / scans[-2][1]) / math.log(scans[-1][0] / scans[-2][0])
             e = min(max(e, _E_MIN), _E_MAX)
         s, w = scans[-1]
-        g = s * (target / w) ** (1 / e)
+        if not (math.isfinite(w) and w > 0):  # no usable secant: bisect (a miss exists, since `hi` met the target)
+            g = 0.5 * (a + b)
+        else:
+            g = s * (target / w) ** (1 / e)
         if a is None:
             g = max(g, lo)
             if g >= b:
