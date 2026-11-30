@@ -36,13 +36,14 @@ Coolings share maps (the cooling changes only the rating). The ratios do not sha
 
 ## Time
 
-Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The smoke run (30 candidates, 6 designs evaluated, 2 finalists, 1 rated) took 4.4 h. Each rated finalist can take about 3 h. Memory is the limit: one rating reached 24 GB (`MemoryMax=24G`) and 15.6 GB swap. Rate the finalists one at a time. The owner's OOM policy input (`OOMPolicy`) is open. A finalist that hits the service memory limit is rated again on every restart: lower `--workers` or raise `MemoryMax`.
+Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The smoke run (30 candidates, 6 designs evaluated, 2 finalists, 1 rated) took 4.4 h. Each rated finalist can take about 3 h. Memory was the limit before srmapp 0.15.1 (one rating reached 24 GB and 15.6 GB swap). Since 0.15.1 the whole rating of a finalist peaks at about 1 GB RSS (967 MB, 365 strokes). The whole evaluation (cached map, winding scan and rating, every stroke cached) took 2853 s; a fresh rating still takes about 3 h of solves. Rate the finalists one at a time; do not start two units on one cache. Numbers: `docs/r5-thermal-results.md`, section "Rating memory (srmapp 0.15.1)".
 
 A changed seed list needs a new output folder. The run hash does not cover the seeds, and an added seed re-ranks the finalists. `report --spec SPEC` shows a column with fewer rated lines than `finalists` as pending ("N of M finalists rated"); `export` refuses a `search.jsonl` written with another spec.
 
 ## Before part 6
 
 - Open: the iron-loss factor at high power, and the current-limit grid.
+- Open: the start cost of the 8-worker pool that each stroke cache miss spawns (about 300 per rating) is not measured. Measure it with the probe's sample times on a run with an empty stroke cache against `--workers 1`. No finalist pool or speed pool is built.
 
 ## Launch
 
@@ -50,7 +51,7 @@ From the repository root. The cache directory must be on /home, not under /tmp.
 
 ```bash
 systemd-run --user --unit=bike-smoke --collect -p WorkingDirectory=$PWD -p KillMode=mixed \
-  -p TimeoutStopSec=600 -p SuccessExitStatus=143 -p MemoryMax=24G -p OOMPolicy=continue --setenv=PYTHONPATH=src \
+  -p TimeoutStopSec=600 -p SuccessExitStatus=143 -p MemoryHigh=20G -p MemoryMax=24G -p MemorySwapMax=4G -p OOMPolicy=stop --setenv=PYTHONPATH=src \
   .venv/bin/python -u -m srmapp.bike_search run examples/bike_search_smoke.json runs/bike-smoke --cache-dir cache-bike
 journalctl --user -u bike-smoke -f           # watch
 systemctl --user stop bike-smoke             # stop
@@ -58,11 +59,20 @@ systemctl --user stop bike-smoke             # stop
 .venv/bin/python -m srmapp.bike_search export examples/bike_search_smoke.json runs/bike-smoke   # rewrite setups/
 ```
 
+Memory settings:
+
+- `MemoryHigh=20G` slows the unit and takes back page cache first. The npz stroke cache fills page cache; it is reclaimable.
+- `MemoryMax=24G` is the last limit.
+- `MemorySwapMax=4G` makes a job that does not fit fail in minutes, not after hours of swapping.
+- `OOMPolicy=stop` ends the unit cleanly on an OOM kill, so the run can be started again.
+
 A stop (exit 143) is a normal exit. `KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
 
 ## Resume
 
-Run the same line again. Finished designs and run keys are skipped.
+Run the same line again. Finished designs and run keys are skipped. An OOM stop (unit result `oom-kill`) and a normal stop resume the same way.
+
+A finalist whose rating ends with `WorkerCrashed`, `BrokenProcessPool` or `MemoryError` (`TRANSIENT_STATUSES`) gets an `interrupted` line and is rated again on the next run, at most 3 attempts (`MAX_RATING_ATTEMPTS`). The third attempt writes a failed rated line. A kill of the main process writes nothing; that finalist is rated again on every restart.
 
 ## Changed spec
 

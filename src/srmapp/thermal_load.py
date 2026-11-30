@@ -31,6 +31,15 @@ class PointHeat:
     friction_w: float = 0.0      # W, heat in the bearings, given to the end caps
 
 
+def stroke_ac_parts(stroke: StrokeLoss, trace: StrokeTrace, winding: Winding, wire, machine: RadialSRMParams,
+                    t_ref_c: float, rpm: float) -> tuple[float, float]:
+    """Skin and proximity copper loss (W, all phases, at `t_ref_c`) of a stroke solved at `rpm`; needs its fields."""
+    f, tau = stroke.fields, stroke.fields.stator.pitch
+    phase = phase_current_samples(trace.current, f.angles, tau, machine.n_phases)[:, 0]
+    return ac_copper_parts(winding, wire, phase, tau / (rpm * 2 * math.pi / 60), f.b_coil, f.coil_side,
+                           f.coil_areas, machine, t_ref_c)
+
+
 def point_heat(stroke: StrokeLoss, trace: StrokeTrace, domain, static, winding: Winding, wire,
                machine: RadialSRMParams, t_ref_c: float, iron_factor: float, rpm: float,
                mechanical: MechanicalLoss | None = None) -> PointHeat:
@@ -46,10 +55,8 @@ def point_heat(stroke: StrokeLoss, trace: StrokeTrace, domain, static, winding: 
     iron = domain.from_em(*em) / volume * iron_factor
     skin = prox = 0.0
     if wire is not None:
-        f, tau = stroke.fields, stroke.fields.stator.pitch
-        phase = phase_current_samples(trace.current, f.angles, tau, machine.n_phases)[:, 0]
-        skin, prox = ac_copper_parts(winding, wire, phase, tau / (rpm * 2 * math.pi / 60), f.b_coil, f.coil_side,
-                                     f.coil_areas, machine, t_ref_c)
+        skin, prox = (stroke.ac_parts if stroke.ac_parts is not None
+                      else stroke_ac_parts(stroke, trace, winding, wire, machine, t_ref_c, rpm))
     notes = () if wire is not None else (DENSITY_NOTE,)
     if mechanical is None:
         return PointHeat(iron, trace.i_rms, skin, prox, t_ref_c, notes)

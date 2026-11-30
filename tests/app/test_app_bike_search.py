@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
@@ -549,3 +549,53 @@ def test_partly_rated_finalists_are_pending(tmp_path):
     assert "loss-only search: 1 of 2 finalists rated" in format_report({(1.0, "jacket"): w})
     _run_loss(tmp_path, _lspec(), FakeRate())
     assert not winners(read_lines(tmp_path / "search.jsonl"), 2)[(1.0, "jacket")].pending
+
+
+def test_crashed_finalist_is_rated_again_on_resume(tmp_path):
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook=lambda n: "WorkerCrashed" if n == 1 else None))
+    lines = _lines(tmp_path)
+    (inter,) = [x for x in lines if x["kind"] == "interrupted"]
+    assert inter["rank"] == 1 and inter["status"] == "WorkerCrashed"
+    assert [x["rank"] for x in lines if x["kind"] == "rated"] == [2]
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again)
+    assert [c[0] for c in again.calls] == [inter["id"]]
+    assert sorted(x["rank"] for x in _lines(tmp_path) if x["kind"] == "rated") == [1, 2]
+
+
+def test_crash_cap_writes_a_failed_line(tmp_path):
+    for n in range(MAX_RATING_ATTEMPTS):
+        assert _run_loss(tmp_path, _lspec(), FakeRate(hook=lambda k: "WorkerCrashed"))
+        assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == (2 if n == MAX_RATING_ATTEMPTS - 1 else 0)
+    rated = [x for x in _lines(tmp_path) if x["kind"] == "rated"]
+    assert all(x["status"] == "WorkerCrashed" and x["error"].startswith("WorkerCrashed in 3 attempts") for x in rated)
+    assert len([x for x in _lines(tmp_path) if x["kind"] == "interrupted"]) == 2 * (MAX_RATING_ATTEMPTS - 1)
+    again = FakeRate()
+    assert _run_loss(tmp_path, _lspec(), again) and again.calls == []
+
+
+def test_raised_memory_error_is_an_interruption(tmp_path):
+    class Oom(FakeRate):
+        def __call__(self, inputs, *, case_id, **kw):
+            super().__call__(inputs, case_id=case_id, **kw)
+            raise MemoryError("no memory")
+    assert _run_loss(tmp_path, _lspec(), Oom())
+    lines = _lines(tmp_path)
+    assert not [x for x in lines if x["kind"] == "rated"]
+    assert [x["status"] for x in lines if x["kind"] == "interrupted"] == ["MemoryError", "MemoryError"]
+
+
+def test_crash_while_stopping_writes_nothing(tmp_path):
+    state = {}
+    rate = FakeRate(hook=lambda n: state.update(stop=True) or "WorkerCrashed")
+    assert not _run_loss(tmp_path, _lspec(), rate, stop=lambda: state.get("stop", False))
+    assert not [x for x in _lines(tmp_path) if x["kind"] in ("rated", "interrupted")]
+
+
+def test_interrupted_line_leaves_report_and_export_working(tmp_path):
+    spec = _lspec()
+    assert _run_loss(tmp_path, spec, FakeRate(hook=lambda n: "WorkerCrashed" if n == 1 else None))
+    (w,) = winners(_lines(tmp_path), spec.finalists).values()
+    assert w.pending and w.rated_of == (1, 2)
+    export_setups(spec, tmp_path)
+    main(["report", str(tmp_path)])

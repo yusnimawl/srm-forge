@@ -200,6 +200,7 @@ class StrokeLoss:
     iron_w: float
     cut_edge_rel: tuple[float, float] = (NAN, NAN)    # iron loss at the low and high end of the range over iron_w, minus 1
     cut_edge_factor: dict[str, float] = dataclasses.field(default_factory=dict)   # per region, hysteresis + excess
+    ac_parts: tuple[float, float] | None = None       # W, skin and proximity set when a wire-mode rating drops the fields; None otherwise
 
 
 def iron_fractions(static, delta: float) -> tuple[np.ndarray, np.ndarray]:

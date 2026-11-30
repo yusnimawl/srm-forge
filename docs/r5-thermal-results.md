@@ -493,3 +493,30 @@ Machine: LattePanda, 2026-11-28. Numbers and records: `docs/bike-v1-gates-result
 The requirement checks and the rating now work at the motor shaft. A stroke must give the required shaft torque plus the loss torque, (iron loss x iron factor + windage and friction) / omega, times the torque factor. The iron loss is the stroke's own, and all of it counts as drag (the safe side). `ThermalContext.load_at` solves again at the new need until the stroke covers it within `DRAG_TOL` (1e-3), with secant steps, at most `DRAG_MAX_STROKES` (6) strokes. The top of the rating bracket is a shaft torque (`ThermalContext.shaft_top`) and `SpeedRating.envelope_nm` is that shaft top.
 
 On the 8/6 screening case the rated continuous and peak torques fall 10.1 to 11.8 % at the six speeds, and the nominal ones 2.8 to 3.7 %. Every change is a drop. The loss torque explains all of it: at each speed the branch envelope equals the main envelope less the loss torque, times 0.999. The rated set's iron factor of 3.2 makes the drop large on this small 8/6. The rating takes 5141 s against 739 s on main (214 against 24 stroke entries). Most of the added strokes are the points at the shaft top where the stroke has no solution and the bracket steps down. Warm-started strokes (srmapp 0.12.1) cut the rating from 5141 s to 3298 s (36 %), with the same 214 strokes and rated numbers equal within 4.6e-13 (relative); each angle's solve starts from the nearest earlier solution, cold when none is near. `RATING_BUDGET_S` (`srmweb.cases`) is screening 4122 s (measured x 1.25), full 9102 s and reference 36402 s (scaled, not measured). Profile and numbers: `docs/bike-v1-gates-results.md`.
+
+## Rating memory (srmapp 0.15.1)
+
+Machine: LattePanda, 2026-11-30. Finalist `e09b86041e59` (8/6 screening, smoke run 2 setup file), every stroke an npz cache hit, run in a systemd scope with `MemoryMax=24G` and `MemorySwapMax=0`. Probe: `examples/rating_memory_probe.py`. Records: `docs/validation/rating_memory_before.json`, `docs/validation/rating_memory_after.json`.
+
+Cause: the rating held the B arrays of every stroke it made, about 100 MB per stroke with a trace, and the cache hit loaded them again. Details and the fix in `docs/research/rating-memory-and-workers.md`. A held stroke now keeps no fields, and wire mode holds the AC copper parts (`StrokeLoss.ac_parts`).
+
+| | Before (0.15.0) | After (0.15.1) |
+|---|---|---|
+| Strokes | 150 (stopped by `--max-strokes`) | 365 (whole evaluation) |
+| RSS slope | 82 MB per stroke (about 100 MB per stroke from stroke 50 to 140) | 0.82 MB per stroke |
+| Peak RSS (`VmHWM`) | 12.67 GB | 967 MB |
+| Anonymous memory, peak | 12.3 GB | 561 MB |
+| Swap | 0 | 0 in every sample |
+| Run time | 1326 s (stopped) | 2853 s |
+
+Pass limits of the plan: peak RSS below 4096 MB, slope below 2 MB per stroke, swap 0. All met.
+
+Equality:
+- Density mode: the four kW/kg values and the winding equal the recorded rated line of the smoke run exactly (`==`): rated continuous 0.2618372445016184, rated peak 1.095990278298195, nominal continuous 1.2303845681535377, nominal peak 1.5614606532793365 kW/kg; 42 turns x 1 path, 147.2773611618267 A.
+- Wire mode (`examples/rating_timing.py`, 8/6 screening, 2 rating speeds, 215 strokes, same cache directory; `python examples/rating_compare.py` on `docs/validation/rating_memory_wire_before.json` and `docs/validation/rating_memory_wire_after.json`): every difference is 0.0 (continuous_nm, peak_nm, ask_nm, torque_avg_nm, iron_w). The times differ (3479 s before, strokes solved fresh; 1010 s after, strokes read from the cache), so they are not a speed comparison.
+
+Arithmetic (plan Decision 7): a held stroke is about 0.55 MB (the two per-element loss arrays plus the trace), so 365 strokes hold about 0.2 GB. The base of the main process is the rest. Before, 365 strokes at about 100 MB would have held about 36 GB.
+
+The first before run stopped at 40 strokes and showed only 2.5 MB per stroke (peak 1.47 GB, `docs/validation/rating_memory_before_40.json`). The first strokes of this rating mostly have no trace, because the rated check stops at the first failing speed. The run was repeated with 150 strokes, which passed the point where traces start.
+
+The cgroup peak after the fix was 16.1 GB. That is page cache: the cache hits read the npz files, and `file_mb` grew to 15.2 GB by the last sample. It is reclaimable (`MemoryHigh` takes it back first). The memory the fix removed is the anonymous memory.

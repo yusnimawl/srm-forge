@@ -30,7 +30,7 @@ from .requirements import Requirements
 from .sizing.estimates import coil_side_area
 from .sizing.generator import REFERENCE_TURNS
 from .sizing.winding import Winding
-from .thermal_load import load_fn, point_heat
+from .thermal_load import load_fn, point_heat, stroke_ac_parts
 from .thermal_network import build_network
 from .turns import rescale_turns, turns_scale
 
@@ -308,7 +308,10 @@ class ThermalContext:
                                    cut_process=req.cut_process, fractions=self.band, start=self._start(coil))
                 if sl.fields.a is not None:
                     self.warm = (self.warm + [(coil, sl.fields.a)])[-WARM_KEEP:]
-                sl = dataclasses.replace(sl, fields=dataclasses.replace(sl.fields, a=None))
+                ac = None if self.wire is None else stroke_ac_parts(sl, trace, self.hot, self.wire, self.machine,
+                                                                    self.limit, rpm)
+                # the rating reads only the loss results; the fields (about 100 MB per stroke) stay in the npz cache
+                sl = dataclasses.replace(sl, fields=None, ac_parts=ac)
             self.strokes[key] = None if sl is None else (trace, sl)
             if self.progress is not None:
                 self.progress("strokes", len(self.strokes), len(self.strokes))

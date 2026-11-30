@@ -1,0 +1,118 @@
+{
+  "setup": "/home/server/srm-forge/runs/bike-smoke-loss2/setups/r15-jacket-1-e09b86041e59.srm-setup.json",
+  "srmapp": "0.15.0",
+  "every": 5,
+  "max_strokes": 40,
+  "n_strokes": 40,
+  "samples": [
+    {
+      "stroke": 5,
+      "t_s": 530.7386309989961,
+      "rss_mb": 850.4609375,
+      "hwm_mb": 1067.3984375,
+      "cg_current_mb": 1005.171875,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 1223.7109375,
+      "anon_mb": 711.31640625,
+      "file_mb": 285.80078125
+    },
+    {
+      "stroke": 10,
+      "t_s": 566.0523088719929,
+      "rss_mb": 608.55078125,
+      "hwm_mb": 1288.3125,
+      "cg_current_mb": 878.37109375,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 1558.9140625,
+      "anon_mb": 469.40625,
+      "file_mb": 399.90234375
+    },
+    {
+      "stroke": 15,
+      "t_s": 593.6544965020003,
+      "rss_mb": 1117.79296875,
+      "hwm_mb": 1356.1796875,
+      "cg_current_mb": 1388.3671875,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 1628.14453125,
+      "anon_mb": 978.6484375,
+      "file_mb": 399.90234375
+    },
+    {
+      "stroke": 20,
+      "t_s": 626.0359830959933,
+      "rss_mb": 921.5078125,
+      "hwm_mb": 1356.1796875,
+      "cg_current_mb": 1420.8671875,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 1628.14453125,
+      "anon_mb": 782.36328125,
+      "file_mb": 628.3125
+    },
+    {
+      "stroke": 25,
+      "t_s": 665.6341131590016,
+      "rss_mb": 565.24609375,
+      "hwm_mb": 1400.2109375,
+      "cg_current_mb": 1292.07421875,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 2073.98046875,
+      "anon_mb": 426.1015625,
+      "file_mb": 856.5625
+    },
+    {
+      "stroke": 30,
+      "t_s": 691.2604474510008,
+      "rss_mb": 1043.52734375,
+      "hwm_mb": 1400.2109375,
+      "cg_current_mb": 2060.4453125,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 2234.51953125,
+      "anon_mb": 904.3828125,
+      "file_mb": 1141.9453125
+    },
+    {
+      "stroke": 35,
+      "t_s": 729.0423734710057,
+      "rss_mb": 780.63671875,
+      "hwm_mb": 1400.2109375,
+      "cg_current_mb": 2023.0859375,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 2455.046875,
+      "anon_mb": 641.4921875,
+      "file_mb": 1370.32421875
+    },
+    {
+      "stroke": 40,
+      "t_s": 758.0240413519932,
+      "rss_mb": 1298.72265625,
+      "hwm_mb": 1472.07421875,
+      "cg_current_mb": 2830.04296875,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 3004.64453125,
+      "anon_mb": 1159.578125,
+      "file_mb": 1655.64453125
+    },
+    {
+      "stroke": 40,
+      "t_s": 760.7927754230041,
+      "rss_mb": 562.1640625,
+      "hwm_mb": 1472.07421875,
+      "cg_current_mb": 2088.703125,
+      "cg_swap_mb": 0.0,
+      "cg_peak_mb": 3004.64453125,
+      "anon_mb": 423.01953125,
+      "file_mb": 1655.64453125
+    }
+  ],
+  "hwm_mb": 1472.07421875,
+  "slope_mb": 2.510272780987375,
+  "seconds": 760.7931099230045,
+  "status": "cancelled",
+  "feasible": false,
+  "rated_continuous_kw_per_kg": null,
+  "rated_peak_kw_per_kg": null,
+  "nominal_continuous_kw_per_kg": null,
+  "nominal_peak_kw_per_kg": null,
+  "winding": null
+}
