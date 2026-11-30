@@ -12,9 +12,9 @@ One run key is (ratio, cooling, seed). The ratio sets the top speed (wheel rpm x
 
 ## Loss-only mode
 
-Both example specs set `"loss_only": true`. The search then does not rate each design. This is much faster per design.
+Both example specs set `"loss_only": true`. The search then does not rate each design. A loss-only design took 578 to 1115 s (median 768 s) in the smoke run. A rated design took 3298 s on the 8/6 case, and the smoke finalist 10 889 s.
 
-- It ranks designs by EM peak kW/kg: the lowest envelope power from the base speed up, divided by the mass. This is air-gap power. It has no iron, windage or friction loss, so it reads about 10 to 12 % above the shaft rating (8/6 case).
+- It ranks designs by EM peak kW/kg: the lowest envelope power from the base speed up, divided by the mass. This is air-gap power. It has no iron, windage or friction loss, so it reads above the shaft rating: 10 to 12 % against the nominal rating (8/6 case), 1.44 times the rated peak for the smoke finalist.
 - It also reports a heat proxy: the loss in W/kg at the required continuous shaft torque, at the worst speed from the base speed up. It is a loss, not a temperature. It only breaks ties between designs with equal EM peak. It never removes a design.
 - A design with no stroke at the continuous torque is infeasible and is never a finalist.
 - After each ratio, the top `finalists` designs (default 5, 1 to 10) per cooling are rated with the same path as the web Evaluate. Only these carry rated numbers. A finalist that fails the rated check keeps its rated numbers for the report.
@@ -28,7 +28,7 @@ Setup files: `run` writes them after each ratio, and `python -m srmapp.bike_sear
 
 To open one in the web app: use Import setup file, then press Evaluate. The winding is `auto` and the limits are unset, so the result is the same as the finalist line.
 
-Time per design in loss-only mode: not measured yet. The smoke run (plan Task 8) measures it.
+The heat proxy comes from the EM-best winding. The rating picks its own winding, so the proxy only ranks.
 
 ## Maps and cooling
 
@@ -36,7 +36,7 @@ Coolings share maps (the cooling changes only the rating). The ratios do not sha
 
 ## Time
 
-Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The time per design is not measured yet (smoke run, plan Task 8).
+Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). The smoke run (30 candidates, 6 designs evaluated, 2 finalists, 1 rated) took 4.4 h. Each rated finalist can take about 3 h. Memory is the limit: one rating reached 24 GB (`MemoryMax=24G`) and 15.6 GB swap. Rate the finalists one at a time. The owner's OOM policy input (`OOMPolicy`) is open.
 
 ## Before part 6
 
