@@ -392,7 +392,7 @@ class ThermalContext:
     def loss_at(self, rpm, rows, torque):
         """Copper, iron and mechanical loss (W) at the shaft `torque` (> 0), or None when no stroke covers it. DC copper
         is at the hot-spot limit temperature (its upper end). Skin and proximity loss scale as 1/rho, so at that
-        temperature they are at their low end; they are taken as computed at the reference winding temperature."""
+        temperature they are at their low end; they are taken at the hot-spot limit temperature."""
         s = self.covering_stroke(rpm, rows, torque)
         if s is None:
             return None
