@@ -169,6 +169,7 @@ def warm_ctx(monkeypatch, a_of=lambda n: np.full((NT, 2), float(n))):
     ctx.capped, ctx.angles, ctx.tau, ctx.q, ctx.scale = None, None, 1.0, 3, 1.0
     ctx.static, ctx.solver_name, ctx.workers, ctx.cache_dir, ctx.progress = None, "ngsolve", 1, None, None
     ctx.cancel = None
+    ctx.wire, ctx.machine, ctx.limit = None, None, 120.0
     ctx.coil = np.tile([1.0, 0.5, 0.0], (NT, 1))
     starts = []
     monkeypatch.setattr(th, "min_copper_stroke", lambda *a: types.SimpleNamespace(current=None))
@@ -176,7 +177,7 @@ def warm_ctx(monkeypatch, a_of=lambda n: np.full((NT, 2), float(n))):
 
     def stub(*args, start=None, **kw):
         starts.append(start)
-        return types.SimpleNamespace(fields=types.SimpleNamespace(a=a_of(len(starts))), iron_w=1.0)
+        return types.SimpleNamespace(fields=types.SimpleNamespace(a=a_of(len(starts)), b_coil="B"), iron_w=1.0)
 
     monkeypatch.setattr(th, "stroke_losses", stub)
     monkeypatch.setattr(th.dataclasses, "replace", lambda o, **kw: types.SimpleNamespace(**{**vars(o), **kw}))
@@ -236,7 +237,40 @@ def test_stored_strokes_still_drop_the_solution(monkeypatch):
     ctx, _ = warm_ctx(monkeypatch)
     run(ctx, 10.0)
     run(ctx, 11.0)
-    assert all(v[1].fields.a is None for v in ctx.strokes.values())
+    assert all(v[1].fields is None for v in ctx.strokes.values())
+
+
+def test_held_stroke_keeps_no_fields(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch)
+    run(ctx, 10.0)
+    (trace, sl), = ctx.strokes.values()
+    assert sl.fields is None and sl.ac_parts is None and sl.iron_w == 1.0
+    assert ctx.warm[0][1][0, 0] == 1.0          # the warm start still holds the solution
+
+
+def test_wire_mode_holds_the_ac_parts(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch)
+    ctx.wire, ctx.machine = "wire", "machine"
+    calls = []
+    monkeypatch.setattr(th, "stroke_ac_parts",
+                        lambda sl, trace, *a: calls.append((sl.fields.b_coil, a)) or (2.0, 3.0), raising=False)
+    run(ctx, 10.0)
+    (_, sl), = ctx.strokes.values()
+    assert sl.fields is None and sl.ac_parts == (2.0, 3.0)
+    assert calls == [("B", (ctx.hot, "wire", "machine", 120.0, RPM))]   # computed on the full stroke, _heat's arguments
+
+
+def test_cached_stroke_is_stripped_and_not_held_warm(monkeypatch):
+    ctx, _ = warm_ctx(monkeypatch, a_of=lambda n: None)     # an npz cache hit carries no node vectors
+    run(ctx, 10.0)
+    assert ctx.warm == [] and all(v[1].fields is None for v in ctx.strokes.values())
+
+
+def test_no_trace_holds_none(monkeypatch):
+    ctx, starts = warm_ctx(monkeypatch)
+    monkeypatch.setattr(th, "min_copper_stroke", lambda *a: None)
+    run(ctx, 10.0)
+    assert list(ctx.strokes.values()) == [None] and starts == []
 
 
 def test_cached_stroke_adds_nothing(monkeypatch):
