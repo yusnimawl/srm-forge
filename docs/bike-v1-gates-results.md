@@ -233,3 +233,41 @@ Spec `examples/bike_search_smoke.json`, run `runs/bike-smoke-loss2`, LattePanda,
 | Memory peak | 24 GB plus 15.6 GB swap |
 | Setup file check | the exported file equals `finalist_inputs` of the rated line: True; it differs from the design line only in `turns_per_pole` (93 against 42) |
 | Map cache-hit check | not made (not measured) |
+
+## Stack solve (srmapp 0.16.0)
+
+Why: the smoke search sampled the stack at random. Stage 1 rejected 22 of 30 candidates at their sampled stack, and the one feasible design was a draw. A probe showed that a lamination the draw rejected is feasible at a longer stack.
+
+Decisions (2026-11-30):
+
+1. Solve the stack per candidate. The 2D map is reused exactly (`rescale_stack`) for every stack step, so the search costs winding scans only. The finalist rating rebuilds the map at the solved stack (the map hash covers the stack length; about 430 s per finalist, estimate); the numbers are equal.
+2. The generator gives every candidate the top stack: the smaller of 1.2 x OD and `max_length_m` less both end windings. A lamination whose end windings alone reach the limit is dropped under "length".
+3. Stack target: max(margin, 1.10) x (1 + `rated_allowance`), `rated_allowance` 0.12. Default 1.232. The two factors cover the same model error, so the larger one is taken, not the product.
+4. Bracket: top is the candidate stack. Bottom is the stack at which the optimistic torque bound reaches the target. No shorter stack can meet it.
+5. Root search: scan the top. If it misses, keep it with a note. Otherwise log-secant on the worst ratio, first exponent 0.8, then from the last two scans (clamped 0.2 to 2.0). Stop at 2 % of the stack, at the bottom, or after 6 scans. Return the shortest scanned stack that meets the target.
+6. "Meets the target": at least one winding in the scan has a worst ratio at or above it. The evaluation chooses its winding from that scan with the normal margin.
+7. Mass and length come from the solved machine. `Evaluation.design` carries the solved stack. `Evaluation.id` stays the candidate id, so resume works.
+8. Hard limits run at the bottom stack before stage 2 (bending is best there). They run again at the solved stack. A bending failure there makes the design infeasible.
+9. The shortlist order uses the mass estimated at the stack the bound suggests, not the mass at the top.
+10. A finalist that fails the rated check is not retried at a longer stack. A retry costs about 3 h, and the continuous rating may bind. `rated_allowance` is the lever.
+11. The switch is `SearchSettings.stack_solve` and `rated_allowance`. `BikeSpec.settings` accepts both. They are in the run hash.
+
+Probe (design `f0ba4ede038c`, 8/6, OD 168 mm, sampled stack 101.5 mm; required torque 43.2 N·m, margin 1.05; LattePanda, 8 workers):
+
+| Stack mm | Total length mm | Mass kg | Worst ratio | EM-feasible windings | Scan s |
+|---|---|---|---|---|---|
+| 101.5 | 134 | 11.3 | 0.784 | 0 | 403 |
+| 132.0 | 165 | 14.5 | 0.994 | 0 | 434 |
+| 162.5 | 195 | 17.6 | 1.151 | 15 | 446 |
+
+The worst ratio grows as about stack^0.82. This lamination reaches 1.05 at about 145 mm.
+
+Cost (estimate): 3 to 4 scans at about 7 min each add about 25 min per design in density mode.
+
+Accuracy against the 10 to 15 % target: the stack solve changes no model. The EM peak kW/kg of the designs compare at the same power. The ranking error is the model error (10 to 12 % between EM peak and rated shaft peak) plus 2 % from the stack tolerance. That is inside the target.
+
+Not verified: that the worst ratio is monotone in the stack for every lamination. The solve never returns a stack that missed the target.
+
+Not verified: the stack is sized for the best winding, but the rated checks try windings in `_torque_first` order. At the solved stack only the top winding may reach 1.232, so the first ones tried (1.10 to 1.2) can fail with `NO_STROKE` under the loss torque, and the `rated_allowance` may not do its job. The smoke re-run records the rated winding's worst ratio.
+
+Smoke re-run: Task 5.

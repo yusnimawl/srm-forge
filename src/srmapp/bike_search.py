@@ -26,7 +26,7 @@ from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSet
 from srmapp.requirements import Requirements
 
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
-SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds")   # the seed comes from `seeds`
+SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance")   # the seed comes from `seeds`
 
 
 class BikeSpec(BaseModel):

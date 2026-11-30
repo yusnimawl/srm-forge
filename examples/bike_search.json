@@ -27,6 +27,7 @@
   ],
   "settings": {
     "preset": "screening",
+    "stack_solve": true,
     "n_candidates": 200,
     "shortlist": 12,
     "per_pole_set": 3
