@@ -295,6 +295,13 @@ def test_report_lists_finalists():
     assert ls[1].startswith("8 / jacket #2: B") and len(ls) == 2
 
 
+def test_finalist_line_takes_em_peak_and_loss_from_the_design_line():
+    rated = {**_lo("A", 1.0, "rated", 1), "em_peak_kw_per_kg": 9.0, "continuous_loss_w_per_kg": None}
+    text = format_report(winners([_lo("A", 1.0), rated]))
+    line = next(x for x in text.splitlines() if x.startswith("8 / jacket #1"))
+    assert "EM peak 4.00 kW/kg, loss 90 W/kg" in line
+
+
 def test_old_lines_still_report():
     text = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)]))
     row = next(x for x in text.splitlines() if x.startswith("EM peak kW/kg"))

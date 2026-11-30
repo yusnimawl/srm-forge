@@ -377,6 +377,9 @@ FINALISTS_PENDING = "loss-only search: the finalists are not rated yet, so no wi
 NO_FINALISTS = "loss-only search: no feasible design, so no finalists and no winner"
 
 
+RANK_KEYS = ("em_peak_kw_per_kg", "continuous_loss_w_per_kg")
+
+
 def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
     """The winner rule of `SearchResult` over the designs of each (ratio, cooling), lines deduplicated by id (first
     kept). In a loss-only group the rule runs over the rated lines; with none, there is no winner."""
@@ -392,7 +395,10 @@ def winners(lines: list[dict]) -> dict[tuple[float, str], Winner]:
     out = {}
     for key, (designs, rated, runs) in groups.items():
         loss_only = any(x.data.get("loss_only") for x in designs.values())
-        fin = tuple(sorted(rated.values(), key=lambda x: x.data["rank"])) if loss_only else ()
+        # the ranking values (EM peak, loss proxy) are those of the design line that chose the finalist
+        fin = tuple(sorted((DesignLine.from_dict({**x.data, **{k: designs[i].data.get(k) for k in RANK_KEYS}})
+                            if (i := x.data["id"]) in designs else x for x in rated.values()),
+                           key=lambda x: x.data["rank"])) if loss_only else ()
         evs = list(fin if loss_only else designs.values())
         rec = recommended(evs)
         possible = bool(finalists(list(designs.values()), 1))
