@@ -225,6 +225,8 @@ def append_line(path, line: dict) -> None:
 
 _log = logging.getLogger(__name__)
 OUTPUT = "search.jsonl"
+TRANSIENT_STATUSES = ("WorkerCrashed", "BrokenProcessPool", "MemoryError")   # the machine failed, not the design
+MAX_RATING_ATTEMPTS = 3
 VOLATILE_ROOT = Path("/tmp")    # a cache here is lost on reboot
 
 
@@ -236,8 +238,10 @@ def finalist_inputs(spec: BikeSpec, line: dict) -> CaseInputs:
 def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Path, workers: int | None,
                    stop: Callable[[], bool]) -> bool:
     """Rate the finalists of each cooling of one ratio (seeds pooled, design lines deduplicated by id) that have no
-    rated line yet, in rank order. A rated line is written only for a finished rating while `stop` is false, and a
-    failed rating is written and not retried. False when `stop` ended it."""
+    rated line yet, in rank order. A rated line is written only for a finished rating while `stop` is false. A
+    transient failure (`TRANSIENT_STATUSES`) writes an `interrupted` line and the finalist is rated again on resume,
+    at most `MAX_RATING_ATTEMPTS` times in all; any other failure is written as rated and not retried. False when
+    `stop` ended it."""
     path = Path(out_dir) / OUTPUT
     for cooling in spec.coolings:
         lines = [d for d in read_lines(path) if (d["ratio"], d["cooling"]) == (ratio, cooling)]
@@ -246,31 +250,44 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
             if d["kind"] == "design":
                 designs.setdefault(d["id"], DesignLine.from_dict(d))
         done = {d["id"] for d in lines if d["kind"] == "rated"}
+        interrupted = [d["id"] for d in lines if d["kind"] == "interrupted"]
         for rank, f in enumerate(finalists(list(designs.values()), spec.finalists), 1):
             line = f.data
             if line["id"] in done:
                 continue
             t0 = time.monotonic()
+            ev = None
             try:
                 ev = evaluate_design(finalist_inputs(spec, line), case_id=line["id"], thermal=True,
                                      n_speeds=settings_for(spec, line["seed"]).n_speeds, workers=workers,
                                      cache_dir=cache_dir, cancel=stop)
+                status, error = ev.status, ev.error
             except Exception as exc:  # one bad finalist must not stop the others (not BaseException)
                 _log.exception("rating of finalist %s failed", line["id"])
-                if stop():
-                    return False
-                nones = {k: None for k in ("rated_continuous_kw_per_kg", "rated_peak_kw_per_kg",
-                                           "nominal_continuous_kw_per_kg", "nominal_peak_kw_per_kg", "winding")}
-                append_line(path, {**line, **nones, "kind": "rated", "rank": rank, "status": type(exc).__name__,
-                                   "error": str(exc), "feasible": False, "seconds": _num(time.monotonic() - t0)})
-                print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {type(exc).__name__}", flush=True)
-                continue
-            if stop() or ev.status == "cancelled":
+                status, error = type(exc).__name__, str(exc)
+            if stop() or (ev is not None and ev.status == "cancelled"):
                 return False
-            append_line(path, design_line(ev, RunKey(ratio, cooling, line["seed"]), line["run_hash"],
-                                          time.monotonic() - t0, kind="rated", loss_only=True, rank=rank))
-            print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {ev.status} "
-                  f"feasible={ev.feasible}", flush=True)
+            if ev is not None and status not in TRANSIENT_STATUSES:
+                append_line(path, design_line(ev, RunKey(ratio, cooling, line["seed"]), line["run_hash"],
+                                              time.monotonic() - t0, kind="rated", loss_only=True, rank=rank))
+                print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {ev.status} "
+                      f"feasible={ev.feasible}", flush=True)
+                continue
+            nones = {k: None for k in ("rated_continuous_kw_per_kg", "rated_peak_kw_per_kg",
+                                       "nominal_continuous_kw_per_kg", "nominal_peak_kw_per_kg", "winding")}
+            tries = interrupted.count(line["id"]) + 1
+            failed = {**line, **nones, "rank": rank, "status": status, "error": error, "feasible": False,
+                      "seconds": _num(time.monotonic() - t0)}
+            if status in TRANSIENT_STATUSES and tries < MAX_RATING_ATTEMPTS:
+                append_line(path, {**failed, "kind": "interrupted"})
+                _log.warning("rating of finalist %s interrupted: %s", line["id"], status)
+                print(f"ratio {ratio:g} {cooling}: interrupted {line['id']} rank {rank} {status} "
+                      f"(attempt {tries} of {MAX_RATING_ATTEMPTS}); run again to rate it", flush=True)
+                continue
+            if status in TRANSIENT_STATUSES:
+                failed["error"] = f"{status} in {tries} attempts: {error}"
+            append_line(path, {**failed, "kind": "rated"})
+            print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {status}", flush=True)
     return True
 
 
