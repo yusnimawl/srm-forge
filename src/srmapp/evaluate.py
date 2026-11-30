@@ -2,6 +2,7 @@
 drive envelope and scores (v0 spec §4.4-4.6, v0a-2 spec §3), and, with `thermal`, the winding checked against the
 rated hot-spot limit and rated. Unvalidated. ψ includes the analytic end-winding inductance. Parallel paths and
 the RMS current-density limit: small-cycle spec."""
+import dataclasses
 import logging
 import math
 from collections.abc import Callable
@@ -23,11 +24,12 @@ from .curves import MapCurves, map_curves
 from .drive.envelope import Envelope
 from .limits import Limit, gap_limit, hard_limits
 from .requirements import Requirements
-from .sizing.estimates import active_length, active_volume, J_LIMIT, J_PEAK, J_PEAK_SCREEN, coil_side_area, peak_cap_text
+from .sizing.estimates import active_length, active_mass, active_volume, J_LIMIT, J_PEAK, J_PEAK_SCREEN, coil_side_area, peak_cap_text
 from .sizing.generator import Candidate
 from .sizing.stage1 import Stage1
 from .sizing.winding import DENSITY_MAX_TURNS, Winding
-from .turns import END_IMAGE_FACTOR, _envelope, ripple_note, ScanCancelled, ScanPoint, choose_turns, requirement_ratios, rescale_turns, speed_grid, turns_scale  # noqa: F401
+from .stack import at_stack, lower_stack, solve_stack
+from .turns import END_IMAGE_FACTOR, _envelope, ripple_note, ScanCancelled, ScanPoint, choose_turns, requirement_ratios, rescale_turns, restack, speed_grid, turns_scale  # noqa: F401
 
 if TYPE_CHECKING:
     from .thermal import LossPoint, Rating, RequirementCheck
@@ -139,7 +141,8 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                     scan_workers: int | None = 1,
                     scan_progress: Callable[[int, int], None] | None = None, thermal: bool = True, n_speeds: int = 6,
                     thermal_progress: Callable[[str, int, int], None] | None = None, rate_failed: bool = False,
-                    fields_out: "Callable[[ThermalFields], None] | None" = None, loss_only: bool = False) -> Evaluation:
+                    fields_out: "Callable[[ThermalFields], None] | None" = None, loss_only: bool = False,
+                    stack_target: float | None = None) -> Evaluation:
     """`only` evaluates that one winding instead of scanning; `i_map` replaces `stage.i_map` as the map's I_max;
     `on_scan` is called once the map is complete (built or cached), before the winding is chosen. The winding scan
     runs on `scan_workers` processes (None: half the logical CPUs) and reports `scan_progress(done, total)`;
@@ -152,7 +155,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     winding is also checked with every cooling row at its nominal value (`Evaluation.nominal_check`). `loss_only`
     (needs `thermal=False`) skips the thermal checks and rating: the first EM-feasible winding gets the loss at the
     continuous power for each rating speed (`thermal.loss_proxy`), and the design is infeasible where no stroke
-    covers that torque or a refusal comes up."""
+    covers that torque or a refusal comes up. With `stack_target` the stack length is solved (`stack.solve_stack`) on
+    the restacked map: the shortest stack whose winding scan has a worst ratio of at least the target; the evaluation
+    then runs at that stack, and the first note says so (or that the target was not reached)."""
     if loss_only and thermal:
         raise ValueError("loss_only needs thermal=False")
     design = candidate.design
@@ -168,13 +173,33 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     if on_scan is not None:
         on_scan()
     # L_end scales with turns², so the correction at the reference turns stays exact under rescale_turns.
+    raw = result
     l_end = end_winding_inductance(machine, image_factor=END_IMAGE_FACTOR)
-    result = with_end_winding(result, l_end)
+    result = with_end_winding(raw, l_end)
     cap = stage.j_peak_max if j_peak_max is None else j_peak_max
+
+    def scan(m, r):
+        return choose_turns(r, m, req, j_peak=j_peak, j_limit=j_limit, j_peak_max=cap,
+                            margin=margin, max_turns=max_turns, only=only, workers=scan_workers,
+                            progress=scan_progress, cancel=cancel)
+    notes = []
     try:
-        choice = choose_turns(result, machine, req, j_peak=j_peak, j_limit=j_limit, j_peak_max=cap,
-                              margin=margin, max_turns=max_turns, only=only, workers=scan_workers,
-                              progress=scan_progress, cancel=cancel)
+        if stack_target is None:
+            choice = scan(machine, result)
+        else:
+            scans = {}
+
+            def worst(s):
+                m_s = at_stack(machine, s)
+                r_s = with_end_winding(restack(raw, machine, m_s), end_winding_inductance(m_s, image_factor=END_IMAGE_FACTOR))
+                scans[s] = (m_s, r_s, c := scan(m_s, r_s))
+                return max((p.worst for p in c.scan), default=0.0)
+            solved = solve_stack(worst, lower_stack(machine, stage, req, stack_target), machine.stack_length, stack_target)
+            machine, result, choice = scans[solved.stack_m]
+            l_end = end_winding_inductance(machine, image_factor=END_IMAGE_FACTOR)
+            design = design.model_copy(update={"machine": machine})
+            stage = dataclasses.replace(stage, mass=active_mass(machine))
+            notes.append(solved.note)
     except ScanCancelled:
         return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
     except Exception as exc:  # batch boundary, as for the map
@@ -186,7 +211,6 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                        f"no turn count meets the wire, phase current and current-density limits{cap_text}", j_limit)
     point, env, feasible, rating, held = choice.point, choice.envelope, choice.feasible, None, None
     nominal, loss_points, loss_w = None, (), _NAN
-    notes = []
     if not thermal:
         notes.append(NOT_RATED)
         notes.append("power check without iron, windage and friction loss (thermal off)")
