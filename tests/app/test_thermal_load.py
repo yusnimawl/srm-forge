@@ -10,10 +10,10 @@ from srmapp.drive.envelope import StrokeTrace
 from srmapp.losses import RegionLoss, StrokeLoss, _Side, stroke_losses
 from srmapp.sizing.estimates import coil_side_area
 from srmapp.sizing.winding import Winding
-from srmapp.thermal_load import DENSITY_NOTE, PointHeat, load_fn, point_heat
+from srmapp.thermal_load import DENSITY_NOTE, PointHeat, load_fn, point_heat, stroke_ac_parts
 from srmapp.thermal_network import _tri_area, build_network
 from srmapp.wire import RoundWire
-from srmcore.maps.stroke import StrokeFields, stroke_angles
+from srmcore.maps.stroke import IronWaveforms, StrokeFields, stroke_angles
 from srmcore.materials.library import load_material
 from srmcore.mesh import build_machine_mesh
 from srmcore.model.design import Design, MeshSettings, RegionMaterials
@@ -127,3 +127,43 @@ def test_windage_heats_the_rotor_and_friction_the_end_caps(rig):
     assert float(np.sum(extra * area * M.stack_length)) == pytest.approx(12.0)
     assert hot.lump_w["end_caps"] == pytest.approx(3.0) and "end_caps" not in base.lump_w
     assert _total(dom, hot) == pytest.approx(_total(dom, base) + 15.0)
+
+
+def _synthetic(static, rng):
+    """A stroke with random fields and no solve."""
+    tau = 2 * math.pi / M.n_rotor_poles
+    kinds = np.array([static.region_kind[n] for n in static.region_names])
+    n_el = [int((kinds[p.region_ids] == k).sum()) for p, k in ((static.stator, "stator_iron"), (static.rotor, "rotor_iron"))]
+    waves = [IronWaveforms(np.zeros((12, 1, 2)), 1, tau, np.zeros((1, 2)), np.ones(1), np.array(["a"]), np.array(["10JNEX900"]))] * 2
+    fields = StrokeFields(np.arange(12) * tau / 12, waves[0], waves[1], rng.normal(0, 0.5, (12, 9, 2)),
+                          np.array(["coil_A1+"] * 9), rng.uniform(1e-6, 2e-6, 9))
+    sides = tuple(_Side({}, 0.1, "A", 0, 0, False, element_w=rng.uniform(0, 1e-3, n)) for n in n_el)
+    cur = 20.0 * np.clip(np.sin(np.pi * np.arange(12) / 11), 0, None)
+    return StrokeLoss(fields, sides, {}, 0.0), StrokeTrace(0, 0, 0, cur, cur, 1.0, 8.0, 1.0)
+
+
+def _same(a, b):
+    return (np.array_equal(a.iron_w_per_m3, b.iron_w_per_m3) and
+            (a.i_rms, a.skin_ref_w, a.prox_ref_w, a.t_ref_c, a.notes, a.windage_w, a.friction_w) ==
+            (b.i_rms, b.skin_ref_w, b.prox_ref_w, b.t_ref_c, b.notes, b.windage_w, b.friction_w))
+
+
+def test_stroke_ac_parts_match_point_heat(rig):
+    static, dom, _ = rig
+    sl, trace = _synthetic(static, np.random.default_rng(7))
+    h = point_heat(sl, trace, dom, static, W, WIRE, M, 120.0, 1.3, 3000.0)
+    parts = stroke_ac_parts(sl, trace, W, WIRE, M, 120.0, 3000.0)
+    assert (h.skin_ref_w, h.prox_ref_w) == parts and parts[0] >= 0 and parts[1] > 0
+
+
+def test_held_stroke_gives_the_same_heat(rig):
+    static, dom, _ = rig
+    sl, trace = _synthetic(static, np.random.default_rng(7))
+    held = dataclasses.replace(sl, fields=None, ac_parts=stroke_ac_parts(sl, trace, W, WIRE, M, 120.0, 3000.0))
+    for wire, kept in ((WIRE, held), (None, dataclasses.replace(sl, fields=None))):
+        assert _same(point_heat(sl, trace, dom, static, W, wire, M, 120.0, 1.3, 3000.0),
+                     point_heat(kept, trace, dom, static, W, wire, M, 120.0, 1.3, 3000.0))
+
+
+def test_stroke_loss_holds_no_ac_parts_by_default():
+    assert StrokeLoss(None, (), {}, 0.0).ac_parts is None
