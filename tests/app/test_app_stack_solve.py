@@ -1,4 +1,5 @@
 import dataclasses
+import functools
 from unittest import mock
 
 import numpy as np
@@ -6,10 +7,12 @@ import pytest
 from conftest import make_8_6
 from test_app_evaluate import _cand, _map, _req
 
+from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
+
 from srmapp.evaluate import evaluate_stage2
 from srmapp.sizing.estimates import active_mass
 from srmapp.sizing.stage1 import BOUND_SHARE, stage1
-from srmapp.turns import ScanCancelled, TurnsChoice, choose_turns
+from srmapp.turns import END_IMAGE_FACTOR, ScanCancelled, TurnsChoice, choose_turns, restack
 from srmapp.stack import MAX_STACK_SCANS, STACK_TOL_REL, at_stack, lower_stack, solve_stack, stack_estimate
 
 
@@ -86,7 +89,7 @@ def test_scan_limit_stops_with_a_meeting_stack():
 HI = make_8_6().stack_length
 
 
-def _run_stack(monkeypatch, slope, cancel_on_call=None, **kw):
+def _run_stack(slope, cancel_on_call=None, **kw):
     """evaluate_stage2 on a synthetic map; every scan point's worst ratio is slope * stack / HI."""
     req = _req()
     stage = stage1(req, make_8_6())
@@ -103,43 +106,52 @@ def _run_stack(monkeypatch, slope, cancel_on_call=None, **kw):
         return TurnsChoice(scan[0], bool(ranked), c.envelope, scan, c.capped, ranked)
 
     with mock.patch("srmapp.evaluate.build_map", return_value=_map(stage)), mock.patch("srmapp.evaluate.choose_turns", choose):
-        e = evaluate_stage2(_cand(), req, stage, max_turns=30, thermal=False, **kw)
+        e = evaluate_stage2(_cand(), req, stage, max_turns=4, thermal=False, **kw)
     return e, calls, stage
 
 
+@functools.cache
+def _solved():
+    return _run_stack(2.0, stack_target=1.232)
+
+
 def test_stack_solve_moves_the_design_to_the_solved_stack(monkeypatch):
-    e, calls, stage = _run_stack(monkeypatch, 2.0, stack_target=1.232)
+    e, calls, stage = _solved()
     s_star = HI * 1.232 / 2.0
     assert lower_stack(make_8_6(), stage, _req(), 1.232) < s_star
     assert s_star <= e.design.machine.stack_length <= s_star / (1 - STACK_TOL_REL)
     assert e.mass_kg == pytest.approx(active_mass(e.design.machine).iron + e.winding.copper_mass)
     assert e.error.startswith("stack solved:") and e.feasible
+    assert e.id == _cand().id
 
 
 def test_stack_solve_reuses_the_last_scan(monkeypatch):
-    e, calls, _ = _run_stack(monkeypatch, 2.0, stack_target=1.232)
+    e, calls, _ = _solved()
     assert len(calls) == len({s for s, _ in calls}) and calls[0][0] == HI
     assert e.design.machine.stack_length in {s for s, _ in calls}
 
 
 def test_stack_solve_restacks_the_map(monkeypatch):
-    e, calls, stage = _run_stack(monkeypatch, 2.0, stack_target=1.232)
+    e, calls, stage = _solved()
     s, r = calls[-1]
     np.testing.assert_allclose(r.torque_arkkio, _map(stage).torque_arkkio * s / HI, rtol=1e-12)
+    m_s = at_stack(make_8_6(), s)
+    want = with_end_winding(restack(_map(stage), make_8_6(), m_s), end_winding_inductance(m_s, image_factor=END_IMAGE_FACTOR))
+    np.testing.assert_allclose(r.psi, want.psi, rtol=1e-12)
 
 
 def test_target_missed_stays_at_the_top(monkeypatch):
-    e, calls, _ = _run_stack(monkeypatch, 1.07, stack_target=1.232)
+    e, calls, _ = _run_stack(1.07, stack_target=1.232)
     assert len(calls) == 1 and e.design.machine.stack_length == HI
     assert e.feasible and "not reached" in e.error
 
 
 def test_cancel_inside_the_stack_solve(monkeypatch):
-    e, _, _ = _run_stack(monkeypatch, 2.0, stack_target=1.232, cancel_on_call=2)
+    e, _, _ = _run_stack(2.0, stack_target=1.232, cancel_on_call=2)
     assert e.status == "cancelled"
 
 
 def test_no_stack_target_is_unchanged(monkeypatch):
-    e, calls, _ = _run_stack(monkeypatch, 2.0)
+    e, calls, _ = _run_stack(2.0)
     assert [s for s, _ in calls] == [HI] and e.design.machine.stack_length == HI
     assert not e.error.startswith("stack")

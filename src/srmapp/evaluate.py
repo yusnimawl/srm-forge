@@ -198,6 +198,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
             machine, result, choice = scans[solved.stack_m]
             l_end = end_winding_inductance(machine, image_factor=END_IMAGE_FACTOR)
             design = design.model_copy(update={"machine": machine})
+            candidate = dataclasses.replace(candidate, design=design)   # later failures describe the solved stack
             stage = dataclasses.replace(stage, mass=active_mass(machine))
             notes.append(solved.note)
     except ScanCancelled:
