@@ -203,10 +203,33 @@ Each check is a pass or fail gate, not an accuracy claim. Where a gate has an er
 
 Plan `docs/superpowers/plans/2026-11-30-loss-only-search.md`, srmapp 0.15.0. Decisions of the builder (2026-11-30):
 
-1. Ranking metric: `em_peak_kw_per_kg` is the lowest envelope power over the speed grid from the base speed up, divided by the mass (the min-from-base rule of `rated_peak_kw_per_kg`). It is air-gap power with the `J_SCREEN` RMS screen and no iron, windage or friction loss. On the 8/6 case the shaft rating was 10.1 to 11.8 % lower. The offset differs per design, so the metric orders designs and the rating of the finalists decides.
+1. Ranking metric: `em_peak_kw_per_kg` is the lowest envelope power over the speed grid from the base speed up, divided by the mass (the min-from-base rule of `rated_peak_kw_per_kg`). It is air-gap power with the `J_SCREEN` RMS screen and no iron, windage or friction loss. On the 8/6 screening case the shaft rating is 10.1 to 11.8 % below the air-gap rating, both in the rated set (table at the top of this file). The offset differs per design, so the metric orders designs and the rating of the finalists decides.
 2. Heat proxy point: the required continuous shaft torque at each rating speed at or above the base speed, in the rated set (iron factor high, torque factor 1 + `TORQUE_FLOOR`, mechanical loss at the high end). Speeds below the base speed carry the same torque at lower frequency, so they are dominated. `continuous_loss_w_per_kg` is the largest total loss over those speeds divided by the mass.
-3. Copper in the proxy: DC at the hot-spot limit temperature (the resistance the rating uses) plus skin and proximity at that temperature (wire mode only; density mode has none and the note says so). This is the upper end of the copper loss at that torque.
+3. Copper in the proxy: DC copper at the hot-spot limit temperature (the resistance the rating uses), which is its upper end. Skin and proximity loss (wire mode only; density mode has none and the note says so) scale as 1/rho, so at that temperature they are at their low end; the proxy takes them as computed at the reference winding temperature, not rescaled.
 4. No stroke at the proxy point: the design is infeasible, with the note "loss only: no stroke reaches the required continuous torque at N rpm". A cooling refusal makes it infeasible as in the rated mode.
 5. Finalists: per (ratio, cooling), seeds pooled, lines deduplicated by id: feasible designs with finite EM peak kW/kg, ordered by (EM peak kW/kg high first, loss W/kg low first with NaN last, mass), the first `finalists` (default 5, 1 to 10). The loss is a tie-break and a column, never a cut, because no measured link from W/kg to hot spot exists for these designs.
 
-Accuracy against the 10 to 15 % target: the proxy is a loss, not a temperature. Its iron part carries the measured Kiyota factor (3.3 to 13.0) and `iron_uncertainty_rel` (fit + grade C 25 % + 2 %), so it is a ranking aid with about +-30 % on the iron share. The EM peak is air-gap power. The 10.1 to 11.8 % offset was measured against the nominal shaft rating (8/6 case); against the rated set it can be larger (1.44 for the smoke finalist, one design). Only the rated finalists carry numbers that the target applies to.
+Accuracy against the 10 to 15 % target: the proxy is a loss, not a temperature. Its iron part carries the measured Kiyota factor (3.3 to 13.0) and `iron_uncertainty_rel` (fit + grade C 25 % + 2 %), so it is a ranking aid with about +-30 % on the iron share. The EM peak is air-gap power. The 10.1 to 11.8 % offset is the shaft rating against the air-gap rating, both in the rated set, on the 8/6 screening case. The smoke finalist shows a ratio of 1.44 (EM peak 1.58 kW/kg, rated peak 1.10 kW/kg). That ratio compares different windings (rated 42 turns x 1 path, proxy 93 turns x 2 paths), and the rating ended infeasible (no stroke at 6630 rpm). Its nominal peak was 1.56 kW/kg against the EM peak of 1.58 kW/kg. The smoke run was made before the winding order of the loss-only branch was matched to the rating (the proxy winding was the first ranked winding, not the first one the rating tries). It was not re-run: a finalist rating takes 3 h. Only the rated finalists carry numbers that the target applies to.
+
+### Smoke run record
+
+Spec `examples/bike_search_smoke.json`, run `runs/bike-smoke-loss2`, LattePanda, wall time 4 h 21 min.
+
+| Item | Value |
+|---|---|
+| Candidates sampled | 30 |
+| Run line counts | dropped before evaluation: validator 6, fit 2, length 1; stage 1 rejected 22; limit rejected: rotor stress 1 |
+| Designs evaluated | 6 |
+| Seconds per loss-only design | median 768, range 578 to 1115 |
+| Seconds per rated finalist | 10 889 (one finalist) |
+| Seconds per rated design, old rated path (8/6 case) | 3298 |
+| Finalist | e09b86041e59 |
+| EM peak, finalist line / design line | 1.58 / 1.51 kW/kg (different windings) |
+| Loss proxy (design line) | 94.8 W/kg at 19 890 rpm |
+| Rated continuous / peak | 0.26 / 1.10 kW/kg |
+| Nominal peak | 1.56 kW/kg |
+| Rating verdict | infeasible: no winding holds the rated hot-spot limit; best winding fails at 6630 rpm, no stroke reaches the required torque (4 of 18 EM-feasible windings checked) |
+| Winner | none |
+| Memory peak | 24 GB plus 15.6 GB swap |
+| Setup file check | the exported file equals `finalist_inputs` of the rated line: True; it differs from the design line only in `turns_per_pole` (93 against 42) |
+| Map cache-hit check | not made (not measured) |
