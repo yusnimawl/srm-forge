@@ -25,3 +25,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, part 4 | Bike search command | 2026-11-29 | #49 | [bike-v1-4.md](bike-v1-4.md) |
 | Bike v1, iron factor | Refined current grid, conduction-mode iron factor | 2026-11-29 | #50 | [bike-v1-iron-grid.md](bike-v1-iron-grid.md) |
 | Bike v1, loss-only search | Loss-only search, finalist rating, setup export | 2026-11-30 | #51 | [bike-v1-loss-only.md](bike-v1-loss-only.md) |
+| Bike v1, rating memory | Rating memory fix, finalist interruption rule | 2026-11-30 | #52 | [bike-v1-rating-memory.md](bike-v1-rating-memory.md) |
