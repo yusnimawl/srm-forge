@@ -246,6 +246,14 @@ class LimitOut(_Out):
     note: str = ""
 
 
+class LossPointOut(_Out):
+    rpm: F = None
+    torque_nm: F = None
+    copper_w: F = None
+    iron_w: F = None
+    mechanical_w: F = None
+
+
 class EvaluationOut(_Out):
     id: str
     design: Design
@@ -282,6 +290,9 @@ class EvaluationOut(_Out):
     rated_peak_kw_per_l: F = None
     map: MapArraysOut | None = None
     curves: MapCurvesOut | None = None
+    em_peak_kw_per_kg: F = None   # absent before 0.15.0
+    continuous_loss_w_per_kg: F = None
+    loss_points: list[LossPointOut] = []
 
 
 class SearchResultOut(_Out):

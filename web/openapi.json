@@ -2231,6 +2231,17 @@
             ],
             "title": "Active Volume L"
           },
+          "continuous_loss_w_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continuous Loss W Per Kg"
+          },
           "curves": {
             "anyOf": [
               {
@@ -2254,6 +2265,17 @@
               }
             ],
             "title": "Efficiency Base"
+          },
+          "em_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Em Peak Kw Per Kg"
           },
           "envelope": {
             "anyOf": [
@@ -2326,6 +2348,14 @@
               "$ref": "#/components/schemas/LimitOut"
             },
             "title": "Limits",
+            "type": "array"
+          },
+          "loss_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LossPointOut"
+            },
+            "title": "Loss Points",
             "type": "array"
           },
           "map": {
@@ -3873,6 +3903,67 @@
           "token"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "LossPointOut": {
+        "properties": {
+          "copper_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copper W"
+          },
+          "iron_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iron W"
+          },
+          "mechanical_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanical W"
+          },
+          "rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpm"
+          },
+          "torque_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torque Nm"
+          }
+        },
+        "title": "LossPointOut",
         "type": "object"
       },
       "LossesBody": {
@@ -7321,7 +7412,7 @@
   },
   "info": {
     "title": "srmweb",
-    "version": "0.12.3"
+    "version": "0.12.4"
   },
   "openapi": "3.1.0",
   "paths": {
