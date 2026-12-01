@@ -270,4 +270,33 @@ Not verified: that the worst ratio is monotone in the stack for every lamination
 
 Not verified: the stack is sized for the best winding, but the rated checks try windings in `_torque_first` order. At the solved stack only the top winding may reach 1.232, so the first ones tried (1.10 to 1.2) can fail with `NO_STROKE` under the loss torque, and the `rated_allowance` may not do its job. The smoke re-run records the rated winding's worst ratio.
 
-Smoke re-run: Task 5.
+### Smoke run record
+
+Run: `examples/bike_search_smoke.json`, srmapp 0.16.0, one ratio (15), one cooling (jacket), seed 0, LattePanda, 8 workers, `MemoryMax=24G`. Output `runs/bike-smoke-stack` (git-ignored). Wall time 7 h 10 min; memory peak 16.6 GB (no kill, no swap limit hit).
+
+Counts: 30 sampled, 8 dropped by the validator, 0 by fit, 0 by length, 18 rejected at stage 1, 2 rejected by hard limits (bending 1, rotor stress 1), 6 evaluated, 2 feasible (the run before the stack solve: 1 of 6). Pole sets 16/12 and 24/16 were removed before sampling (stator frequency 3978 and 5304 Hz against the 2780 Hz data end).
+
+| Design | Poles | OD mm | Solved stack mm | Mass kg | EM peak kW/kg | Seconds | Result |
+|---|---|---|---|---|---|---|---|
+| d41eff3ddb1a | 6/4 | 190.2 | 125.3 (6 scans) | 21.2 | 1.57 | 3274 | feasible; target 1.232 reached |
+| 0981911c9c8e | 8/6 | 198.5 | 141.6 (at the limit) | 23.7 | 1.40 | 1107 | feasible; target not reached, worst ratio 1.170, still above the margin |
+| 3f7b5172cf62 | 12/8 | 173.4 | 165.0 (limit) | 22.1 | 1.27 | 895 | infeasible; worst 0.932; bending 19 939 against 25 857 r/min; current limit 129.8 A |
+| 2b95f0fefda8 | 12/8 | 190.0 | 166.4 (limit) | 26.0 | 0.98 | 913 | infeasible; worst 0.848; current limit 139.9 A |
+| a51649947f0f | 8/6 | 157.9 | 151.7 (limit) | 15.1 | 1.96 | 600 | infeasible; worst 0.984 |
+| 0adaf0978c08 | 6/4 | 193.4 | 146.9 (limit) | 26.5 | 0.73 | 664 | infeasible; worst 0.646; current limit 140.5 A |
+
+Four of six missed the stack target at the length limit. EM peak of the six runs from 0.73 to 1.96 kW/kg. Design evaluation took 7453 s in total.
+
+Rated check of the two feasible finalists (rated at 8415 s and 9927 s): both failed. No winding holds the rated hot-spot limit; the message is "no stroke reaches the required torque" at the peak, best winding at 6630 r/min. Only 4 of 30 (6/4) and 4 of 26 (8/6) EM-feasible windings were checked (`MAX_THERMAL_CHECKS`), so the `_torque_first` order risk above is still open.
+
+| Finalist | Rated continuous / peak kW/kg | Nominal continuous / peak kW/kg | Rated peak over EM peak |
+|---|---|---|---|
+| d41eff3ddb1a (6/4) | 0.34 / 0.74 | 0.93 / 1.55 | 0.47 |
+| 0981911c9c8e (8/6) | 0.22 / 0.37 | 1.02 / 1.38 | 0.26 |
+
+Winner: none.
+
+What it means: the stack solve works (it found 125.3 mm in 6 scans for the 6/4, and the 8/6 reaches 1.170 at the limit). The rated check is now the blocker. The `rated_allowance` of 0.12 is far too small: rated peak is 0.26 to 0.47 of the EM peak, not 0.88. The nominal set holds (nominal peak 1.55 and 1.38 kW/kg, near the EM peak); the set with every row at its unfavourable end fails. The cause is not yet separated between the unfavourable iron factor (3.3 to 13 times the model), the shaft-torque loss and the heat limit. That is the next item.
+
+Accuracy against the 10 to 15 % target: not reachable yet. No design has a rated value, so no kW/kg number from this run can be stated within a band.
+
