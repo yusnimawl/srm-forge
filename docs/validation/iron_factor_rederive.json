@@ -1,8 +1,9 @@
 {
- "rule": "Per stroke: ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron. Single-pulse nodes sit at each machine's measured frequency: Materu's highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a low-frequency machine does not set the value at higher frequency. Bands are half-open (previous node, node], the first (0, first node]; each node = largest corrected ratio in its band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one band. Within one machine family (Kiyota yokes are one) the factor does not fall with frequency: a node whose band is set by the same family as the previous node takes the larger of its own value and the previous node's (recorded in `held`); a drop between machines (Materu to Kiyota) is allowed. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held outside; a continuous stroke takes the larger of both curves.",
+ "rule": "Per stroke: ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron. Single-pulse nodes sit at each machine's measured frequency: Materu's highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a low-frequency machine does not set the value at higher frequency. Bands are half-open (previous node, node], the first (0, first node]; each node = largest corrected ratio in its band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one band. Within one machine family (Kiyota yokes are one) the factor does not fall with frequency: a node whose band is set by the same family as the previous node takes the larger of its own value and the previous node's (recorded in `held`), in both the single-pulse and the continuous curve; a drop between machines (Materu to Kiyota) is allowed. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held outside; a continuous stroke takes the larger of both curves.",
  "points": [
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "a",
    "variant": "torque",
    "f_hz": 553.6,
@@ -17,6 +18,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "a",
    "variant": "current",
    "f_hz": 553.6,
@@ -31,6 +33,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "b",
    "variant": "torque",
    "f_hz": 1740.0,
@@ -45,6 +48,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "b",
    "variant": "current",
    "f_hz": 1740.0,
@@ -59,6 +63,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "c",
    "variant": "torque",
    "f_hz": 1500.0,
@@ -73,6 +78,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "c",
    "variant": "current",
    "f_hz": 1500.0,
@@ -87,6 +93,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f1",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -101,6 +108,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f2",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -115,6 +123,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f3",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -129,6 +138,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f4",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -143,6 +153,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f5",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -157,6 +168,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f6",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -171,6 +183,7 @@
   },
   {
    "machine": "kiyota_16p3",
+   "family": "kiyota",
    "name": "f7",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -185,6 +198,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "a",
    "variant": "torque",
    "f_hz": 553.6,
@@ -199,6 +213,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "a",
    "variant": "current",
    "f_hz": 553.6,
@@ -213,6 +228,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "b",
    "variant": "torque",
    "f_hz": 1740.0,
@@ -227,6 +243,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "b",
    "variant": "current",
    "f_hz": 1740.0,
@@ -241,6 +258,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "c",
    "variant": "torque",
    "f_hz": 1500.0,
@@ -255,6 +273,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "c",
    "variant": "current",
    "f_hz": 1500.0,
@@ -269,6 +288,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f1",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -283,6 +303,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f2",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -297,6 +318,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f3",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -311,6 +333,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f4",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -325,6 +348,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f5",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -339,6 +363,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f6",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -353,6 +378,7 @@
   },
   {
    "machine": "kiyota_15p5",
+   "family": "kiyota",
    "name": "f7",
    "variant": "torque",
    "f_hz": 2780.0,
@@ -367,6 +393,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.1",
    "variant": "nominal",
    "f_hz": 63.666666666666664,
@@ -381,6 +408,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.1",
    "variant": "shifted",
    "f_hz": 63.666666666666664,
@@ -395,6 +423,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.2",
    "variant": "nominal",
    "f_hz": 48.6,
@@ -409,6 +438,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.2",
    "variant": "shifted",
    "f_hz": 48.6,
@@ -423,6 +453,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.3",
    "variant": "nominal",
    "f_hz": 41.0,
@@ -437,6 +468,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.3",
    "variant": "shifted",
    "f_hz": 41.0,
@@ -451,6 +483,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.4",
    "variant": "nominal",
    "f_hz": 36.666666666666664,
@@ -465,6 +498,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.4",
    "variant": "shifted",
    "f_hz": 36.666666666666664,
@@ -479,6 +513,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T4.5",
    "variant": "nominal",
    "f_hz": 32.4,
@@ -493,6 +528,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.1",
    "variant": "nominal",
    "f_hz": 154.93333333333334,
@@ -507,6 +543,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.1",
    "variant": "shifted",
    "f_hz": 154.93333333333334,
@@ -521,6 +558,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.2",
    "variant": "nominal",
    "f_hz": 120.4,
@@ -535,6 +573,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.2",
    "variant": "shifted",
    "f_hz": 120.4,
@@ -549,6 +588,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.3",
    "variant": "nominal",
    "f_hz": 97.2,
@@ -563,6 +603,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.3",
    "variant": "shifted",
    "f_hz": 97.2,
@@ -577,6 +618,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.4",
    "variant": "nominal",
    "f_hz": 76.66666666666667,
@@ -591,6 +633,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.4",
    "variant": "shifted",
    "f_hz": 76.66666666666667,
@@ -605,6 +648,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.5",
    "variant": "nominal",
    "f_hz": 66.93333333333334,
@@ -619,6 +663,7 @@
   },
   {
    "machine": "materu",
+   "family": "materu",
    "name": "T5.5",
    "variant": "shifted",
    "f_hz": 66.93333333333334,
@@ -703,15 +748,23 @@
     ],
     [
      2780.0,
-     3.5
+     5.3
     ]
    ],
    "held": [
     {
+     "conduction": "single pulse",
      "f_hz": 1500.0,
      "own": 1.5,
      "held": 1.7,
      "set_by": "kiyota_15p5 a torque"
+    },
+    {
+     "conduction": "continuous",
+     "f_hz": 2780.0,
+     "own": 3.5,
+     "held": 5.3,
+     "set_by": "kiyota_16p3 b torque"
     }
    ]
   }

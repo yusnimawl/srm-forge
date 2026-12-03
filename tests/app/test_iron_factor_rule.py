@@ -5,7 +5,7 @@ import iron_factor as itf
 
 
 def _p(f, ratio, conduction="single pulse", machine="kiyota_16p3"):
-    return itf.Point(machine, "x", "torque", f, conduction, 1.0, 0.0, 0.0, 0.0, 1.0, ratio, ratio)
+    return itf.Point(machine, machine.split("_")[0], "x", "torque", f, conduction, 1.0, 0.0, 0.0, 0.0, 1.0, ratio, ratio)
 
 
 def test_round_up():
@@ -67,10 +67,8 @@ def test_kiyota_dc_copper_matches_table_iii():
         assert c["model_w"] == pytest.approx(c["table_w"], rel=0.15)
 
 
-def test_old_curves_are_todays_constants_before_rederivation():
-    # Task 7 replaces the cooling constants; then update OLD_CURVES to the replaced values by hand and drop this test.
-    from srmapp import cooling
-    assert itf.OLD_CURVES == dict(single=cooling.K_IRON_HI, continuous=cooling.K_IRON_HI_CONTINUOUS)
+def test_old_curves_are_the_pre_rederivation_literals():
+    assert itf.OLD_CURVES == dict(single=((1500.0, 3.3), (2780.0, 7.0)), continuous=((1740.0, 10.9), (2780.0, 13.0)))
 
 
 def _write_records(tmp_path, materu_measured):
@@ -126,3 +124,10 @@ def test_per_machine_holds_within_machine_only():
     single, held = itf.per_machine_single(pts)
     assert single == ((154.93, 5.0), (553.6, 1.7), (1500.0, 1.7), (2780.0, 3.4))   # Materu -> Kiyota drop kept
     assert [h["f_hz"] for h in held] == [1500.0] and held[0]["own"] == 1.4 and "15p5" in held[0]["set_by"]
+
+
+def test_continuous_curve_held_within_kiyota():
+    pts = [_p(1740.0, 5.3, "continuous", "kiyota_16p3"), _p(2780.0, 3.5, "continuous", "kiyota_15p5")]
+    cont, held = itf._held_curve(pts, "continuous", itf.CONTINUOUS_NODES)
+    assert cont == ((1740.0, 5.3), (2780.0, 5.3))
+    assert held == [dict(conduction="continuous", f_hz=2780.0, own=3.5, held=5.3, set_by="kiyota_16p3 x torque")]

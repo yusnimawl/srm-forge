@@ -27,16 +27,18 @@ OLD_CURVES = dict(single=((1500.0, 3.3), (2780.0, 7.0)), continuous=((1740.0, 10
 RULE = ("Per stroke: ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron. "
         "Node f_k = largest ratio over every machine and variant in (f_(k-1), f_k], rounded up to 0.1, per conduction "
         "mode; linear between nodes, held outside; a continuous stroke takes the larger of both curves.")
-RULE_PER_MACHINE = (RULE.split(" Node f_k")[0] + " Single-pulse nodes sit at each machine's measured frequency: Materu's "
-                    "highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a "
-                    "low-frequency machine does not set the value at higher frequency. Bands are half-open "
-                    "(previous node, node], the first (0, first node]; each node = largest corrected ratio in its "
-                    "band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one "
-                    "band. Within one machine family (Kiyota yokes are one) the factor does not fall with "
-                    "frequency: a node whose band is set by the same family as the previous node takes the larger of "
-                    "its own value and the previous node's (recorded in `held`); a drop between machines (Materu to "
-                    "Kiyota) is allowed. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held "
-                    "outside; a continuous stroke takes the larger of both curves.")
+RULE_PER_MACHINE = (
+    RULE.split(" Node f_k")[0] + " Single-pulse nodes sit at each machine's measured frequency: Materu's "
+    "highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a "
+    "low-frequency machine does not set the value at higher frequency. Bands are half-open "
+    "(previous node, node], the first (0, first node]; each node = largest corrected ratio in its "
+    "band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one "
+    "band. Within one machine family (Kiyota yokes are one) the factor does not fall with "
+    "frequency: a node whose band is set by the same family as the previous node takes the larger of "
+    "its own value and the previous node's (recorded in `held`), in both the single-pulse and the "
+    "continuous curve; a drop between machines (Materu to Kiyota) is allowed. Continuous nodes "
+    "(1740, 2780) Hz as in the other curves; linear between nodes, held outside; a continuous "
+    "stroke takes the larger of both curves.")
 AC_COPPER_BAND = ("exact Bessel proximity, not the low-frequency limit", "no proximity in the end turns (2 x stack only)",
                   "no circulating current between the parallel strands",
                   "the 2D field is a few % low (M5d flux deficit), which lowers B^2",
@@ -49,6 +51,7 @@ STRAY = ("Kiyota subtracts DC copper and mechanical loss only, so stray stays in
 @dataclass(frozen=True)
 class Point:
     machine: str
+    family: str
     name: str
     variant: str
     f_hz: float
@@ -107,9 +110,9 @@ def uncovered(points: list[Point], single, continuous) -> list[Point]:
     return bad
 
 
-def _point(machine, name, variant, f, conduction, measured, stray, c, model) -> Point:
+def _point(machine, family, name, variant, f, conduction, measured, stray, c, model) -> Point:
     raw = measured / model
-    return Point(machine, name, variant, f, conduction, measured, stray, c["ac_copper_low_w"], c["ac_copper_lf_w"],
+    return Point(machine, family, name, variant, f, conduction, measured, stray, c["ac_copper_low_w"], c["ac_copper_lf_w"],
                  model, raw, corrected_ratio(measured, stray, c["ac_copper_low_w"], model))
 
 
@@ -119,7 +122,7 @@ def kiyota_points(path: Path, machine: str) -> list[Point]:
         for variant in ("torque", "current"):
             c = row.get(variant)
             if c is not None:
-                out.append(_point(machine, row["name"], variant, row["f_elec_hz"], c["conduction"],
+                out.append(_point(machine, "kiyota", row["name"], variant, row["f_elec_hz"], c["conduction"],
                                   row["measured_iron_w"], 0.0, c, c["model_iron_w"]))
     return out
 
@@ -130,7 +133,7 @@ def materu_points(path: Path) -> list[Point]:
         for variant in ("nominal", "shifted"):
             c = row.get(variant)
             if c is not None:
-                out.append(_point("materu", f"T{row['table']}.{row['index'] + 1}", variant, c["f_elec_hz"],
+                out.append(_point("materu", "materu", f"T{row['table']}.{row['index'] + 1}", variant, c["f_elec_hz"],
                                   c["conduction"], row["measured_iron_w"], c["stray_addback_w"], c, c["iron_w"]))
     return out
 
@@ -151,36 +154,38 @@ def per_machine_nodes(points: list[Point]) -> tuple[float, ...]:
     """Single-pulse nodes at each machine's measured frequencies: Materu's highest, then the distinct Kiyota ones
     (grouped at 1e-6 Hz, the highest of a group)."""
     sel = [p for p in points if p.conduction == SINGLE]
-    nodes = {round(p.f_hz, 6): p.f_hz for p in sorted(sel, key=lambda p: p.f_hz) if p.machine.startswith("kiyota")}
+    nodes = {round(p.f_hz, 6): p.f_hz for p in sorted(sel, key=lambda p: p.f_hz) if p.family == "kiyota"}
     materu = [p.f_hz for p in sel if p.machine == "materu"]
     if not materu or not nodes:
         raise ValueError("per_machine needs single-pulse points from both Materu and Kiyota")
     return tuple(sorted({*nodes.values(), max(materu)}))
 
 
-def per_machine_single(points: list[Point]) -> tuple[tuple[tuple[float, float], ...], list[dict]]:
-    """Single-pulse curve at the per-machine nodes with the monotone hold: a node whose band is set by the same machine
-    family as the previous node (Kiyota yokes are one family) takes max(own, previous); returns the curve and the
-    nodes the hold raised."""
-    nodes = per_machine_nodes(points)
-    sel = [p for p in points if p.conduction == SINGLE]
+def _held_curve(points: list[Point], conduction: str, nodes: tuple[float, ...]):
+    """Curve at `nodes` with the monotone hold: a node whose band is set by the same machine family as the previous
+    node takes max(own, previous); returns the curve and the nodes the hold raised."""
+    sel = [p for p in points if p.conduction == conduction]
     out, held, lo, prev = [], [], 0.0, None
-    for f, (_, v) in zip(nodes, curve(points, SINGLE, nodes)):
+    for f, (_, v) in zip(nodes, curve(points, conduction, nodes)):
         top = max((p for p in sel if lo < p.f_hz <= f), key=lambda p: p.ratio)
-        fam = "kiyota" if top.machine.startswith("kiyota") else top.machine
-        if prev and prev[0] == fam and prev[1] > v:
-            held.append(dict(f_hz=f, own=v, held=prev[1], set_by=prev[2]))
+        if prev and prev[0] == top.family and prev[1] > v:
+            held.append(dict(conduction=conduction, f_hz=f, own=v, held=prev[1], set_by=prev[2]))
             v = prev[1]
         else:
-            prev = (fam, v, f"{top.machine} {top.name} {top.variant}")
+            prev = (top.family, v, f"{top.machine} {top.name} {top.variant}")
         out.append((f, v))
         lo = f
     return tuple(out), held
 
 
+def per_machine_single(points: list[Point]) -> tuple[tuple[tuple[float, float], ...], list[dict]]:
+    return _held_curve(points, SINGLE, per_machine_nodes(points))
+
+
 def _per_machine(points: list[Point]) -> dict:
     single, held = per_machine_single(points)
-    return dict(single=single, continuous=curve(points, CONTINUOUS, CONTINUOUS_NODES), held=held)
+    continuous, held_c = _held_curve(points, CONTINUOUS, CONTINUOUS_NODES)
+    return dict(single=single, continuous=continuous, held=held + held_c)
 
 
 def main(argv=None) -> dict:
