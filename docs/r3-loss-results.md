@@ -256,7 +256,7 @@ Findings:
    single-pulse rows (a), (c), f1 to f5 at 16.3 mm and f1 to f4 at 15.5 mm equal the 2026-11-18 rows exactly.
 3. Stator yoke 16.3 or 15.5 mm changes the ratios by at most 5 % at the single-pulse points (the table below); at
    15.5 mm the 30 kW point at 13 900 r/min (f5) also has a stroke, now in continuous conduction.
-4. **How `K_IRON_HI` was chosen.** On 2026-11-27 it was 3.2 (the largest ratio at or below 1.5 kHz, 3.170, rounded up). It is 3.3 since 2026-11-29, with a second curve for continuous conduction: see "Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below. Above 1.5 kHz the single-pulse curve is linear to 7.0 at 2.78 kHz.
+4. **How `K_IRON_HI` was chosen.** On 2026-11-27 it was 3.2 (the largest ratio at or below 1.5 kHz, 3.170, rounded up). It was 3.3 from 2026-11-29, with a second curve for continuous conduction ("Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below), and the single-pulse curve ran linear to 7.0 at 2.78 kHz. This is history: srmapp 0.17.0 replaced both curves, see "Iron factor without the AC copper double count (2026-12-03)" below.
 5. **The measurement leaves the mechanical loss out.** Table III prints "Mechanical loss" in its own row (0.2, 0.7 and 0.6 kW at (a), (b) and (c)), its efficiencies close only with that loss outside "iron and other", and the paper says the iron and other losses are the input less the output, the copper loss and the mechanical loss (2014 pp. 5718 to 5719). So `K_IRON_HI` holds no windage or friction, and the rated set counts them once.
 
 ### Continuous-conduction points (2026-11-27)
@@ -385,5 +385,50 @@ Curves: `K_IRON_HI` = ((1500, 3.3), (2780, 7.0)); `K_IRON_HI_CONTINUOUS` = ((174
 **Accuracy against the owner's 10 to 15 % target.**
 - Current-grid RMS error at a continuous point: up to 16 % before, about 1 % now (at most 1.1 % against the reference).
 - Rated iron heat at the high-power continuous points was 38 to 71 % of the measured value (the unsafe side). It is now at least 100 % of it (1.00 at f7 and (b)), and about +31 % at the 59 kW point (13.0 against 9.9).
-- The nominal iron loss stays 3 to 13 times below the measured "iron and other" (open: no cited split of stray and AC copper loss).
+- The nominal iron loss stays 3 to 13 times below the measured "iron and other" (half closed 2026-12-03: the AC copper part is now removed, see the next section; stray stays inside the factor).
 - The rating at high speed drops (the safe side), and the bike's rated power at high speed goes down.
+
+## Iron factor without the AC copper double count (2026-12-03)
+
+Branch `iron-factor-rederive`, srmapp 0.17.0, LattePanda, `full` preset. Plan `docs/superpowers/plans/2026-12-03-iron-factor-rederive.md`. Record `docs/validation/iron_factor_rederive.json`; inputs `kiyota_ac_16p3.json`, `kiyota_ac_15p5.json`, `materu_ac.json`. Research `docs/research/iron-loss-factor.md`.
+
+**Why.** The old factor divided the measured "iron and other" loss by the model iron loss. The measured figure also holds the AC copper loss (skin and proximity) and stray loss, and the rated heat input counts AC copper again on top (`srmapp.copper`). So the factor was counted twice for the AC copper part.
+
+**Method.** Corrected ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron, per point.
+- F1, DC copper check. The model DC copper at the Kiyota points agrees with the printed table (a 6697 W against 6800 W, (b) 6030 against 6000, (c) 447 against 500). So the subtraction in the measured figure is matched.
+- F2, F3, stray. Kiyota subtracts DC copper and mechanical loss only, so stray stays inside its iron-and-other and nothing is added or removed. Materu assumed stray at 6 % of the total and subtracted it; it is added back (1 to 4 W per row), so both machines measure the same quantity. The thermal model has no stray heat term, so stray stays in the factor.
+- AC copper uses the exact Bessel proximity term, not the low-frequency limit. The value is "low" for four reasons: no proximity in the end turns (2 x stack only), no circulating current between parallel strands, the 2D field is a few percent low (M5d flux deficit, which lowers B^2), and the Kiyota torque stroke has a model RMS current at or below the measured one at (a) and (b). So the subtracted copper is a lower bound and the corrected ratio an upper bound (the safe side). The AC copper is large: at (b) 2263 W of the 4400 W, at f7 5202 of 6989 W. The record also holds the low-frequency-limit value beside it (`ac_lf_w`, 2291 W at (b)).
+
+**Corrected ratios** (torque stroke, yoke 16.3 mm; raw is measured over model iron):
+
+| Point | f (Hz) | Conduction | Measured (W) | AC copper low (W) | Model iron (W) | Raw | Corrected |
+|---|---|---|---|---|---|---|---|
+| (a) | 553.6 | single pulse | 700 | 340 | 218 | 3.20 | 1.65 |
+| (c) | 1500 | single pulse | 600 | 293 | 206 | 2.91 | 1.49 |
+| f1 to f5 | 2780 | single pulse | 823 to 1564 | 342 to 885 | 162 to 225 | 5.07 to 6.96 | 2.83 to 3.40 |
+| (b) | 1740 | continuous | 4400 | 2263 | 404 | 10.88 | 5.29 |
+| f6 | 2780 | continuous | 3348 | 2340 | 335 | 9.98 | 3.00 |
+| f7 | 2780 | continuous | 6989 | 5202 | 540 | 12.95 | 3.31 |
+
+At 15.5 mm: (a) 1.67, (c) 1.47, (b) 5.17, f7 3.43. Current variants: (a) 1.53, (b) 4.35, (c) 1.36. Materu 6/4 (6 to 23 W measured, 33 to 155 Hz): corrected 1.3 to 4.9, the highest at T5.1 (154.9 Hz, 4.94 nominal, 4.91 shifted). Materu has under 1 W of AC copper per row (low frequency), so its raw and corrected ratios nearly equal.
+
+**Rule R2.** Single-pulse nodes sit at each machine's measured frequency: Materu's highest single-pulse frequency (154.9 Hz), then the distinct Kiyota single-pulse frequencies (553.6, 1500, 2780 Hz). Bands are half-open (previous node, node]. Each node is the largest corrected ratio in its band over every machine, yoke and variant, rounded up to 0.1. Within one machine family (the two Kiyota yokes are one) the factor does not fall with frequency: a node set by the same family as the previous node takes the larger of its own value and the previous one (recorded as `held`). A drop between machines (Materu to Kiyota) is allowed. Continuous nodes stay at (1740, 2780) Hz, with the same hold. Linear between nodes, held outside; a continuous stroke takes the larger of both curves.
+
+**Curves.**
+
+| Curve | Old | New |
+|---|---|---|
+| Single pulse | (1500, 3.3), (2780, 7.0) | (154.9, 5.0), (553.6, 1.7), (1500, 1.7), (2780, 3.5) |
+| Continuous | (1740, 10.9), (2780, 13.0) | (1740, 5.3), (2780, 5.3) |
+
+Held: 1500 Hz single pulse (own 1.5, held 1.7 from Kiyota 15.5 (a)); 2780 Hz continuous (own 3.5, held 5.3 from Kiyota 16.3 (b)). The old curves are kept in the record as `old_curves`.
+
+**Owner decisions (2026-12-03).**
+- O1, the continuous factor held at 5.3 below 1740 Hz (where nothing was measured): the owner kept the default. The bike runs mostly continuous conduction there, so its factor is 5.3, not 1.7. The hold above 1740 Hz (own value 3.5 at 2780 Hz, held 5.3) is a builder ruling (no fall inside one machine family), not O1.
+- O2, one factor for all machines gives 5.0 at 1500 Hz (Materu T5.1, 155 Hz) against 1.7 with Kiyota alone. The owner chose a node per machine (curve above), so a low-frequency machine does not set the value at higher frequency. The cost if wrong is the curve shape only: the factor at 155 Hz is 5.0 and falls to 1.7 at 554 Hz, a fall that rests on two different machines.
+
+**Cross-check, Newcastle 12/8.** The owner supplied the thesis; the data are in `docs/r3-sources.md`. The residual loss is noisy (27.7 to 118 W), covers 20 to 266 Hz and lacks per-row control, wire diameter and a W/kg table. It is not reproduced and sets no node: the data are too noisy and far below the bike's frequency.
+
+**Accuracy against the owner's 10 to 15 % target.** The rated iron heat is the model iron times the node value. At the Kiyota points that equals the measured iron-and-other minus the lower-bound AC copper, by construction at the node points and above it elsewhere. So the rated iron heat is at or above the measurement minus a lower bound on AC copper; that is the safe side. The nominal iron loss stays 1.3 to 3.4 times below the corrected measurement (single pulse, Kiyota) and 3.0 to 5.3 times (continuous), still far outside 10 to 15 %. Nothing here predicts iron loss within the target; the factor is a band edge until a prototype measures it.
+
+Remaining open: stray loss stays inside the factor (no cited split); end-turn proximity and circulating current are not in the AC copper; one machine family (Kiyota) sets every node above 554 Hz.

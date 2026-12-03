@@ -35,6 +35,16 @@ def skin_factor(d: float, omega: float, rho: float) -> float:
     return float(np.real(ka / 2 * jve(0, ka) / jve(1, ka)))
 
 
+def proximity_factor(d: float, omega: float, rho: float) -> float:
+    """Exact over low-frequency proximity loss of a round conductor of diameter `d` in a uniform transverse field at
+    angular frequency `omega`: 1 for d << skin depth, below 1 above it. Exact loss per unit length
+    pi a² omega B² / mu0 * Im(-J2(ka) / J0(ka)), k = (1 - j) / delta; its small-ka limit is the low-frequency term."""
+    a = d / 2
+    ka = (1 - 1j) * a * math.sqrt(omega * MU0 / (2 * rho))
+    exact = math.pi * a**2 * omega / MU0 * float(np.imag(-jve(2, ka) / jve(0, ka)))
+    return exact / (math.pi * omega**2 * a**4 / (8 * rho))
+
+
 def _harmonics(x: np.ndarray) -> np.ndarray:
     """Peak amplitudes of harmonics 0.. of one period of samples `x` (axis 0)."""
     amp = 2 * np.abs(np.fft.rfft(x, axis=0)) / len(x)
@@ -45,14 +55,15 @@ def _harmonics(x: np.ndarray) -> np.ndarray:
 
 def ac_copper_parts(winding: Winding, wire: Wire | None, current: np.ndarray, period_s: float, b_coil: np.ndarray,
                     coil_side: np.ndarray, coil_areas: np.ndarray, machine: RadialSRMParams,
-                    temperature_c: float) -> tuple[float, float] | None:
+                    temperature_c: float, exact_proximity: bool = False) -> tuple[float, float] | None:
     """(skin, proximity) in W, the skin loss of all phases and the proximity loss, above the DC loss; None in
     density mode (`wire` None). The sum is `ac_copper_loss`.
     `current` is one phase over one electrical period, `b_coil` (n_t, n_coil, 2) the coil-region field over the
     same period at the winding's own scale, `coil_areas` the area of each coil element (`coil_side` names them and
     is not needed: harmonics are taken per element and per component, so reversing and rotating fields count
     correctly). `temperature_c` is the single temperature of the AC terms and must equal the temperature
-    `winding.resistance` was built at. Proximity counts the active length only (twice the stack length); end turns see no slot field."""
+    `winding.resistance` was built at. `exact_proximity` takes the exact round-wire solution (at or below the
+    low-frequency term); the rating keeps the low-frequency term, the higher value. Proximity counts the active length only (twice the stack length); end turns see no slot field."""
     if wire is None:
         return None
     rho = load_material(machine.materials.coil).resistivity_at(temperature_c)
@@ -66,6 +77,7 @@ def ac_copper_parts(winding: Winding, wire: Wire | None, current: np.ndarray, pe
     n_strands = winding.turns * winding.strands * _strands_per_bundle(wire) * machine.n_stator_poles
     length = 2 * machine.stack_length
     prox = sum(n_strands * math.pi * length * d**4 * (h * omega) ** 2 * b2[h] / (128 * rho)
+               * (proximity_factor(d, h * omega, rho) if exact_proximity else 1.0)
                for h in range(1, len(b2)))
     return float(machine.n_phases * skin), float(prox)
 

@@ -1,10 +1,11 @@
 import json
+import math
 
 import numpy as np
 import pytest
 from conftest import make_8_6
 
-from srmapp.copper import ac_copper_loss
+from srmapp.copper import MU0, ac_copper_loss, ac_copper_parts, proximity_factor
 from srmapp.requirements import Requirements
 from srmapp.sizing import estimates as est
 from srmapp.sizing.winding import wire_windings
@@ -120,3 +121,40 @@ def test_ac_parts_sum_unchanged():
     assert skin > 0 and prox > 0
     assert skin + prox == ac_copper_loss(*args)
     assert ac_copper_parts(w, None, *args[2:]) is None
+
+
+RHO = 2.1e-8
+
+
+def _delta(omega):
+    return math.sqrt(2 * RHO / (omega * MU0))
+
+
+def test_proximity_factor_low_frequency_limit():
+    omega = 2 * math.pi * 50
+    assert proximity_factor(0.05 * _delta(omega), omega, RHO) == pytest.approx(1.0, rel=1e-3)
+
+
+def test_proximity_factor_at_most_one_and_falling():
+    omega = 2 * math.pi * 1000
+    x = np.linspace(0.1, 10, 60)
+    k = [proximity_factor(xi * _delta(omega), omega, RHO) for xi in x]
+    assert all(0 < v <= 1 + 1e-12 for v in k)
+    assert all(b <= a + 1e-12 for a, b in zip(k, k[1:]))
+
+
+def test_proximity_exact_grows_as_sqrt_omega_when_thick():
+    d, omega = 20e-3, 2 * math.pi * 5000            # d/delta about 20
+    low = lambda w: w**2                              # low-frequency loss up to a constant
+    exact = lambda w: proximity_factor(d, w, RHO) * low(w)
+    assert exact(4 * omega) / exact(omega) == pytest.approx(2.0, rel=0.1)
+
+
+def test_exact_proximity_not_above_default():
+    wire, w = _setup(d=1.0e-3)
+    args = (w, wire, 30.0 * np.sin(2 * np.pi * np.arange(64) / 64), 1 / 3000.0,
+            np.stack([0.3 * np.sin(2 * np.pi * np.arange(64) / 64)[:, None].repeat(4, 1), np.zeros((64, 4))], axis=2),
+            np.array(["a", "a", "b", "b"]), np.ones(4) * 1e-5, P, 120.0)
+    skin, prox = ac_copper_parts(*args)
+    skin_x, prox_x = ac_copper_parts(*args, exact_proximity=True)
+    assert skin_x == skin and 0 < prox_x <= prox

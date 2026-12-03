@@ -987,7 +987,10 @@ export interface components {
         };
         /** Body_dxf_import_api_cases__case_id__dxf_post */
         Body_dxf_import_api_cases__case_id__dxf_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BudgetOut */

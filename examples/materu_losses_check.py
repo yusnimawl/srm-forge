@@ -24,8 +24,11 @@ import numpy as np
 
 import krishnan_6_4 as k64
 from materials.m19_loss_fixture import m19_loss_data
+from srmapp.copper import ac_copper_parts
 from srmapp.drive.envelope import envelope, fixed_stroke, min_copper_stroke
 from srmapp.losses import iron_uncertainty, phase_current_samples, stroke_losses
+from srmapp.sizing.winding import Winding
+from srmapp.wire import RoundWire
 from srmcore.maps import build_map
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
 from srmcore.maps.stroke import DEFAULT_STROKE_ANGLES, stroke_angles
@@ -36,6 +39,10 @@ from srmcore.post.cut_edge import CUT_PROCESSES
 
 BUS_V, R_PHASE = 180.0, 3.4
 IMAGE_FACTOR = 1.5
+_D = math.sqrt(4 * k64.AWG19_AREA / math.pi)
+WIRE = RoundWire(diameter=_D, outer_diameter=_D)     # insulation does not enter the AC loss
+T_AC_C = 20.0                    # R_PHASE has no stated temperature; the AC terms are taken at the same one
+STRAY_SHARE = 0.06               # Materu p. 89: stray assumed at 6 % of the total loss and subtracted from the core loss
 PROCESSES = ("unspecified", "wedm", "punching", "laser")
 I_MAX = 6.0                      # above the largest measured peak current, 5.66 A
 SHIFT_STEP_DEG, SHIFT_MAX_DEG = 0.5, 30.0
@@ -83,7 +90,33 @@ def _corrected_map(design, i_max, solver, workers, cache_dir):
     return with_end_winding(result, end_winding_inductance(design.machine, image_factor=IMAGE_FACTOR))
 
 
-def _evaluate(result, static, d, model, angles, tau, rpm, angle_set, shift, peak, iron, solver, workers, cache_dir):
+def materu_winding(peak: float) -> Winding:
+    return Winding(turns=k64.TURNS_PER_POLE, strands=1, copper_area=k64.AWG19_AREA, current=peak,
+                   resistance=R_PHASE, copper_mass=0.0, wire=0, paths=1)
+
+
+def stray_addback(core_w: float, copper_w: float) -> float:
+    """Materu's assumed stray loss given back: 0.06 of a total of core + copper + stray (friction and windage are
+    not tabulated and are left out, which lowers the add-back by 6.4 % of them)."""
+    return STRAY_SHARE / (1 - STRAY_SHARE) * (core_w + copper_w)
+
+
+def ac_copper(sl, trace, machine, rpm: float, peak: float) -> dict:
+    """Skin and proximity loss (W, all phases, T_AC_C) of a stroke from its own coil field: the low estimate (exact
+    proximity) and the low-frequency one."""
+    f = sl.fields
+    tau = f.stator.pitch
+    phase = phase_current_samples(trace.current, f.angles, tau, machine.n_phases)[:, 0]
+    args = (materu_winding(peak), WIRE, phase, tau / (rpm * 2 * math.pi / 60), f.b_coil,
+            f.coil_side, f.coil_areas, machine, T_AC_C)
+    skin, prox_low = ac_copper_parts(*args, exact_proximity=True)
+    _, prox_lf = ac_copper_parts(*args)
+    return dict(ac_skin_w=skin, ac_prox_low_w=prox_low, ac_prox_lf_w=prox_lf,
+                ac_copper_low_w=skin + prox_low, ac_copper_lf_w=skin + prox_lf)
+
+
+def _evaluate(result, static, d, model, angles, tau, rpm, angle_set, shift, peak, iron, copper, solver, workers,
+              cache_dir):
     """Computed currents and losses of one pulse, `shift` degrees earlier than the nominal turn-on."""
     machine = d.machine
     trace = pulse(result, machine, rpm, angle_set["advance"] + shift, angle_set["conduction"], peak)
@@ -99,7 +132,9 @@ def _evaluate(result, static, d, model, angles, tau, rpm, angle_set, shift, peak
     return dict(cut=cut, computed_peak=float(trace.current.max()), computed_rms=trace.i_rms, valid=trace.valid,
                 iron_w=sl.iron_w, error_pct=100 * (sl.iron_w - iron) / iron,
                 iron_uncertainty_pct=100 * iron_uncertainty(list(sl.sides)), computed_copper_w=trace.copper_dc_w,
-                regions={k: v.hysteresis + v.classical + v.excess for k, v in sl.iron.items()})
+                regions={k: v.hysteresis + v.classical + v.excess for k, v in sl.iron.items()},
+                stray_addback_w=stray_addback(iron, copper), f_elec_hz=rpm / 60 * machine.n_rotor_poles,
+                conduction="single pulse", **ac_copper(sl, trace, machine, rpm, peak))
 
 
 def materu_rows(preset="reference", rows=None, workers=None, cache_dir=None, solver="ngsolve", log=print):
@@ -121,14 +156,18 @@ def materu_rows(preset="reference", rows=None, workers=None, cache_dir=None, sol
                        measured_iron_w=iron, measured_copper_w=copper,
                        copper_from_measured_rms_w=3 * R_PHASE * rms**2)
             row["nominal"] = _evaluate(result, static, d, model, angles, tau, rpm, angle_set, 0.0, peak, iron,
-                                       solver, workers, cache_dir)
+                                       copper, solver, workers, cache_dir)
             shift = shift_to_measured_peak(result, machine, rpm, angle_set["advance"], angle_set["conduction"], peak)
             row["shift_deg"] = shift
             row["shifted"] = (None if not shift else
                               _evaluate(result, static, d, model, angles, tau, rpm, angle_set, shift, peak, iron,
-                                        solver, workers, cache_dir))
+                                        copper, solver, workers, cache_dir))
             out.append(row)
             n = row["nominal"]
+            for label, c in (("nominal", n), ("shifted", row["shifted"])):
+                if c is not None and c["ac_copper_low_w"] >= 0.01 * iron:
+                    log(f"WARNING T{table}.{index + 1} {label}: AC copper {c['ac_copper_low_w']:.3f} W is not below "
+                        f"1 % of the measured iron loss ({iron} W)")
             log(f"T{table}.{index + 1}: {rpm:.0f} rpm, iron {n['iron_w']:.2f} W vs {iron} W ({n['error_pct']:+.0f} %)")
     return out
 

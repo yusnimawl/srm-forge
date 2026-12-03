@@ -203,6 +203,8 @@ Also looked at, but not a per-region breakdown: Urgera 2024 (Newcastle thesis, s
 
 Owner pick: pending.
 
+Newcastle 12/8 reproducibility (owner-supplied thesis, read 2026-12-03): all five items are available. Geometry: Table 7.1 p. 120, text pp. 117-119, drawings pp. 233-234 (rotor pole depth 11 mm in the text against 12.8 mm on the drawing); winding 100 turns per coil, 4 paths, fill 0.35 (p. 119), coil resistance about 1.1 to 1.2 ohm from Fig. 7.21 (p. 137), winding at about 20 degC (p. 175), but no wire diameter; bus 30 to 60 V, limit 10 or 15 A, turn-on 0, turn-off 120 to 160 edeg as ranges only, one full point at 900 rpm (pp. 163, 169, 171), so the per-row control is not given; separation by subtraction of DC copper and run-down mechanical loss, stray not separated (Eq. 8.1, pp. 140-142, 168-180); M250-35HS as a Steinmetz fit (Table 5.2, p. 73) and plots (Fig. 5.10, p. 74), no W/kg table. Table 8.6 (p. 180) measured over FEA runs 1.3 to 12.6 at 20 to 266.5 Hz (build factor 1.8). A reproduction is possible (GO), with those gaps. It is a reported cross-check that does not set the factor curve (owner, 2026-12-03). Details: `.superpowers/sdd/2026-12-03-iron-factor-rederive/task-4-findings.md`.
+
 ## Owner pick: per-region cross-check (2026-10-18)
 
 Yan et al., IET Electr. Power Appl. 14(11), 2020, Table 3 (4-phase 8/6, 50W470, NNNN-SSSS): stator yoke 52.9 %, stator teeth 23.9 %, rotor 23.2 % of the iron loss. Compare region shares only; the paper's dimension labels are inconsistent, so absolute watts are not used.

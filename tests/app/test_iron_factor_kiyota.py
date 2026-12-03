@@ -1,21 +1,23 @@
-import json
-from pathlib import Path
-
 import pytest
 
-from srmapp.cooling import k_iron_hi
+import iron_factor as itf
+from srmapp.cooling import K_IRON_HI, K_IRON_HI_CONTINUOUS, k_iron_hi
 
-DATA = Path(__file__).resolve().parents[2] / "docs" / "validation"
-ROWS = [(f.name, p["name"], v, p["f_elec_hz"], c["conduction"], c["ratio_measured_over_model"])
-        for f in sorted(DATA.glob("kiyota_grid_*.json")) for p in json.loads(f.read_text())["points"]
-        for v in ("torque", "current") if (c := p.get(v))]
-
-
-def test_records_exist():
-    assert {r[4] for r in ROWS} == {"single pulse", "continuous"}
+REC = itf.load_record()
+CURVES = REC["curves"][REC["chosen"]]
+MACHINES = {"kiyota_16p3", "kiyota_15p5"} if REC["chosen"] == "kiyota_only" else None
+POINTS = [p for p in REC["points"] if MACHINES is None or p["machine"] in MACHINES]
 
 
-@pytest.mark.parametrize("row", ROWS, ids=lambda r: f"{r[0]}-{r[1]}-{r[2]}")
-def test_rated_factor_covers_measured_ratio(row):
-    _, _, _, f, conduction, ratio = row
-    assert k_iron_hi(f, continuous=conduction == "continuous") >= ratio
+def test_constants_equal_record():
+    assert K_IRON_HI == tuple(map(tuple, CURVES["single"]))
+    assert K_IRON_HI_CONTINUOUS == tuple(map(tuple, CURVES["continuous"]))
+
+
+def test_records_cover_both_modes():
+    assert {p["conduction"] for p in POINTS} == {"single pulse", "continuous"}
+
+
+@pytest.mark.parametrize("p", POINTS, ids=lambda p: f"{p['machine']}-{p['name']}-{p['variant']}")
+def test_rated_factor_covers_corrected_ratio(p):
+    assert k_iron_hi(p["f_hz"], continuous=p["conduction"] == "continuous") >= p["ratio"]

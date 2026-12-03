@@ -287,9 +287,9 @@ V2 adds no row to the R5 budget. Spec section 7 names no V2 row, and the spec's 
 
 ## V4: our thermal network against the Kiyota 18/12 peak transient
 
-Verdict: V4 passes. The nominal coil-end peak rise is 39.21 K at `full` against the measured 39.5 +- 0.4 K, so the model reads 0.7 % cold (r = +0.00725). Against the printed 41 K it reads 4.55 % cold (r = +0.0455) and passes only through the resistance row. The band is 36.53 to 42.48 K. The result depends on an iron specific heat carried over from another lamination (see below).
+Verdict: V4 passes. The nominal coil-end peak rise is 39.32 K at `full` (39.33 K at `reference`) against the measured 39.5 +- 0.4 K, so the model reads 0.4 % cold (r = +0.00448 at `reference`). Against the printed 41 K it reads 4.55 % cold (r = +0.0455) and passes only through the resistance row. The band is 36.54 to 42.48 K. The result depends on an iron specific heat carried over from another lamination (see below).
 
-Re-run 2026-11-29 with `K_IRON_HI`(1500) = 3.3 (record `docs/validation/r5_v4_kiyota.json`): the nominal numbers on this page are from that re-run; V4 still passes. The run below is the 2026-11-27 one.
+Re-run 2026-12-03 after the iron factor re-derivation (srmapp 0.17.0, `K_IRON_HI`(1500) = 1.7, `docs/r3-loss-results.md`; record `docs/validation/r5_v4_kiyota.json`): the nominal numbers in the results table and the verdict are from that re-run; V4 still passes. The nominal peak moved from 39.21 to 39.33 K (`reference`) because the nominal iron load (4400 W divided by the factor) rose from 1333 W to 2588 W; the rated set (iron 4400 W whole) did not change. The text below is the 2026-11-27 run, with the 3.3 (3.2 before 2026-11-29) factor where it names one; the band, the input rows and the zero-capacity numbers were not re-run.
 
 Run: `kiyota-v4b`, 2026-11-27, 57.5 min, LattePanda, commit 1348c0b, srmcore 0.8.0, srmapp 0.11.0, peak RSS 2778 MB. Iron capacity counts the stacking factor (0.90), which moved the peak by +0.02 K against the first run (39.20 K). Command: `$env:PYTHONPATH="src;tests"; python examples\kiyota_thermal_check.py --json docs/validation/r5_v4_kiyota.json`. Record: `docs/validation/r5_v4_kiyota.json`. Case: `tests/kiyota_thermal.py`.
 
@@ -299,9 +299,9 @@ Results (rise above 51.1 degC, K):
 
 | Preset | Thermal-domain nodes | Nominal | Rated | Wall time (nominal, rated) |
 |---|---|---|---|---|
-| screening | 73 879 | 39.21 | 39.82 | 27 s, 27 s |
-| full | 135 396 | 39.21 | 39.82 | 89 s, 94 s |
-| reference | 951 237 | 39.21 | 39.82 | 259 s, 261 s |
+| screening | 73 879 | 39.32 | 39.82 | 27 s, 27 s |
+| full | 135 396 | 39.32 | 39.82 | 89 s, 94 s |
+| reference | 951 237 | 39.33 | 39.82 | 259 s, 261 s |
 
 Mesh build: 28 s, 53 s and 719 s. The model reaches the peak earlier than the trace. At 10 s it reads 30.5 K against 22.7 K on the trace, and at 14 s 39.1 K against 35.5 K. The trace peaks after the current stops, and the model does not reproduce that lag. A sensor lag is not modelled and a time-matched comparison is out of scope, so the peak is compared and the shape is not.
 
@@ -322,13 +322,13 @@ Input rows (change of the end-lump peak in K, `full` nominal, signed):
 | Stator pole arc +-0.3 mm | -0.07 | +0.07 |
 | Housing 4 and 16 mm, rotor pole arc, rotor yoke (0.00 each), ambient 40 degC (+0.02) | each at most 0.02 | |
 
-Band: the low end is the nominal 39.21 K at `full` minus the negative rows (-2.68 K), 36.53 K. The high end is the rated set (39.82 K, 0.60 K above the nominal) plus the positive rows (+2.65 K) plus the numerical error (0.01 K), 42.48 K.
+Band: the low end is the nominal 39.32 K at `full` minus the negative rows (-2.77 K in the 2026-12-03 record), 36.54 K. The high end is the rated set (39.82 K, 0.50 K above the nominal) plus the positive rows (+2.65 K) plus the numerical error (0.01 K), 42.48 K.
 
-Pass rule: the band must reach the target within its reading error, that is low at most target + 0.4 K and high at least target - 0.4 K. For 39.5 K the nominal is 0.28 K below it, inside the 0.4 K reading error, so the trace pass needs no row. For the printed 41 K the high side must reach 40.6 K. The rated set (39.82 K) does not, and the resistance row (+2.40 K) does. The earlier plan risk that V4 passes only through the resistance row is reversed for the trace: the diagnosis had used the terminal resistance, which reads 41.6 K.
+Pass rule: the band must reach the target within its reading error, that is low at most target + 0.4 K and high at least target - 0.4 K. For 39.5 K the nominal is 0.17 K below it, inside the 0.4 K reading error, so the trace pass needs no row. For the printed 41 K the high side must reach 40.6 K. The rated set (39.82 K) does not, and the resistance row (+2.40 K) does. The earlier plan risk that V4 passes only through the resistance row is reversed for the trace: the diagnosis had used the terminal resistance, which reads 41.6 K.
 
 Zero-capacity effect: without iron capacity the coil end read 49.2 K nominal (63.3 K rated) at the terminal resistance. With the library specific heat it reads 41.6 K at 97.8 mOhm and 39.2 K at 92.5 mOhm. The iron stores part of the heat in the first seconds. The 438 J/(kg K) is carried over from Faiz 2009 Table II (p. 2928), a lamination of unstated grade, not 10JNEX900 (grade C, owner decision 2026-11-27). The V4 pass depends on it. A measured 10JNEX900 value would move the result.
 
-What this means for the ratings: the peak transient of the end winding reads 0.7 % cold against the measured peak. Call 9 of the plan applies: r > 0, so the `end_winding_model` row is set to r. The rated set divides every end-winding lump capacity by 1 + `END_WINDING_PEAK_RESIDUAL` (0.007159, `srmapp.cooling`; the re-run implies 0.007251, a difference under 0.0001, so the constant stays). The row moves the peak rating only. Its budget share is 0 K by construction, because shares are steady hot-spot rises. The rating's steady (continuous) side still has no measured check. V4 is one machine, one 14 s pulse, one coil-end sensor of unknown position, and an assumed ambient and housing. Against the owner's 10 to 15 % target: V4 checks copper heating in a 14 s copper-dominated pulse, with the iron loss held at a measured-over-model factor and not predicted (finding 1 of `docs/r3-loss-results.md`). The closed-form adiabatic copper rise alone is 40.60 K (`adiabatic_copper_rise_k` in the JSON), 2.8 % from 39.5 K, and the conduction and cooling rows (cross_wire, liner, contact, air gap, cooling h, lamination k) do not reach the 14 s peak. So V4 does not check the cooling paths, a 30 s peak from warm, or the continuous rating.
+What this means for the ratings: the peak transient of the end winding reads 0.4 % cold against the measured peak (0.7 % before 2026-12-03). Call 9 of the plan applies: r > 0, so the `end_winding_model` row is set to r. The rated set divides every end-winding lump capacity by 1 + `END_WINDING_PEAK_RESIDUAL` (0.004429 since 2026-12-03, `srmapp.cooling`, from the `reference` nominal peak 39.3258 K: 39.5 / 39.3258 - 1; it was 0.007159 from the 39.2192 K of 2026-11-27). The row moves the peak rating only. Its budget share is 0 K by construction, because shares are steady hot-spot rises. The rating's steady (continuous) side still has no measured check. V4 is one machine, one 14 s pulse, one coil-end sensor of unknown position, and an assumed ambient and housing. Against the owner's 10 to 15 % target: V4 checks copper heating in a 14 s copper-dominated pulse, with the iron loss held at a measured-over-model factor and not predicted (finding 1 of `docs/r3-loss-results.md`). The closed-form adiabatic copper rise alone is 40.60 K (`adiabatic_copper_rise_k` in the JSON), 2.8 % from 39.5 K, and the conduction and cooling rows (cross_wire, liner, contact, air gap, cooling h, lamination k) do not reach the 14 s peak. So V4 does not check the cooling paths, a 30 s peak from warm, or the continuous rating. The V4 fixture (`tests/kiyota_thermal.py` `iron_load`) still puts the measured 4400 W over `k_iron_hi`(1500) into the stator, so the AC copper share sits in the iron, not in the coils as in the rating; moving it to the coils would raise the nominal peak and lower the residual, so 0.004429 is probably on the conservative side.
 
 ## Thermal mesh (no separate gate, owner 2026-11-27)
 
