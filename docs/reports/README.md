@@ -27,4 +27,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, loss-only search | Loss-only search, finalist rating, setup export | 2026-11-30 | #51 | [bike-v1-loss-only.md](bike-v1-loss-only.md) |
 | Bike v1, rating memory | Rating memory fix, finalist interruption rule | 2026-11-30 | #52 | [bike-v1-rating-memory.md](bike-v1-rating-memory.md) |
 | Bike v1, stack solve | Stack-length solve per lamination | 2026-11-30 | #53 | [bike-v1-stack-solve.md](bike-v1-stack-solve.md) |
-| Bike v1, iron factor re-derivation | Iron factor without the AC copper double count, per-machine nodes | <date> | <#n> | [bike-v1-iron-factor.md](bike-v1-iron-factor.md) |
+| Bike v1, iron factor re-derivation | Iron factor without the AC copper double count, per-machine nodes | 2026-12-04 | #54 | [bike-v1-iron-factor.md](bike-v1-iron-factor.md) |

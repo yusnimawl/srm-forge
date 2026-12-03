@@ -1,6 +1,6 @@
 # Bike v1: iron factor re-derivation
 
-Merged <YYYY-MM-DD>, PR <#n>. Versions after the merge: srmapp 0.17.0 (srmcore 0.8.0, srmweb and `web/` unchanged).
+Merged 2026-12-04, PR #54 (CI 9 jobs green). Versions after the merge: srmapp 0.17.0 (srmcore 0.8.0, srmweb and `web/` unchanged).
 Plan `docs/superpowers/plans/2026-12-03-iron-factor-rederive.md`. Detailed results `docs/r3-loss-results.md` (section "Iron factor without the AC copper double count (2026-12-03)"), record `docs/validation/iron_factor_rederive.json`.
 
 ## Goal
