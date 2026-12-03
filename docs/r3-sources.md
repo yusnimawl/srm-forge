@@ -203,6 +203,8 @@ Also looked at, but not a per-region breakdown: Urgera 2024 (Newcastle thesis, s
 
 Owner pick: pending.
 
+Newcastle 12/8 reproducibility (checked 2026-12-03): not reachable. The thesis PDF could not be fetched: the old `theses.ncl.ac.uk` PDF link now redirects (301) to `outputs.ncl.ac.uk/Theses`, which and the handle link answer with a bot challenge (HTTP 202, empty body), and the `dspace.ncl.ac.uk` host timed out. So none of the five items a fixture needs (the 12/8 2D geometry, turns, wire and phase resistance, the bus voltage and control of each Table 8.6 point, the speed, torque and loss separation, and a W/kg table of M250-35HS with its thickness) could be confirmed, and the Table 8.6 numbers above come from the earlier reading only. The iron-loss factor rule therefore rests on Kiyota and Materu.
+
 ## Owner pick: per-region cross-check (2026-10-18)
 
 Yan et al., IET Electr. Power Appl. 14(11), 2020, Table 3 (4-phase 8/6, 50W470, NNNN-SSSS): stator yoke 52.9 %, stator teeth 23.9 %, rotor 23.2 % of the iron loss. Compare region shares only; the paper's dimension labels are inconsistent, so absolute watts are not used.
