@@ -256,7 +256,7 @@ Findings:
    single-pulse rows (a), (c), f1 to f5 at 16.3 mm and f1 to f4 at 15.5 mm equal the 2026-11-18 rows exactly.
 3. Stator yoke 16.3 or 15.5 mm changes the ratios by at most 5 % at the single-pulse points (the table below); at
    15.5 mm the 30 kW point at 13 900 r/min (f5) also has a stroke, now in continuous conduction.
-4. **How `K_IRON_HI` was chosen.** On 2026-11-27 it was 3.2 (the largest ratio at or below 1.5 kHz, 3.170, rounded up). It is 3.3 since 2026-11-29, with a second curve for continuous conduction: see "Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below. Above 1.5 kHz the single-pulse curve is linear to 7.0 at 2.78 kHz.
+4. **How `K_IRON_HI` was chosen.** On 2026-11-27 it was 3.2 (the largest ratio at or below 1.5 kHz, 3.170, rounded up). It was 3.3 from 2026-11-29, with a second curve for continuous conduction ("Refined current-limit grid and conduction-mode iron factor (2026-11-29)" below), and the single-pulse curve ran linear to 7.0 at 2.78 kHz. This is history: srmapp 0.17.0 replaced both curves, see "Iron factor without the AC copper double count (2026-12-03)" below.
 5. **The measurement leaves the mechanical loss out.** Table III prints "Mechanical loss" in its own row (0.2, 0.7 and 0.6 kW at (a), (b) and (c)), its efficiencies close only with that loss outside "iron and other", and the paper says the iron and other losses are the input less the output, the copper loss and the mechanical loss (2014 pp. 5718 to 5719). So `K_IRON_HI` holds no windage or friction, and the rated set counts them once.
 
 ### Continuous-conduction points (2026-11-27)
@@ -424,7 +424,7 @@ At 15.5 mm: (a) 1.67, (c) 1.47, (b) 5.17, f7 3.43. Current variants: (a) 1.53, (
 Held: 1500 Hz single pulse (own 1.5, held 1.7 from Kiyota 15.5 (a)); 2780 Hz continuous (own 3.5, held 5.3 from Kiyota 16.3 (b)). The old curves are kept in the record as `old_curves`.
 
 **Owner decisions (2026-12-03).**
-- O1, the continuous curve held at 5.3 above 1740 Hz (own value 3.5 at 2780 Hz): default kept. The bike runs mostly continuous conduction below 1740 Hz, where the curve is held at the (b) value, so its factor is 5.3, not 1.7.
+- O1, the continuous factor held at 5.3 below 1740 Hz (where nothing was measured): the owner kept the default. The bike runs mostly continuous conduction there, so its factor is 5.3, not 1.7. The hold above 1740 Hz (own value 3.5 at 2780 Hz, held 5.3) is a builder ruling (no fall inside one machine family), not O1.
 - O2, one factor for all machines gives 5.0 at 1500 Hz (Materu T5.1, 155 Hz) against 1.7 with Kiyota alone. The owner chose a node per machine (curve above), so a low-frequency machine does not set the value at higher frequency. The cost if wrong is the curve shape only: the factor at 155 Hz is 5.0 and falls to 1.7 at 554 Hz, a fall that rests on two different machines.
 
 **Cross-check, Newcastle 12/8.** The owner supplied the thesis; the data are in `docs/r3-sources.md`. The residual loss is noisy (27.7 to 118 W), covers 20 to 266 Hz and lacks per-row control, wire diameter and a W/kg table. It is not reproduced and sets no node: the data are too noisy and far below the bike's frequency.

@@ -26,13 +26,13 @@ Stop the rated check failing every bike finalist on the iron row. The old factor
 | Rated row diagnosis, iron row alone | passes on 24 of 24 windings (failed on 24 of 24) | `runs/rated-row-diagnosis-k17/`, `docs/bike-v1-gates-results.md` |
 | Rated row diagnosis, full rated set | passes on 0 of 24: 6/4 hot spot over the limit by 9 to 22 K at 6630 r/min; 8/6 no stroke at the required torque with 48 to 52 K of heat headroom | same |
 
-Against the owner's 10 to 15 % target: EM numbers are about 2 to 3 %. The thermal rating is a band (nominal to rated) until a prototype measures it. The nominal iron loss is still 1.3 to 5.3 times below the corrected measurement, so iron loss is not predicted within the target; the factor covers it on the safe side.
+Against the owner's 10 to 15 % target: EM numbers are about 2 to 3 % against other FE tools (Maxwell, FEMM); against measured machines the budget's measured gap is 15 % (La, psi_max) and 19.2 % (peak torque), at or above the owner's 10 to 15 % target. The thermal rating is a band (nominal to rated) until a prototype measures it. The nominal iron loss is still 1.3 to 5.3 times below the corrected measurement, so iron loss is not predicted within the target; the factor covers it on the safe side.
 
 ## Decisions
 
 - 2026-12-03, owner (O2): a node per machine, not one factor for all machines (one factor would give 5.0 at 1500 Hz from Materu at 155 Hz).
-- 2026-12-03, owner (O1): continuous curve held at 5.3 above 1740 Hz (default).
-- 2026-12-03, builder: the same no-fall hold applies to the continuous curve (safe side; only above 1740 Hz, the bike tops at about 1330 Hz).
+- 2026-12-03, owner (O1): continuous factor held at 5.3 below 1740 Hz (default kept).
+- 2026-12-03, builder: the same no-fall hold applies to the continuous curve above 1740 Hz (own 3.5, held 5.3) (safe side; only above 1740 Hz, the bike tops at about 1330 Hz).
 - 2026-12-03, builder: Newcastle 12/8 not reproduced (noisy, 20 to 266 Hz, gaps); cross-check only.
 
 ## Open after this step
