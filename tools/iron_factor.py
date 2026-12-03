@@ -27,6 +27,13 @@ OLD_CURVES = dict(single=((1500.0, 3.3), (2780.0, 7.0)), continuous=((1740.0, 10
 RULE = ("Per stroke: ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron. "
         "Node f_k = largest ratio over every machine and variant in (f_(k-1), f_k], rounded up to 0.1, per conduction "
         "mode; linear between nodes, held outside; a continuous stroke takes the larger of both curves.")
+RULE_PER_MACHINE = (RULE.split(" Node f_k")[0] + " Single-pulse nodes sit at each machine's measured frequency: Materu's "
+                    "highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a "
+                    "low-frequency machine does not set the value at higher frequency. Bands are half-open "
+                    "(previous node, node], the first (0, first node]; each node = largest corrected ratio in its "
+                    "band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one "
+                    "band. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held "
+                    "outside; a continuous stroke takes the larger of both curves.")
 AC_COPPER_BAND = ("exact Bessel proximity, not the low-frequency limit", "no proximity in the end turns (2 x stack only)",
                   "no circulating current between the parallel strands",
                   "the 2D field is a few % low (M5d flux deficit), which lowers B^2",
@@ -137,12 +144,28 @@ def _curves(points: list[Point]) -> dict:
     return dict(single=curve(points, SINGLE, SINGLE_NODES), continuous=curve(points, CONTINUOUS, CONTINUOUS_NODES))
 
 
+def per_machine_nodes(points: list[Point]) -> tuple[float, ...]:
+    """Single-pulse nodes at each machine's measured frequencies: Materu's highest, then the distinct Kiyota ones
+    (grouped at 1e-6 Hz, the highest of a group)."""
+    sel = [p for p in points if p.conduction == SINGLE]
+    nodes = {round(p.f_hz, 6): p.f_hz for p in sorted(sel, key=lambda p: p.f_hz) if p.machine.startswith("kiyota")}
+    materu = [p.f_hz for p in sel if p.machine == "materu"]
+    if not materu or not nodes:
+        raise ValueError("per_machine needs single-pulse points from both Materu and Kiyota")
+    return tuple(sorted({*nodes.values(), max(materu)}))
+
+
+def _per_machine(points: list[Point]) -> dict:
+    return dict(single=curve(points, SINGLE, per_machine_nodes(points)),
+                continuous=curve(points, CONTINUOUS, CONTINUOUS_NODES))
+
+
 def main(argv=None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--kiyota", nargs="+", required=True, type=Path)
     ap.add_argument("--materu", type=Path, required=True)
     ap.add_argument("--urgera", type=Path)
-    ap.add_argument("--chosen", choices=("all_machines", "kiyota_only"), default="all_machines")
+    ap.add_argument("--chosen", choices=("all_machines", "kiyota_only", "per_machine"), default="all_machines")
     ap.add_argument("--json", type=Path, required=True)
     a = ap.parse_args(argv)
     kiyota, dc = [], {}
@@ -152,11 +175,11 @@ def main(argv=None) -> dict:
         kiyota += kiyota_points(path, label)
         dc.update({f"{label}_{r['name']}": r["dc_copper_check"] for r in rec["points"] if r.get("dc_copper_check")})
     points = kiyota + materu_points(a.materu) + (urgera_points(a.urgera) if a.urgera else [])
-    curves = dict(all_machines=_curves(points), kiyota_only=_curves(kiyota))
+    curves = dict(all_machines=_curves(points), kiyota_only=_curves(kiyota), per_machine=_per_machine(points))
     chosen = curves[a.chosen]
     bad = uncovered(points, chosen["single"], chosen["continuous"])
     version = re.search(r'__version__ = "([^"]+)"', (ROOT / "src/srmapp/__init__.py").read_text()).group(1)
-    record = dict(rule=RULE, points=[asdict(p) for p in points], curves=curves, chosen=a.chosen,
+    record = dict(rule=RULE_PER_MACHINE if a.chosen == "per_machine" else RULE, points=[asdict(p) for p in points], curves=curves, chosen=a.chosen,
                   uncovered=[asdict(p) for p in bad], ac_copper_band=list(AC_COPPER_BAND), stray=STRAY,
                   old_curves=OLD_CURVES, dc_copper_check=dc, srmapp_version=version)
     a.json.parent.mkdir(parents=True, exist_ok=True)

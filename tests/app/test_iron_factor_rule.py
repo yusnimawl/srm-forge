@@ -96,9 +96,25 @@ def test_main_writes_record_and_refuses_uncovered(tmp_path):
     assert {"rule", "points", "curves", "chosen", "uncovered", "ac_copper_band", "stray", "old_curves",
             "srmapp_version", "dc_copper_check"} <= rec.keys()
     assert {p["machine"] for p in rec["points"]} == {"kiyota_16p3", "kiyota_15p5", "materu"}
-    assert rec["uncovered"] == [] and set(rec["curves"]) == {"all_machines", "kiyota_only"}
+    assert rec["uncovered"] == [] and set(rec["curves"]) == {"all_machines", "kiyota_only", "per_machine"}
     assert rec["curves"]["all_machines"]["single"][0] == [1500.0, 3.0] or rec["curves"]["all_machines"]["single"][0] == (1500.0, 3.0)
     k, m = _write_records(tmp_path, 20.0)                      # Materu ratio 5.0 above the Kiyota-only 1500 Hz node
     with pytest.raises(SystemExit):
         itf.main(["--kiyota", *k, "--materu", m, "--chosen", "kiyota_only", "--json", str(out)])
     assert json.loads(out.read_text())["uncovered"][0]["machine"] == "materu"
+
+
+def test_per_machine_nodes_from_data():
+    pts = [_p(154.93, 4.94, machine="materu"), _p(100.0, 2.0, machine="materu"), _p(554.0, 1.6), _p(554.0000001, 1.7),
+           _p(1500.0, 1.5), _p(2780.0, 3.0)]
+    nodes = itf.per_machine_nodes(pts)
+    assert nodes == (154.93, 554.0000001, 1500.0, 2780.0)
+    assert itf.curve(pts, "single pulse", nodes) == ((154.93, 5.0), (554.0000001, 1.7), (1500.0, 1.5), (2780.0, 3.0))
+
+
+def test_per_machine_empty_band_and_missing_machine_raise():
+    with pytest.raises(ValueError):
+        itf.curve([_p(154.93, 4.9, machine="materu"), _p(1500.0, 1.5), _p(2780.0, 3.0)], "single pulse",
+                  (154.93, 554.0, 1500.0, 2780.0))
+    with pytest.raises(ValueError):
+        itf.per_machine_nodes([_p(554.0, 1.6)])

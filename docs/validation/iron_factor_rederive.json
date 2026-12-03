@@ -1,0 +1,770 @@
+{
+ "rule": "Per stroke: ratio = (measured iron-and-other + stray add-back - model AC copper, low estimate) / model iron. Single-pulse nodes sit at each machine's measured frequency: Materu's highest single-pulse frequency, then the distinct Kiyota single-pulse frequencies, so a low-frequency machine does not set the value at higher frequency. Bands are half-open (previous node, node], the first (0, first node]; each node = largest corrected ratio in its band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one band. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held outside; a continuous stroke takes the larger of both curves.",
+ "points": [
+  {
+   "machine": "kiyota_16p3",
+   "name": "a",
+   "variant": "torque",
+   "f_hz": 553.6,
+   "conduction": "single pulse",
+   "measured_w": 700.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 340.3966487900498,
+   "ac_lf_w": 341.03759357768377,
+   "model_iron_w": 218.47190636897193,
+   "ratio_raw": 3.2040732908595895,
+   "ratio": 1.6459935613077168
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "a",
+   "variant": "current",
+   "f_hz": 553.6,
+   "conduction": "single pulse",
+   "measured_w": 700.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 351.8409548184679,
+   "ac_lf_w": 352.59152229459045,
+   "model_iron_w": 227.49013646772383,
+   "ratio_raw": 3.077056486355907,
+   "ratio": 1.5304357832275894
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "b",
+   "variant": "torque",
+   "f_hz": 1740.0,
+   "conduction": "continuous",
+   "measured_w": 4400.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2262.6377908058007,
+   "ac_lf_w": 2290.537136354114,
+   "model_iron_w": 404.25731616217183,
+   "ratio_raw": 10.884156758797895,
+   "ratio": 5.287133030727328
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "b",
+   "variant": "current",
+   "f_hz": 1740.0,
+   "conduction": "continuous",
+   "measured_w": 4400.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2472.4946642024224,
+   "ac_lf_w": 2502.2035478006887,
+   "model_iron_w": 442.7431448639544,
+   "ratio_raw": 9.938042070311505,
+   "ratio": 4.353552072251416
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "c",
+   "variant": "torque",
+   "f_hz": 1500.0,
+   "conduction": "single pulse",
+   "measured_w": 600.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 292.89455912000034,
+   "ac_lf_w": 296.4903673678876,
+   "model_iron_w": 206.24791307450218,
+   "ratio_raw": 2.9091203448117517,
+   "ratio": 1.4890111434439828
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "c",
+   "variant": "current",
+   "f_hz": 1500.0,
+   "conduction": "single pulse",
+   "measured_w": 600.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 304.81899549021875,
+   "ac_lf_w": 308.44568444146637,
+   "model_iron_w": 217.54323946159485,
+   "ratio_raw": 2.758072379012836,
+   "ratio": 1.3568842922461517
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f1",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 823.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 341.680387819674,
+   "ac_lf_w": 354.31931204377753,
+   "model_iron_w": 162.4490966792774,
+   "ratio_raw": 5.066202378612456,
+   "ratio": 2.962894974606066
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f2",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 944.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 425.35711510671473,
+   "ac_lf_w": 440.6106757529786,
+   "model_iron_w": 170.15540454084206,
+   "ratio_raw": 5.547869622756611,
+   "ratio": 3.0480541378795674
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f3",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 1123.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 533.4466824130785,
+   "ac_lf_w": 552.5831845873741,
+   "model_iron_w": 208.13265974608083,
+   "ratio_raw": 5.395597218476166,
+   "ratio": 2.8325843637714954
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f4",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 1260.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 554.1886198706771,
+   "ac_lf_w": 573.9213779610078,
+   "model_iron_w": 207.32813532430578,
+   "ratio_raw": 6.077322781247654,
+   "ratio": 3.4043203013680805
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f5",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 1564.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 885.0190867527032,
+   "ac_lf_w": 915.6279361663114,
+   "model_iron_w": 224.68499853088207,
+   "ratio_raw": 6.96085635545906,
+   "ratio": 3.021923660622022
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f6",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "continuous",
+   "measured_w": 3348.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2340.211778078838,
+   "ac_lf_w": 2423.5730427568933,
+   "model_iron_w": 335.3765686249204,
+   "ratio_raw": 9.982808321187004,
+   "ratio": 3.0049452353013235
+  },
+  {
+   "machine": "kiyota_16p3",
+   "name": "f7",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "continuous",
+   "measured_w": 6989.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 5201.52661360573,
+   "ac_lf_w": 5351.135021450654,
+   "model_iron_w": 539.5579033061948,
+   "ratio_raw": 12.953197343925844,
+   "ratio": 3.312848121473801
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "a",
+   "variant": "torque",
+   "f_hz": 553.6,
+   "conduction": "single pulse",
+   "measured_w": 700.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 323.11742904211957,
+   "ac_lf_w": 323.62242091947223,
+   "model_iron_w": 225.95650990141954,
+   "ratio_raw": 3.097941282175922,
+   "ratio": 1.667942964432877
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "a",
+   "variant": "current",
+   "f_hz": 553.6,
+   "conduction": "single pulse",
+   "measured_w": 700.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 342.177544210301,
+   "ac_lf_w": 342.90808685205224,
+   "model_iron_w": 232.66737690340466,
+   "ratio_raw": 3.0085868045463697,
+   "ratio": 1.5379141697989502
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "b",
+   "variant": "torque",
+   "f_hz": 1740.0,
+   "conduction": "continuous",
+   "measured_w": 4400.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2195.6837087686295,
+   "ac_lf_w": 2222.503915134229,
+   "model_iron_w": 426.36988386440873,
+   "ratio_raw": 10.319678210197553,
+   "ratio": 5.169962454319059
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "b",
+   "variant": "current",
+   "f_hz": 1740.0,
+   "conduction": "continuous",
+   "measured_w": 4400.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2403.117858802167,
+   "ac_lf_w": 2431.8134208938627,
+   "model_iron_w": 474.07548887910485,
+   "ratio_raw": 9.28122230154374,
+   "ratio": 4.212160696009033
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "c",
+   "variant": "torque",
+   "f_hz": 1500.0,
+   "conduction": "single pulse",
+   "measured_w": 600.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 282.14773081749337,
+   "ac_lf_w": 285.66675159832045,
+   "model_iron_w": 215.9710026463424,
+   "ratio_raw": 2.7781507362009803,
+   "ratio": 1.471735859387555
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "c",
+   "variant": "current",
+   "f_hz": 1500.0,
+   "conduction": "single pulse",
+   "measured_w": 600.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 294.6701470503084,
+   "ac_lf_w": 298.1574210830381,
+   "model_iron_w": 220.2381778514483,
+   "ratio_raw": 2.724323302405375,
+   "ratio": 1.3863620555180856
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f1",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 823.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 329.3389332083643,
+   "ac_lf_w": 341.36215067194445,
+   "model_iron_w": 166.2672605294175,
+   "ratio_raw": 4.949862031643851,
+   "ratio": 2.9690816172694
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f2",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 944.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 409.17206563241297,
+   "ac_lf_w": 424.00847966687917,
+   "model_iron_w": 178.15699583827347,
+   "ratio_raw": 5.298697340276999,
+   "ratio": 3.0020035522662862
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f3",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 1123.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 535.4653856283734,
+   "ac_lf_w": 554.0808650835553,
+   "model_iron_w": 202.9460865338809,
+   "ratio_raw": 5.533489308316967,
+   "ratio": 2.8950280560031416
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f4",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "single pulse",
+   "measured_w": 1260.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 533.2508399700166,
+   "ac_lf_w": 551.8266532714642,
+   "model_iron_w": 213.62655982498188,
+   "ratio_raw": 5.898143007275322,
+   "ratio": 3.401960695455603
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f5",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "continuous",
+   "measured_w": 1564.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 798.97197780129,
+   "ac_lf_w": 828.1528394060342,
+   "model_iron_w": 239.85559197286935,
+   "ratio_raw": 6.520590106470847,
+   "ratio": 3.189535903274851
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f6",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "continuous",
+   "measured_w": 3348.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 2288.3378085140603,
+   "ac_lf_w": 2369.2650151188395,
+   "model_iron_w": 338.64540552154506,
+   "ratio_raw": 9.886447432658276,
+   "ratio": 3.1291202367088444
+  },
+  {
+   "machine": "kiyota_15p5",
+   "name": "f7",
+   "variant": "torque",
+   "f_hz": 2780.0,
+   "conduction": "continuous",
+   "measured_w": 6989.0,
+   "stray_addback_w": 0.0,
+   "ac_low_w": 5049.229311410272,
+   "ac_lf_w": 5192.86602523294,
+   "model_iron_w": 566.311029201882,
+   "ratio_raw": 12.341274740578148,
+   "ratio": 3.4252744314789365
+  },
+  {
+   "machine": "materu",
+   "name": "T4.1",
+   "variant": "nominal",
+   "f_hz": 63.666666666666664,
+   "conduction": "single pulse",
+   "measured_w": 5.6,
+   "stray_addback_w": 0.4851063829787233,
+   "ac_low_w": 0.0008778539138051274,
+   "ac_lf_w": 0.0008779965705390662,
+   "model_iron_w": 4.60622723852561,
+   "ratio_raw": 1.2157454919207336,
+   "ratio": 1.3208702510761055
+  },
+  {
+   "machine": "materu",
+   "name": "T4.1",
+   "variant": "shifted",
+   "f_hz": 63.666666666666664,
+   "conduction": "single pulse",
+   "measured_w": 5.6,
+   "stray_addback_w": 0.4851063829787233,
+   "ac_low_w": 0.002499461596443377,
+   "ac_lf_w": 0.0024997195386106644,
+   "model_iron_w": 4.437411235049363,
+   "ratio_raw": 1.2619970751792862,
+   "ratio": 1.3707557400445927
+  },
+  {
+   "machine": "materu",
+   "name": "T4.2",
+   "variant": "nominal",
+   "f_hz": 48.6,
+   "conduction": "single pulse",
+   "measured_w": 9.6,
+   "stray_addback_w": 0.8680851063829786,
+   "ac_low_w": 0.0008772981231191055,
+   "ac_lf_w": 0.0008773814517470564,
+   "model_iron_w": 5.624927295642354,
+   "ratio_raw": 1.7066887259924488,
+   "ratio": 1.8608609957267952
+  },
+  {
+   "machine": "materu",
+   "name": "T4.2",
+   "variant": "shifted",
+   "f_hz": 48.6,
+   "conduction": "single pulse",
+   "measured_w": 9.6,
+   "stray_addback_w": 0.8680851063829786,
+   "ac_low_w": 0.0030898661559175017,
+   "ac_lf_w": 0.0030900508377601677,
+   "model_iron_w": 5.365551736751884,
+   "ratio_raw": 1.7891915819660889,
+   "ratio": 1.9504043113676508
+  },
+  {
+   "machine": "materu",
+   "name": "T4.3",
+   "variant": "nominal",
+   "f_hz": 41.0,
+   "conduction": "single pulse",
+   "measured_w": 10.4,
+   "stray_addback_w": 1.0468085106382976,
+   "ac_low_w": 0.0009276256024945309,
+   "ac_lf_w": 0.0009276909277322,
+   "model_iron_w": 6.6371369805046685,
+   "ratio_raw": 1.5669406900216205,
+   "ratio": 1.7245208165291614
+  },
+  {
+   "machine": "materu",
+   "name": "T4.3",
+   "variant": "shifted",
+   "f_hz": 41.0,
+   "conduction": "single pulse",
+   "measured_w": 10.4,
+   "stray_addback_w": 1.0468085106382976,
+   "ac_low_w": 0.0032319828581729416,
+   "ac_lf_w": 0.003232123316222629,
+   "model_iron_w": 6.1118302514756895,
+   "ratio_raw": 1.7016179396489195,
+   "ratio": 1.872364914751534
+  },
+  {
+   "machine": "materu",
+   "name": "T4.4",
+   "variant": "nominal",
+   "f_hz": 36.666666666666664,
+   "conduction": "single pulse",
+   "measured_w": 10.5,
+   "stray_addback_w": 1.180851063829787,
+   "ac_low_w": 0.001134381797352609,
+   "ac_lf_w": 0.0011344553954212324,
+   "model_iron_w": 7.454002070089918,
+   "ratio_raw": 1.4086392653595463,
+   "ratio": 1.5669054787224577
+  },
+  {
+   "machine": "materu",
+   "name": "T4.4",
+   "variant": "shifted",
+   "f_hz": 36.666666666666664,
+   "conduction": "single pulse",
+   "measured_w": 10.5,
+   "stray_addback_w": 1.180851063829787,
+   "ac_low_w": 0.003438927465371484,
+   "ac_lf_w": 0.003439140325268053,
+   "model_iron_w": 7.387527193792225,
+   "ratio_raw": 1.421314565017534,
+   "ratio": 1.5806929477264058
+  },
+  {
+   "machine": "materu",
+   "name": "T4.5",
+   "variant": "nominal",
+   "f_hz": 32.4,
+   "conduction": "single pulse",
+   "measured_w": 10.7,
+   "stray_addback_w": 1.404255319148936,
+   "ac_low_w": 0.0021250723272729275,
+   "ac_lf_w": 0.0021252108140969506,
+   "model_iron_w": 8.112998326887793,
+   "ratio_raw": 1.3188712198471018,
+   "ratio": 1.4916963814368407
+  },
+  {
+   "machine": "materu",
+   "name": "T5.1",
+   "variant": "nominal",
+   "f_hz": 154.93333333333334,
+   "conduction": "single pulse",
+   "measured_w": 20.6,
+   "stray_addback_w": 1.8063829787234043,
+   "ac_low_w": 0.022800989039930677,
+   "ac_lf_w": 0.022809536760098073,
+   "model_iron_w": 4.529799991493781,
+   "ratio_raw": 4.547662156978986,
+   "ratio": 4.94140625010291
+  },
+  {
+   "machine": "materu",
+   "name": "T5.1",
+   "variant": "shifted",
+   "f_hz": 154.93333333333334,
+   "conduction": "single pulse",
+   "measured_w": 20.6,
+   "stray_addback_w": 1.8063829787234043,
+   "ac_low_w": 0.04006467839257911,
+   "ac_lf_w": 0.040070535641847045,
+   "model_iron_w": 4.551487503936617,
+   "ratio_raw": 4.525992872040822,
+   "ratio": 4.914067825295802
+  },
+  {
+   "machine": "materu",
+   "name": "T5.2",
+   "variant": "nominal",
+   "f_hz": 120.4,
+   "conduction": "single pulse",
+   "measured_w": 11.3,
+   "stray_addback_w": 1.4617021276595743,
+   "ac_low_w": 0.021921352748811632,
+   "ac_lf_w": 0.021925688336140017,
+   "model_iron_w": 5.116108623351077,
+   "ratio_raw": 2.2087099457631223,
+   "ratio": 2.4901310180873644
+  },
+  {
+   "machine": "materu",
+   "name": "T5.2",
+   "variant": "shifted",
+   "f_hz": 120.4,
+   "conduction": "single pulse",
+   "measured_w": 11.3,
+   "stray_addback_w": 1.4617021276595743,
+   "ac_low_w": 0.03630701935499828,
+   "ac_lf_w": 0.036310891830754775,
+   "model_iron_w": 5.180670946430254,
+   "ratio_raw": 2.181184660605838,
+   "ratio": 2.456321823927656
+  },
+  {
+   "machine": "materu",
+   "name": "T5.3",
+   "variant": "nominal",
+   "f_hz": 97.2,
+   "conduction": "single pulse",
+   "measured_w": 7.3,
+   "stray_addback_w": 1.6659574468085105,
+   "ac_low_w": 0.020832154451885267,
+   "ac_lf_w": 0.02083460440977333,
+   "model_iron_w": 5.72890949643892,
+   "ratio_raw": 1.274239016088082,
+   "ratio": 1.5614010481256335
+  },
+  {
+   "machine": "materu",
+   "name": "T5.3",
+   "variant": "shifted",
+   "f_hz": 97.2,
+   "conduction": "single pulse",
+   "measured_w": 7.3,
+   "stray_addback_w": 1.6659574468085105,
+   "ac_low_w": 0.03388036995024009,
+   "ac_lf_w": 0.033882598974176524,
+   "model_iron_w": 5.775805634277569,
+   "ratio_raw": 1.263892946237114,
+   "ratio": 1.546464275710601
+  },
+  {
+   "machine": "materu",
+   "name": "T5.4",
+   "variant": "nominal",
+   "f_hz": 76.66666666666667,
+   "conduction": "single pulse",
+   "measured_w": 15.5,
+   "stray_addback_w": 2.8978723404255318,
+   "ac_low_w": 0.019332398293250574,
+   "ac_lf_w": 0.01933378312758777,
+   "model_iron_w": 6.616088505336313,
+   "ratio_raw": 2.3427739800485172,
+   "ratio": 2.777855817271606
+  },
+  {
+   "machine": "materu",
+   "name": "T5.4",
+   "variant": "shifted",
+   "f_hz": 76.66666666666667,
+   "conduction": "single pulse",
+   "measured_w": 15.5,
+   "stray_addback_w": 2.8978723404255318,
+   "ac_low_w": 0.030510710772875146,
+   "ac_lf_w": 0.03051200063468532,
+   "model_iron_w": 6.299472462997193,
+   "ratio_raw": 2.4605234947920285,
+   "ratio": 2.915698375942062
+  },
+  {
+   "machine": "materu",
+   "name": "T5.5",
+   "variant": "nominal",
+   "f_hz": 66.93333333333334,
+   "conduction": "single pulse",
+   "measured_w": 22.9,
+   "stray_addback_w": 4.06595744680851,
+   "ac_low_w": 0.018364355881812924,
+   "ac_lf_w": 0.018365361773039147,
+   "model_iron_w": 7.152964619248188,
+   "ratio_raw": 3.201469770782524,
+   "ratio": 3.767332081919206
+  },
+  {
+   "machine": "materu",
+   "name": "T5.5",
+   "variant": "shifted",
+   "f_hz": 66.93333333333334,
+   "conduction": "single pulse",
+   "measured_w": 22.9,
+   "stray_addback_w": 4.06595744680851,
+   "ac_low_w": 0.031096037304528173,
+   "ac_lf_w": 0.03109735643334103,
+   "model_iron_w": 6.67228163057316,
+   "ratio_raw": 3.4321093245029664,
+   "ratio": 4.036829213875709
+  }
+ ],
+ "curves": {
+  "all_machines": {
+   "single": [
+    [
+     1500.0,
+     5.0
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ],
+   "continuous": [
+    [
+     1740.0,
+     5.3
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ]
+  },
+  "kiyota_only": {
+   "single": [
+    [
+     1500.0,
+     1.7
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ],
+   "continuous": [
+    [
+     1740.0,
+     5.3
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ]
+  },
+  "per_machine": {
+   "single": [
+    [
+     154.93333333333334,
+     5.0
+    ],
+    [
+     553.6,
+     1.7
+    ],
+    [
+     1500.0,
+     1.5
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ],
+   "continuous": [
+    [
+     1740.0,
+     5.3
+    ],
+    [
+     2780.0,
+     3.5
+    ]
+   ]
+  }
+ },
+ "chosen": "per_machine",
+ "uncovered": [],
+ "ac_copper_band": [
+  "exact Bessel proximity, not the low-frequency limit",
+  "no proximity in the end turns (2 x stack only)",
+  "no circulating current between the parallel strands",
+  "the 2D field is a few % low (M5d flux deficit), which lowers B^2",
+  "Kiyota torque stroke: model RMS current at or below the measured one at (a) and (b)"
+ ],
+ "stray": "Kiyota subtracts DC copper and mechanical loss only, so stray stays in its iron-and-other and nothing is added or removed. Materu assumed stray at 6 % of the total and subtracted it; it is added back so both machines measure the same quantity, because the thermal model has no stray heat term.",
+ "old_curves": {
+  "single": [
+   [
+    1500.0,
+    3.3
+   ],
+   [
+    2780.0,
+    7.0
+   ]
+  ],
+  "continuous": [
+   [
+    1740.0,
+    10.9
+   ],
+   [
+    2780.0,
+    13.0
+   ]
+  ]
+ },
+ "dc_copper_check": {
+  "kiyota_16p3_a": {
+   "model_w": 6697.124737290001,
+   "table_w": 6800.0
+  },
+  "kiyota_16p3_b": {
+   "model_w": 6030.231129000001,
+   "table_w": 6000.0
+  },
+  "kiyota_16p3_c": {
+   "model_w": 447.1505586756,
+   "table_w": 500.0
+  },
+  "kiyota_15p5_a": {
+   "model_w": 6697.124737290001,
+   "table_w": 6800.0
+  },
+  "kiyota_15p5_b": {
+   "model_w": 6030.231129000001,
+   "table_w": 6000.0
+  },
+  "kiyota_15p5_c": {
+   "model_w": 447.1505586756,
+   "table_w": 500.0
+  }
+ },
+ "srmapp_version": "0.16.0"
+}

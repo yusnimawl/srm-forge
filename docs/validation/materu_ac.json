@@ -1,0 +1,1199 @@
+{
+ "preset": "full",
+ "rows": [
+  {
+   "table": 4,
+   "index": 0,
+   "rpm": 955,
+   "measured_peak": 1.07,
+   "measured_rms": 0.446,
+   "measured_iron_w": 5.6,
+   "measured_copper_w": 2.0,
+   "copper_from_measured_rms_w": 2.0289432,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 4.60622723852561,
+      "error_pct": -17.745942169185536,
+      "cut_edge_rel": [
+       -3.619569225890351,
+       30.25311615161048
+      ]
+     },
+     "wedm": {
+      "iron_w": 4.528236615609826,
+      "error_pct": -19.138631864110245,
+      "cut_edge_rel": [
+       -1.959591960777396,
+       2.6127892810365205
+      ]
+     },
+     "punching": {
+      "iron_w": 4.851643919904591,
+      "error_pct": -13.363501430275157,
+      "cut_edge_rel": [
+       0.0,
+       12.742348937285698
+      ]
+     },
+     "laser": {
+      "iron_w": 4.9693988527558,
+      "error_pct": -11.260734772217848,
+      "cut_edge_rel": [
+       -1.1848005799122707,
+       20.734010148464833
+      ]
+     }
+    },
+    "computed_peak": 0.7741866468972968,
+    "computed_rms": 0.3317901021990452,
+    "valid": true,
+    "iron_w": 4.60622723852561,
+    "error_pct": -17.745942169185536,
+    "iron_uncertainty_pct": 38.80368571258058,
+    "computed_copper_w": 1.122863653555979,
+    "regions": {
+     "stator_pole": 0.8665074519437487,
+     "stator_yoke": 2.752490548299238,
+     "rotor_pole": 0.6982827285339894,
+     "rotor_yoke": 0.28894650974863345
+    },
+    "stray_addback_w": 0.4851063829787233,
+    "f_elec_hz": 63.666666666666664,
+    "conduction": "single pulse",
+    "ac_skin_w": 6.28677324350187e-07,
+    "ac_prox_low_w": 0.0008772252364807773,
+    "ac_prox_lf_w": 0.000877367893214716,
+    "ac_copper_low_w": 0.0008778539138051274,
+    "ac_copper_lf_w": 0.0008779965705390662
+   },
+   "shift_deg": 3.5,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 4.437411235049363,
+      "error_pct": -20.7605136598328,
+      "cut_edge_rel": [
+       -3.5954764082419044,
+       31.387350618762056
+      ]
+     },
+     "wedm": {
+      "iron_w": 4.366528690393116,
+      "error_pct": -22.026273385837214,
+      "cut_edge_rel": [
+       -2.030526665992105,
+       2.707368887989481
+      ]
+     },
+     "punching": {
+      "iron_w": 4.687915095969284,
+      "error_pct": -16.287230429119916,
+      "cut_edge_rel": [
+       0.0,
+       13.120436055850139
+      ]
+     },
+     "laser": {
+      "iron_w": 4.805072220258655,
+      "error_pct": -14.195138923952586,
+      "cut_edge_rel": [
+       -1.2190984746849876,
+       21.334223306987244
+      ]
+     }
+    },
+    "computed_peak": 1.07,
+    "computed_rms": 0.4483602811413403,
+    "valid": true,
+    "iron_w": 4.437411235049363,
+    "error_pct": -20.7605136598328,
+    "iron_uncertainty_pct": 38.814625819228354,
+    "computed_copper_w": 2.0504748053924455,
+    "regions": {
+     "stator_pole": 0.8710531708815651,
+     "stator_yoke": 2.590073549540981,
+     "rotor_pole": 0.7062958822040759,
+     "rotor_yoke": 0.269988632422741
+    },
+    "stray_addback_w": 0.4851063829787233,
+    "f_elec_hz": 63.666666666666664,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.7724735731263935e-06,
+    "ac_prox_low_w": 0.0024976891228702504,
+    "ac_prox_lf_w": 0.0024979470650375378,
+    "ac_copper_low_w": 0.002499461596443377,
+    "ac_copper_lf_w": 0.0024997195386106644
+   }
+  },
+  {
+   "table": 4,
+   "index": 1,
+   "rpm": 729,
+   "measured_peak": 1.54,
+   "measured_rms": 0.629,
+   "measured_iron_w": 9.6,
+   "measured_copper_w": 4.0,
+   "copper_from_measured_rms_w": 4.0355381999999995,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.624927295642354,
+      "error_pct": -41.407007337058815,
+      "cut_edge_rel": [
+       -3.7729235212061174,
+       30.95084100890184
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.523682163865402,
+      "error_pct": -42.46164412640206,
+      "cut_edge_rel": [
+       -2.009150235635937,
+       2.6788669808478938
+      ]
+     },
+     "punching": {
+      "iron_w": 5.9286391496694275,
+      "error_pct": -38.24334219094346,
+      "cut_edge_rel": [
+       0.0,
+       13.053654793036461
+      ]
+     },
+     "laser": {
+      "iron_w": 6.076049452245172,
+      "error_pct": -36.70781820577945,
+      "cut_edge_rel": [
+       -1.2130439665963832,
+       21.22826941543665
+      ]
+     }
+    },
+    "computed_peak": 1.0215976423240838,
+    "computed_rms": 0.4326755716367357,
+    "valid": true,
+    "iron_w": 5.624927295642354,
+    "error_pct": -41.407007337058815,
+    "iron_uncertainty_pct": 38.81062284711194,
+    "computed_copper_w": 1.909523132969995,
+    "regions": {
+     "stator_pole": 1.0587600652100582,
+     "stator_yoke": 3.3880015554764595,
+     "rotor_pole": 0.8318546228584199,
+     "rotor_yoke": 0.34631105209741636
+    },
+    "stray_addback_w": 0.8680851063829786,
+    "f_elec_hz": 48.6,
+    "conduction": "single pulse",
+    "ac_skin_w": 6.304255257760234e-07,
+    "ac_prox_low_w": 0.0008766676975933295,
+    "ac_prox_lf_w": 0.0008767510262212804,
+    "ac_copper_low_w": 0.0008772981231191055,
+    "ac_copper_lf_w": 0.0008773814517470564
+   },
+   "shift_deg": 4.0,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.365551736751884,
+      "error_pct": -44.1088360755012,
+      "cut_edge_rel": [
+       -3.751072480491424,
+       32.68237639214877
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.276117156641569,
+      "error_pct": -45.04044628498365,
+      "cut_edge_rel": [
+       -2.119572996455199,
+       2.8260973286069246
+      ]
+     },
+     "punching": {
+      "iron_w": 5.680662939532277,
+      "error_pct": -40.82642771320545,
+      "cut_edge_rel": [
+       -1.1102230246251565e-14,
+       13.635123476805134
+      ]
+     },
+     "laser": {
+      "iron_w": 5.828199207362055,
+      "error_pct": -39.289591589978585,
+      "cut_edge_rel": [
+       -1.2657105786931022,
+       22.14993512712924
+      ]
+     }
+    },
+    "computed_peak": 1.54,
+    "computed_rms": 0.6264007692927364,
+    "valid": true,
+    "iron_w": 5.365551736751884,
+    "error_pct": -44.1088360755012,
+    "iron_uncertainty_pct": 40.15692922856706,
+    "computed_copper_w": 4.002254822459426,
+    "regions": {
+     "stator_pole": 1.0649450406289513,
+     "stator_yoke": 3.135979408418752,
+     "rotor_pole": 0.8451150371995575,
+     "rotor_yoke": 0.3195122505046235
+    },
+    "stray_addback_w": 0.8680851063829786,
+    "f_elec_hz": 48.6,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.1934408178534863e-06,
+    "ac_prox_low_w": 0.0030876727150996484,
+    "ac_prox_lf_w": 0.0030878573969423144,
+    "ac_copper_low_w": 0.0030898661559175017,
+    "ac_copper_lf_w": 0.0030900508377601677
+   }
+  },
+  {
+   "table": 4,
+   "index": 2,
+   "rpm": 615,
+   "measured_peak": 1.83,
+   "measured_rms": 0.768,
+   "measured_iron_w": 10.4,
+   "measured_copper_w": 6.0,
+   "copper_from_measured_rms_w": 6.0162048,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 6.6371369805046685,
+      "error_pct": -36.18137518745512,
+      "cut_edge_rel": [
+       -3.873491034562182,
+       31.61326467849119
+      ]
+     },
+     "wedm": {
+      "iron_w": 6.513851093590368,
+      "error_pct": -37.366816407784924,
+      "cut_edge_rel": [
+       -2.054130760047934,
+       2.738841013397253
+      ]
+     },
+     "punching": {
+      "iron_w": 7.002204003152339,
+      "error_pct": -32.67111535430443,
+      "cut_edge_rel": [
+       2.220446049250313e-14,
+       13.327716421694635
+      ]
+     },
+     "laser": {
+      "iron_w": 7.179962839877805,
+      "error_pct": -30.96189577040572,
+      "cut_edge_rel": [
+       -1.2378813142192358,
+       21.662922998836763
+      ]
+     }
+    },
+    "computed_peak": 1.279535121441631,
+    "computed_rms": 0.5196780380881535,
+    "valid": true,
+    "iron_w": 6.6371369805046685,
+    "error_pct": -36.18137518745512,
+    "iron_uncertainty_pct": 39.99312641323499,
+    "computed_copper_w": 2.7546656853657536,
+    "regions": {
+     "stator_pole": 1.2645544506796935,
+     "stator_yoke": 4.03144535456569,
+     "rotor_pole": 0.9527489967328222,
+     "rotor_yoke": 0.38838817852646246
+    },
+    "stray_addback_w": 1.0468085106382976,
+    "f_elec_hz": 41.0,
+    "conduction": "single pulse",
+    "ac_skin_w": 6.784169807861724e-07,
+    "ac_prox_low_w": 0.0009269471855137447,
+    "ac_prox_lf_w": 0.0009270125107514138,
+    "ac_copper_low_w": 0.0009276256024945309,
+    "ac_copper_lf_w": 0.0009276909277322
+   },
+   "shift_deg": 4.0,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 6.1118302514756895,
+      "error_pct": -41.23240142811837,
+      "cut_edge_rel": [
+       -3.8503375371939597,
+       33.70789876440177
+      ]
+     },
+     "wedm": {
+      "iron_w": 6.007935528404078,
+      "error_pct": -42.23138914996079,
+      "cut_edge_rel": [
+       -2.1876295224733444,
+       2.9168393632978074
+      ]
+     },
+     "punching": {
+      "iron_w": 6.482861498127944,
+      "error_pct": -37.66479328723131,
+      "cut_edge_rel": [
+       0.0,
+       14.029854128678277
+      ]
+     },
+     "laser": {
+      "iron_w": 6.6561064527092,
+      "error_pct": -35.99897641625769,
+      "cut_edge_rel": [
+       -1.3013986165345992,
+       22.774475789355677
+      ]
+     }
+    },
+    "computed_peak": 1.83,
+    "computed_rms": 0.7900802473528126,
+    "valid": true,
+    "iron_w": 6.1118302514756895,
+    "error_pct": -41.23240142811837,
+    "iron_uncertainty_pct": 41.22403836250828,
+    "computed_copper_w": 6.36711333202223,
+    "regions": {
+     "stator_pole": 1.226740366666702,
+     "stator_yoke": 3.595933760819345,
+     "rotor_pole": 0.9389301406359947,
+     "rotor_yoke": 0.3502259833536483
+    },
+    "stray_addback_w": 1.0468085106382976,
+    "f_elec_hz": 41.0,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.2997646420404427e-06,
+    "ac_prox_low_w": 0.003229683093530901,
+    "ac_prox_lf_w": 0.0032298235515805887,
+    "ac_copper_low_w": 0.0032319828581729416,
+    "ac_copper_lf_w": 0.003232123316222629
+   }
+  },
+  {
+   "table": 4,
+   "index": 3,
+   "rpm": 550,
+   "measured_peak": 2.13,
+   "measured_rms": 0.888,
+   "measured_iron_w": 10.5,
+   "measured_copper_w": 8.0,
+   "copper_from_measured_rms_w": 8.043148799999999,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 7.454002070089918,
+      "error_pct": -29.009504094381732,
+      "cut_edge_rel": [
+       -3.939644906476225,
+       32.29292347337689
+      ]
+     },
+     "wedm": {
+      "iron_w": 7.313836351225377,
+      "error_pct": -30.344415702615454,
+      "cut_edge_rel": [
+       -2.098700143771637,
+       2.7982668583621972
+      ]
+     },
+     "punching": {
+      "iron_w": 7.873753490398194,
+      "error_pct": -25.0118715200172,
+      "cut_edge_rel": [
+       0.0,
+       13.590963332694983
+      ]
+     },
+     "laser": {
+      "iron_w": 8.077585671309967,
+      "error_pct": -23.070612654190793,
+      "cut_edge_rel": [
+       -1.2617147573918297,
+       22.08000825435723
+      ]
+     }
+    },
+    "computed_peak": 1.657712845316849,
+    "computed_rms": 0.6034666897678717,
+    "valid": true,
+    "iron_w": 7.454002070089918,
+    "error_pct": -29.009504094381732,
+    "iron_uncertainty_pct": 41.018226373340106,
+    "computed_copper_w": 3.7145548657258054,
+    "regions": {
+     "stator_pole": 1.4413510890660448,
+     "stator_yoke": 4.56451842580619,
+     "rotor_pole": 1.0360799391357733,
+     "rotor_yoke": 0.4120526160819098
+    },
+    "stray_addback_w": 1.180851063829787,
+    "f_elec_hz": 36.666666666666664,
+    "conduction": "single pulse",
+    "ac_skin_w": 9.047243207649052e-07,
+    "ac_prox_low_w": 0.001133477073031844,
+    "ac_prox_lf_w": 0.0011335506711004674,
+    "ac_copper_low_w": 0.001134381797352609,
+    "ac_copper_lf_w": 0.0011344553954212324
+   },
+   "shift_deg": 3.0,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 7.387527193792225,
+      "error_pct": -29.64259815435976,
+      "cut_edge_rel": [
+       -3.937023307832066,
+       33.74275480631963
+      ]
+     },
+     "wedm": {
+      "iron_w": 7.255537551203033,
+      "error_pct": -30.899642369494927,
+      "cut_edge_rel": [
+       -2.189486633922788,
+       2.919315511897058
+      ]
+     },
+     "punching": {
+      "iron_w": 7.831970110572069,
+      "error_pct": -25.4098084707422,
+      "cut_edge_rel": [
+       2.220446049250313e-14,
+       14.082502369601757
+      ]
+     },
+     "laser": {
+      "iron_w": 8.042053420364033,
+      "error_pct": -23.40901504415207,
+      "cut_edge_rel": [
+       -1.3061546523677081,
+       22.857706416435096
+      ]
+     }
+    },
+    "computed_peak": 2.13,
+    "computed_rms": 0.8705244455989692,
+    "valid": true,
+    "iron_w": 7.387527193792225,
+    "error_pct": -29.64259815435976,
+    "iron_uncertainty_pct": 41.72549896198848,
+    "computed_copper_w": 7.729690665931005,
+    "regions": {
+     "stator_pole": 1.4837310196861428,
+     "stator_yoke": 4.432398372248933,
+     "rotor_pole": 1.0713771730186776,
+     "rotor_yoke": 0.4000206288384722
+    },
+    "stray_addback_w": 1.180851063829787,
+    "f_elec_hz": 36.666666666666664,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.560875212056255e-06,
+    "ac_prox_low_w": 0.0034363665901594276,
+    "ac_prox_lf_w": 0.0034365794500559967,
+    "ac_copper_low_w": 0.003438927465371484,
+    "ac_copper_lf_w": 0.003439140325268053
+   }
+  },
+  {
+   "table": 4,
+   "index": 4,
+   "rpm": 486,
+   "measured_peak": 2.54,
+   "measured_rms": 1.051,
+   "measured_iron_w": 10.7,
+   "measured_copper_w": 11.3,
+   "copper_from_measured_rms_w": 11.2669302,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 8.112998326887793,
+      "error_pct": -24.177585730020628,
+      "cut_edge_rel": [
+       -4.000051237131164,
+       33.1449175342966
+      ]
+     },
+     "wedm": {
+      "iron_w": 7.959836028709486,
+      "error_pct": -25.60900907748144,
+      "cut_edge_rel": [
+       -2.1528306757417126,
+       2.8704409009889575
+      ]
+     },
+     "punching": {
+      "iron_w": 8.584511779006668,
+      "error_pct": -19.770917953208702,
+      "cut_edge_rel": [
+       0.0,
+       13.909425996863579
+      ]
+     },
+     "laser": {
+      "iron_w": 8.811951076738662,
+      "error_pct": -17.64531703982558,
+      "cut_edge_rel": [
+       -1.290516116983309,
+       22.584032047208026
+      ]
+     }
+    },
+    "computed_peak": 2.54,
+    "computed_rms": 0.762788437997191,
+    "valid": true,
+    "iron_w": 8.112998326887793,
+    "error_pct": -24.177585730020628,
+    "iron_uncertainty_pct": 49.309343031202694,
+    "computed_copper_w": 5.934831251650382,
+    "regions": {
+     "stator_pole": 1.6056269156518814,
+     "stator_yoke": 5.0006097243681,
+     "rotor_pole": 1.0875953490854726,
+     "rotor_yoke": 0.41916633778233847
+    },
+    "stray_addback_w": 1.404255319148936,
+    "f_elec_hz": 32.4,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.1370449364486403e-06,
+    "ac_prox_low_w": 0.0021229352823364787,
+    "ac_prox_lf_w": 0.002123073769160502,
+    "ac_copper_low_w": 0.0021250723272729275,
+    "ac_copper_lf_w": 0.0021252108140969506
+   },
+   "shift_deg": 0.0,
+   "shifted": null
+  },
+  {
+   "table": 5,
+   "index": 0,
+   "rpm": 2324,
+   "measured_peak": 2.67,
+   "measured_rms": 0.87,
+   "measured_iron_w": 20.6,
+   "measured_copper_w": 7.7,
+   "copper_from_measured_rms_w": 7.72038,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 4.529799991493781,
+      "error_pct": -78.01067965294281,
+      "cut_edge_rel": [
+       -3.098812168131837,
+       31.96159636568099
+      ]
+     },
+     "wedm": {
+      "iron_w": 4.482856154097152,
+      "error_pct": -78.2385623587517,
+      "cut_edge_rel": [
+       -2.0840765958199947,
+       2.778768794426645
+      ]
+     },
+     "punching": {
+      "iron_w": 4.808945646447465,
+      "error_pct": -76.65560365802202,
+      "cut_edge_rel": [
+       -2.220446049250313e-14,
+       13.085476915050108
+      ]
+     },
+     "laser": {
+      "iron_w": 4.928807260242358,
+      "error_pct": -76.07375116387205,
+      "cut_edge_rel": [
+       -1.215929204229016,
+       21.278761074007726
+      ]
+     }
+    },
+    "computed_peak": 1.8085155788458123,
+    "computed_rms": 0.5899014993732725,
+    "valid": true,
+    "iron_w": 4.529799991493781,
+    "error_pct": -78.01067965294281,
+    "iron_uncertainty_pct": 38.925808818712476,
+    "computed_copper_w": 3.5494345454209175,
+    "regions": {
+     "stator_pole": 1.0808324707818826,
+     "stator_yoke": 2.289254094857276,
+     "rotor_pole": 0.9112076822749774,
+     "rotor_yoke": 0.2485057435796447
+    },
+    "stray_addback_w": 1.8063829787234043,
+    "f_elec_hz": 154.93333333333334,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.6148318192448025e-05,
+    "ac_prox_low_w": 0.02278484072173823,
+    "ac_prox_lf_w": 0.022793388441905624,
+    "ac_copper_low_w": 0.022800989039930677,
+    "ac_copper_lf_w": 0.022809536760098073
+   },
+   "shift_deg": 5.0,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 4.551487503936617,
+      "error_pct": -77.90540046632711,
+      "cut_edge_rel": [
+       -3.054453177931249,
+       35.347502687852895
+      ]
+     },
+     "wedm": {
+      "iron_w": 4.516727118060278,
+      "error_pct": -78.07414020359089,
+      "cut_edge_rel": [
+       -2.308367676539491,
+       3.0778235687193733
+      ]
+     },
+     "punching": {
+      "iron_w": 4.874163375927177,
+      "error_pct": -76.33901273821759,
+      "cut_edge_rel": [
+       0.0,
+       14.208559226121654
+      ]
+     },
+     "laser": {
+      "iron_w": 5.0060773549836615,
+      "error_pct": -75.69865361658417,
+      "cut_edge_rel": [
+       -1.3175383609000946,
+       23.056921315751566
+      ]
+     }
+    },
+    "computed_peak": 2.67,
+    "computed_rms": 0.9442040141501356,
+    "valid": true,
+    "iron_w": 4.551487503936617,
+    "error_pct": -77.90540046632711,
+    "iron_uncertainty_pct": 39.42666606733713,
+    "computed_copper_w": 9.09351644743974,
+    "regions": {
+     "stator_pole": 1.1652168153691287,
+     "stator_yoke": 2.178209896939846,
+     "rotor_pole": 0.9725307348633769,
+     "rotor_yoke": 0.2355300567642654
+    },
+    "stray_addback_w": 1.8063829787234043,
+    "f_elec_hz": 154.93333333333334,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.8367159705087853e-05,
+    "ac_prox_low_w": 0.04003631123287402,
+    "ac_prox_lf_w": 0.040042168482141954,
+    "ac_copper_low_w": 0.04006467839257911,
+    "ac_copper_lf_w": 0.040070535641847045
+   }
+  },
+  {
+   "table": 5,
+   "index": 1,
+   "rpm": 1806,
+   "measured_peak": 3.28,
+   "measured_rms": 1.067,
+   "measured_iron_w": 11.3,
+   "measured_copper_w": 11.6,
+   "copper_from_measured_rms_w": 11.612587799999998,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.116108623351077,
+      "error_pct": -54.72470244822056,
+      "cut_edge_rel": [
+       -3.265526234888372,
+       33.103194937499225
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.05829777603081,
+      "error_pct": -55.23630286698398,
+      "cut_edge_rel": [
+       -2.1599563097762453,
+       2.8799417463683197
+      ]
+     },
+     "punching": {
+      "iron_w": 5.440536714832094,
+      "error_pct": -51.85365739086643,
+      "cut_edge_rel": [
+       -1.1102230246251565e-14,
+       13.55094138346702
+      ]
+     },
+     "laser": {
+      "iron_w": 5.5809641321983605,
+      "error_pct": -50.61093688320035,
+      "cut_edge_rel": [
+       -1.258092813713818,
+       22.0166242399918
+      ]
+     }
+    },
+    "computed_peak": 2.310626475773399,
+    "computed_rms": 0.7589379071086901,
+    "valid": true,
+    "iron_w": 5.116108623351077,
+    "error_pct": -54.72470244822056,
+    "iron_uncertainty_pct": 39.14398636329919,
+    "computed_copper_w": 5.875064817834491,
+    "regions": {
+     "stator_pole": 1.207027516698745,
+     "stator_yoke": 2.5937086351664216,
+     "rotor_pole": 1.0209119693832143,
+     "rotor_yoke": 0.2944605021026966
+    },
+    "stray_addback_w": 1.4617021276595743,
+    "f_elec_hz": 120.4,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.552398986199642e-05,
+    "ac_prox_low_w": 0.021905828758949634,
+    "ac_prox_lf_w": 0.02191016434627802,
+    "ac_copper_low_w": 0.021921352748811632,
+    "ac_copper_lf_w": 0.021925688336140017
+   },
+   "shift_deg": 4.5,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.180670946430254,
+      "error_pct": -54.153354456369435,
+      "cut_edge_rel": [
+       -3.25107025313075,
+       36.14123034046703
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.133206456512089,
+      "error_pct": -54.57339419015851,
+      "cut_edge_rel": [
+       -2.3564756874401627,
+       3.141967583253602
+      ]
+     },
+     "punching": {
+      "iron_w": 5.5513191020718935,
+      "error_pct": -50.87328228254962,
+      "cut_edge_rel": [
+       0.0,
+       14.566143589883662
+      ]
+     },
+     "laser": {
+      "iron_w": 5.705340647127214,
+      "error_pct": -49.51025975993617,
+      "cut_edge_rel": [
+       -1.3498014805905956,
+       23.621525910335418
+      ]
+     }
+    },
+    "computed_peak": 3.28,
+    "computed_rms": 1.167716850401521,
+    "valid": true,
+    "iron_w": 5.180670946430254,
+    "error_pct": -54.153354456369435,
+    "iron_uncertainty_pct": 39.91996246290126,
+    "computed_copper_w": 13.908338955658806,
+    "regions": {
+     "stator_pole": 1.293816001325661,
+     "stator_yoke": 2.5254393063410143,
+     "rotor_pole": 1.076860720652849,
+     "rotor_yoke": 0.28455491811073
+    },
+    "stray_addback_w": 1.4617021276595743,
+    "f_elec_hz": 120.4,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.5713571819219294e-05,
+    "ac_prox_low_w": 0.036281305783179056,
+    "ac_prox_lf_w": 0.036285178258935555,
+    "ac_copper_low_w": 0.03630701935499828,
+    "ac_copper_lf_w": 0.036310891830754775
+   }
+  },
+  {
+   "table": 5,
+   "index": 2,
+   "rpm": 1458,
+   "measured_peak": 4.04,
+   "measured_rms": 1.356,
+   "measured_iron_w": 7.3,
+   "measured_copper_w": 18.8,
+   "copper_from_measured_rms_w": 18.7551072,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.72890949643892,
+      "error_pct": -21.521787720014792,
+      "cut_edge_rel": [
+       -3.40673666098813,
+       33.95478461601864
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.659050030594362,
+      "error_pct": -22.478766704186818,
+      "cut_edge_rel": [
+       -2.214318544066596,
+       2.9524247254221203
+      ]
+     },
+     "punching": {
+      "iron_w": 6.099131360242016,
+      "error_pct": -16.45025533915047,
+      "cut_edge_rel": [
+       0.0,
+       13.90503066335027
+      ]
+     },
+     "laser": {
+      "iron_w": 6.260671567068619,
+      "error_pct": -14.23737579358056,
+      "cut_edge_rel": [
+       -1.2901188402559716,
+       22.577079704479598
+      ]
+     }
+    },
+    "computed_peak": 2.8405013338605167,
+    "computed_rms": 0.9467997575910371,
+    "valid": true,
+    "iron_w": 5.72890949643892,
+    "error_pct": -21.521787720014792,
+    "iron_uncertainty_pct": 39.52243281237134,
+    "computed_copper_w": 9.143583765939354,
+    "regions": {
+     "stator_pole": 1.346596674581787,
+     "stator_yoke": 2.9108759036407594,
+     "rotor_pole": 1.133220885128937,
+     "rotor_yoke": 0.3382160330874363
+    },
+    "stray_addback_w": 1.6659574468085105,
+    "f_elec_hz": 97.2,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.4752077167017536e-05,
+    "ac_prox_low_w": 0.020817402374718248,
+    "ac_prox_lf_w": 0.02081985233260631,
+    "ac_copper_low_w": 0.020832154451885267,
+    "ac_copper_lf_w": 0.02083460440977333
+   },
+   "shift_deg": 4.5,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 5.775805634277569,
+      "error_pct": -20.87937487291001,
+      "cut_edge_rel": [
+       -3.4071083247576905,
+       36.862056226100925
+      ]
+     },
+     "wedm": {
+      "iron_w": 5.716404661516817,
+      "error_pct": -21.69308682853675,
+      "cut_edge_rel": [
+       -2.403380970410307,
+       3.204507960547054
+      ]
+     },
+     "punching": {
+      "iron_w": 6.193398084408576,
+      "error_pct": -15.158930350567445,
+      "cut_edge_rel": [
+       0.0,
+       14.879886526225983
+      ]
+     },
+     "laser": {
+      "iron_w": 6.368935342899518,
+      "error_pct": -12.754310371239475,
+      "cut_edge_rel": [
+       -1.3780737991526348,
+       24.11629148517147
+      ]
+     }
+    },
+    "computed_peak": 4.04,
+    "computed_rms": 1.4664205836696904,
+    "valid": true,
+    "iron_w": 5.775805634277569,
+    "error_pct": -20.87937487291001,
+    "iron_uncertainty_pct": 40.69157740858945,
+    "computed_copper_w": 21.933971147743588,
+    "regions": {
+     "stator_pole": 1.4275837548388166,
+     "stator_yoke": 2.8443044694888826,
+     "rotor_pole": 1.177080027755203,
+     "rotor_yoke": 0.3268373821946672
+    },
+    "stray_addback_w": 1.6659574468085105,
+    "f_elec_hz": 97.2,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.3981567045575615e-05,
+    "ac_prox_low_w": 0.03385638838319451,
+    "ac_prox_lf_w": 0.03385861740713095,
+    "ac_copper_low_w": 0.03388036995024009,
+    "ac_copper_lf_w": 0.033882598974176524
+   }
+  },
+  {
+   "table": 5,
+   "index": 3,
+   "rpm": 1150,
+   "measured_peak": 4.94,
+   "measured_rms": 1.712,
+   "measured_iron_w": 15.5,
+   "measured_copper_w": 29.9,
+   "copper_from_measured_rms_w": 29.895628799999997,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 6.616088505336313,
+      "error_pct": -57.315558030088305,
+      "cut_edge_rel": [
+       -3.563813910239688,
+       34.581856295626736
+      ]
+     },
+     "wedm": {
+      "iron_w": 6.527639875066275,
+      "error_pct": -57.88619435441113,
+      "cut_edge_rel": [
+       -2.2571167377000934,
+       3.0094889836001393
+      ]
+     },
+     "punching": {
+      "iron_w": 7.046954710130379,
+      "error_pct": -54.53577606367498,
+      "cut_edge_rel": [
+       0.0,
+       14.19019948367195
+      ]
+     },
+     "laser": {
+      "iron_w": 7.237426506490667,
+      "error_pct": -53.30692576457634,
+      "cut_edge_rel": [
+       -1.3158806945360313,
+       23.0279121543806
+      ]
+     }
+    },
+    "computed_peak": 3.56681092501937,
+    "computed_rms": 1.2295166165404667,
+    "valid": true,
+    "iron_w": 6.616088505336313,
+    "error_pct": -57.315558030088305,
+    "iron_uncertainty_pct": 40.42072358302564,
+    "computed_copper_w": 15.419453325560992,
+    "regions": {
+     "stator_pole": 1.557584435889948,
+     "stator_yoke": 3.379701902505923,
+     "rotor_pole": 1.2854249211284832,
+     "rotor_yoke": 0.39337724581195876
+    },
+    "stray_addback_w": 2.8978723404255318,
+    "f_elec_hz": 76.66666666666667,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.3688089146914128e-05,
+    "ac_prox_low_w": 0.01931871020410366,
+    "ac_prox_lf_w": 0.019320095038440857,
+    "ac_copper_low_w": 0.019332398293250574,
+    "ac_copper_lf_w": 0.01933378312758777
+   },
+   "shift_deg": 4.5,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 6.299472462997193,
+      "error_pct": -59.358242174211654,
+      "cut_edge_rel": [
+       -3.573551469801939,
+       37.35764413228535
+      ]
+     },
+     "wedm": {
+      "iron_w": 6.226079754155982,
+      "error_pct": -59.8317435215743,
+      "cut_edge_rel": [
+       -2.4368814397007554,
+       3.249175252934311
+      ]
+     },
+     "punching": {
+      "iron_w": 6.755457412587235,
+      "error_pct": -56.41640378975977,
+      "cut_edge_rel": [
+       0.0,
+       15.123324716225174
+      ]
+     },
+     "laser": {
+      "iron_w": 6.950057366981877,
+      "error_pct": -55.16092021302015,
+      "cut_edge_rel": [
+       -1.3999881160632,
+       24.499792031105972
+      ]
+     }
+    },
+    "computed_peak": 4.94,
+    "computed_rms": 1.882565934507555,
+    "valid": true,
+    "iron_w": 6.299472462997193,
+    "error_pct": -59.358242174211654,
+    "iron_uncertainty_pct": 41.36503945000201,
+    "computed_copper_w": 36.149355877236694,
+    "regions": {
+     "stator_pole": 1.5358238342003443,
+     "stator_yoke": 3.166422712038488,
+     "rotor_pole": 1.23748928050204,
+     "rotor_yoke": 0.3597366362563212
+    },
+    "stray_addback_w": 2.8978723404255318,
+    "f_elec_hz": 76.66666666666667,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.158783972915477e-05,
+    "ac_prox_low_w": 0.03048912293314599,
+    "ac_prox_lf_w": 0.030490412794956165,
+    "ac_copper_low_w": 0.030510710772875146,
+    "ac_copper_lf_w": 0.03051200063468532
+   }
+  },
+  {
+   "table": 5,
+   "index": 4,
+   "rpm": 1004,
+   "measured_peak": 5.66,
+   "measured_rms": 2.0,
+   "measured_iron_w": 22.9,
+   "measured_copper_w": 40.8,
+   "copper_from_measured_rms_w": 40.8,
+   "nominal": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 7.152964619248188,
+      "error_pct": -68.7643466408376,
+      "cut_edge_rel": [
+       -3.65302713601825,
+       34.91318326422923
+      ]
+     },
+     "wedm": {
+      "iron_w": 7.052503418748101,
+      "error_pct": -69.20304183952794,
+      "cut_edge_rel": [
+       -2.2805878781039235,
+       3.04078383747195
+      ]
+     },
+     "punching": {
+      "iron_w": 7.620358906881101,
+      "error_pct": -66.72332355073755,
+      "cut_edge_rel": [
+       0.0,
+       14.343694997341249
+      ]
+     },
+     "laser": {
+      "iron_w": 7.828557200082196,
+      "error_pct": -65.81416069833102,
+      "cut_edge_rel": [
+       -1.329736041265106,
+       23.27038072213945
+      ]
+     }
+    },
+    "computed_peak": 4.061728224822286,
+    "computed_rms": 1.4459605536207387,
+    "valid": true,
+    "iron_w": 7.152964619248188,
+    "error_pct": -68.7643466408376,
+    "iron_uncertainty_pct": 41.11899447636462,
+    "computed_copper_w": 21.32617961079737,
+    "regions": {
+     "stator_pole": 1.6930248979871738,
+     "stator_yoke": 3.6700878375719923,
+     "rotor_pole": 1.3686604559966993,
+     "rotor_yoke": 0.4211914276923221
+    },
+    "stray_addback_w": 4.06595744680851,
+    "f_elec_hz": 66.93333333333334,
+    "conduction": "single pulse",
+    "ac_skin_w": 1.2999942986997182e-05,
+    "ac_prox_low_w": 0.018351355938825926,
+    "ac_prox_lf_w": 0.01835236183005215,
+    "ac_copper_low_w": 0.018364355881812924,
+    "ac_copper_lf_w": 0.018365361773039147
+   },
+   "shift_deg": 4.5,
+   "shifted": {
+    "cut": {
+     "unspecified": {
+      "iron_w": 6.67228163057316,
+      "error_pct": -70.8633989931303,
+      "cut_edge_rel": [
+       -3.6643372468911806,
+       37.506560522636946
+      ]
+     },
+     "wedm": {
+      "iron_w": 6.589169667010047,
+      "error_pct": -71.22633333183386,
+      "cut_edge_rel": [
+       -2.4492150847390204,
+       3.2656201129853235
+      ]
+     },
+     "punching": {
+      "iron_w": 7.153419474590287,
+      "error_pct": -68.76236037296819,
+      "cut_edge_rel": [
+       2.220446049250313e-14,
+       15.215787657942247
+      ]
+     },
+     "laser": {
+      "iron_w": 7.360743116025629,
+      "error_pct": -67.85701696058678,
+      "cut_edge_rel": [
+       -1.4083064587865124,
+       24.64536302876357
+      ]
+     }
+    },
+    "computed_peak": 5.66,
+    "computed_rms": 2.2170090010008607,
+    "valid": true,
+    "iron_w": 6.67228163057316,
+    "error_pct": -70.8633989931303,
+    "iron_uncertainty_pct": 41.727537894312405,
+    "computed_copper_w": 50.1343148872921,
+    "regions": {
+     "stator_pole": 1.6158068579842502,
+     "stator_yoke": 3.4087949699300655,
+     "rotor_pole": 1.2709065097471732,
+     "rotor_yoke": 0.37677329291167133
+    },
+    "stray_addback_w": 4.06595744680851,
+    "f_elec_hz": 66.93333333333334,
+    "conduction": "single pulse",
+    "ac_skin_w": 2.1975960751353933e-05,
+    "ac_prox_low_w": 0.03107406134377682,
+    "ac_prox_lf_w": 0.031075380472589675,
+    "ac_copper_low_w": 0.031096037304528173,
+    "ac_copper_lf_w": 0.03109735643334103
+   }
+  }
+ ]
+}
