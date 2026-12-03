@@ -20,8 +20,11 @@ from pathlib import Path
 import numpy as np
 
 import kiyota_18_12 as k18
+from srmapp.copper import ac_copper_parts
 from srmapp.drive.envelope import min_copper_stroke
 from srmapp.losses import iron_uncertainty, phase_current_samples, stroke_losses
+from srmapp.sizing.winding import Winding
+from srmapp.wire import RoundWire
 from srmcore.maps import build_map
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
 from srmcore.maps.stroke import DEFAULT_STROKE_ANGLES, stroke_angles
@@ -32,6 +35,8 @@ IMAGE_FACTOR = 1.5
 I_MAX = 300.0
 COPPER_ALPHA, T_COIL_C = 0.00393, 75.0
 R_PHASE = k18.R_PHASE_20C * (1 + COPPER_ALPHA * (T_COIL_C - 20.0))
+WIRE = RoundWire(diameter=k18.WIRE_D, outer_diameter=k18.WIRE_D)     # insulation does not enter the AC loss
+TABLE_III_COPPER_W = {"a": 6800.0, "b": 6000.0, "c": 500.0}           # 2014 Table III, copper loss (DC)
 MEASURED_L = (1.2e-3, 9.1e-3)                       # unaligned, aligned at 10 A (2014 Table II)
 FIG16_RPM = 13900.0
 FIG16_KW = (14.68, 17.22, 21.94, 22.36, 30.03, 59.06, 99.46)
@@ -76,6 +81,26 @@ def match_rms(result, machine, rpm, torque, rms):
     return best
 
 
+def kiyota_winding(peak: float) -> Winding:
+    """The 18/12 phase: 20 turns per pole of 9 parallel 0.9 mm strands, one path, R_PHASE at T_COIL_C."""
+    return Winding(turns=k18.TURNS_PER_POLE, strands=k18.WIRES, copper_area=k18.COPPER_AREA / k18.TURNS_PER_POLE,
+                   current=peak, resistance=R_PHASE, copper_mass=0.0, wire=0, paths=1)
+
+
+def ac_copper(sl, trace, machine, rpm: float) -> dict:
+    """Skin and proximity loss (W, all phases, T_COIL_C) of a stroke from its own coil field: the low estimate (exact
+    proximity) and the low-frequency one."""
+    f = sl.fields
+    tau = f.stator.pitch
+    phase = phase_current_samples(trace.current, f.angles, tau, machine.n_phases)[:, 0]
+    args = (kiyota_winding(float(trace.current.max())), WIRE, phase, tau / (rpm * 2 * math.pi / 60), f.b_coil,
+            f.coil_side, f.coil_areas, machine, T_COIL_C)
+    skin, prox_low = ac_copper_parts(*args, exact_proximity=True)
+    _, prox_lf = ac_copper_parts(*args)
+    return dict(ac_skin_w=skin, ac_prox_low_w=prox_low, ac_prox_lf_w=prox_lf,
+                ac_copper_low_w=skin + prox_low, ac_copper_lf_w=skin + prox_lf)
+
+
 def losses(trace, static, d, angles, tau, rpm, iron_meas, solver, workers, cache_dir, fractions):
     phase = phase_current_samples(trace.current, angles, tau, d.machine.n_phases)
     with k18.waivers():
@@ -85,7 +110,7 @@ def losses(trace, static, d, angles, tau, rpm, iron_meas, solver, workers, cache
     return dict(torque_model=trace.torque_avg, computed_peak=float(trace.current.max()), computed_rms=trace.i_rms,
                 model_iron_w=sl.iron_w, cut_edge_low_w=sl.iron_w * (1 + lo), cut_edge_high_w=sl.iron_w * (1 + hi),
                 iron_uncertainty_pct=100 * iron_uncertainty(list(sl.sides)), valid=trace.valid,
-                ratio_measured_over_model=iron_meas / sl.iron_w)
+                ratio_measured_over_model=iron_meas / sl.iron_w, **ac_copper(sl, trace, d.machine, rpm))
 
 
 def run(preset="full", points=None, workers=None, cache_dir=None, solver="ngsolve", stator_yoke=k18.STATOR_YOKE,
@@ -126,6 +151,11 @@ def run(preset="full", points=None, workers=None, cache_dir=None, solver="ngsolv
                     f"rms {c['computed_rms']:.1f} A")
             else:
                 log(f"{name} [{variant}]: none" + (" (no measured RMS)" if variant == "current" and rms is None else ""))
+        row["dc_copper_check"] = None
+        if name in TABLE_III_COPPER_W:
+            row["dc_copper_check"] = dict(model_w=3 * rms**2 * R_PHASE, table_w=TABLE_III_COPPER_W[name])
+            log(f"{name}: DC copper {row['dc_copper_check']['model_w']:.0f} W (3 I_rms^2 R) vs "
+                f"{TABLE_III_COPPER_W[name]:.0f} W (Table III)")
         out.append(row)
     return dict(preset=preset, stator_yoke=stator_yoke, r_phase=R_PHASE, inductance=inductance, points=out)
 
@@ -152,7 +182,7 @@ def main():
     out = run(preset, points, workers, cache_dir, stator_yoke=yoke)
     print(f"\nKiyota 18/12, preset {preset}, stator yoke {1e3 * yoke:.1f} mm, R {1e3 * R_PHASE:.1f} mohm at 75 C.")
     print("| Point | rpm | f_e (Hz) | T target (N·m) | Variant | conduction | peak meas/comp (A) | rms meas/comp (A) | "
-          "iron meas (W) | iron model (W) | cut-edge range (W) | +/- | meas/model |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+          "iron meas (W) | iron model (W) | cut-edge range (W) | +/- | meas/model | ac low (W) | ac lf (W) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in out["points"]:
         for v in ("torque", "current"):
             c = r[v]
@@ -163,7 +193,8 @@ def main():
             print(f"| {r['name']} | {r['rpm']:.0f} | {r['f_elec_hz']:.0f} | {r['torque_target']:.1f} | {v} | {c['conduction']} | "
                   f"{mp} / {c['computed_peak']:.0f} | {mr} / {c['computed_rms']:.1f} | {r['measured_iron_w']:.0f} | "
                   f"{c['model_iron_w']:.0f} | {c['cut_edge_low_w']:.0f} to {c['cut_edge_high_w']:.0f} | "
-                  f"{c['iron_uncertainty_pct']:.0f} % | {c['ratio_measured_over_model']:.2f} |")
+                  f"{c['iron_uncertainty_pct']:.0f} % | {c['ratio_measured_over_model']:.2f} | "
+                  f"{c['ac_copper_low_w']:.0f} | {c['ac_copper_lf_w']:.0f} |")
     if json_path:
         Path(json_path).parent.mkdir(parents=True, exist_ok=True)
         Path(json_path).write_text(json.dumps(out, indent=1))
