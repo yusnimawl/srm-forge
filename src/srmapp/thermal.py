@@ -569,10 +569,10 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
     notes: list[str] = []
     if setup.placeholder:
         notes.append("cooling uses owner placeholders (ambient, housing or jacket dimensions and flow): ratings are not final")
-    notes.append(f"iron loss rated at x{K_IRON_HI[0][1]:g} up to {K_IRON_HI[0][0]:g} Hz rising to "
-                 f"x{K_IRON_HI[-1][1]:g} at {K_IRON_HI[-1][0]:g} Hz for single-pulse strokes, and "
-                 f"x{K_IRON_HI_CONTINUOUS[0][1]:g} to x{K_IRON_HI_CONTINUOUS[-1][1]:g} for continuous-conduction "
-                 f"strokes (K_IRON_HI, K_IRON_HI_CONTINUOUS)")
+    nodes = ", ".join(f"x{k:g} at {f:.0f} Hz" for f, k in K_IRON_HI)
+    cont = ", ".join(f"x{k:g} at {f:.0f} Hz" for f, k in K_IRON_HI_CONTINUOUS)
+    notes.append(f"iron loss rated at {nodes} (linear between) for single-pulse strokes, and {cont} for "
+                 f"continuous-conduction strokes (K_IRON_HI, K_IRON_HI_CONTINUOUS)")
     probe = mechanical_loss(machine, req.bearing, req.max_speed_rpm)
     notes.extend(probe.notes)
     notes.append("windage heats the rotor iron and bearing friction heats the end caps; the rated set takes the high end of both bands")
