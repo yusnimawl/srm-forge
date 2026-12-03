@@ -319,3 +319,18 @@ Headroom to the hot-spot limit, 6/4, winding 30x1, peak transient: nominal +46.0
 What it means: the iron factor (3.3 to 13 times the model, taken from Kiyota 18/12) causes the failure. Research on it is in `docs/research/iron-loss-factor.md`: the factor is probably not an iron-loss error, and AC copper loss is likely counted twice.
 
 Next: re-derive the iron factor (remove the AC copper double count; check on Kiyota, Materu and Newcastle). Plan in progress.
+
+### After the iron factor re-derivation, srmapp 0.17.0 (2026-12-04)
+
+Same script, new output `runs/rated-row-diagnosis-k17/` (`summary.md`, `checks.jsonl`; git-ignored): the two smoke finalists, 12 windings each, 312 checks, about 8 h, 0 errors. Factor change: `docs/r3-loss-results.md` "Iron factor without the AC copper double count".
+
+- The iron row passes alone on all 24 windings (it failed on all 24 before). Every other row passes alone, except `em_torque` on the last winding of each family (33x1, 66x2; 46x1, 92x2), as before. Nominal passes on every winding.
+- No winding passes the full rated set. All failures are at 6630 r/min (base speed).
+- 6/4 (d41eff3ddb1a): 9 windings fail on the hot spot (peak transient at 6630 r/min), over the limit by 9.1 to 22.3 K (30x1 -9.2 K, 59x2 -9.1 K, 32x1 -22.3 K). 33x1, 65x2 and 66x2 fail with "no stroke reaches the required torque" (headroom still +8.8 to +10.2 K); 33x1 and 66x2 also fail the `em_torque` row alone.
+- 8/6 (0981911c9c8e): all 12 fail with "no stroke reaches the required torque" at 6630 r/min with 48 to 52 K of heat headroom left. EM ratio of the rated set 1.106 to 1.153 (needs 1.232, the stack target; the stack solve stopped at the length limit). This is an EM-margin limit, not a heat limit.
+
+Row cost on the 6/4 30x1 (headroom to the hot-spot limit, peak transient): nominal +46.0 K; iron -18.4, liner -11.3, em_torque -10.4, contact -9.5, mechanical_loss -2.0, lamination_k -1.9, cross_wire -1.2, cooling_h -0.1, end_winding_model -0.1, air_gap and thermal_mesh 0; the sum is 54.9 K; all rows together -9.2 K (a change of -55.2 K). The 59x2 winding reads the same way (iron -18.2, liner -11.1, em_torque -10.9, contact -8.3).
+
+What it means: the iron factor is no longer the single cause. The unfavourable end of each stacked row (liner, EM torque, contact) costs about 10 K each and together they exceed the 46 K of headroom. The 8/6 needs more EM margin (a longer stack, or a lower rated torque), not more cooling. Owner question open: the stacking rule (all rows at the unfavourable end at once) and the liner and contact specification.
+
+Accuracy against the 10 to 15 % target: the EM numbers are about 2 to 3 %; the thermal rating is a band (nominal to rated) until a prototype measures it. No design has a rated value yet, so no rated kW/kg can be stated within a band.

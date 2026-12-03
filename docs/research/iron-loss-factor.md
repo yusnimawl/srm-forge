@@ -15,6 +15,8 @@
 | 7 | Prototype measurement: ring or strip of the jystator lot at 400 Hz to 5 kHz, then calorimetry of the finished motor | High | Yes | The only route to a calibrated factor. Can plausibly reach the 10 to 15 % target; unverified |
 | 8 | Variable-coefficient Bertotti fit, skin-effect term, high-B extension of the fit | Low to medium | No | Small gain; the fit is already ±10 % |
 
+Item 1 is done (2026-12-03, srmapp 0.17.0): record `docs/validation/iron_factor_rederive.json`, results in `docs/r3-loss-results.md`.
+
 Items 2 and 4 are the quickest wins. Item 7 is what actually closes the accuracy question.
 
 ## Why the factor is so large
