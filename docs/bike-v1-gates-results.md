@@ -300,3 +300,22 @@ What it means: the stack solve works (it found 125.3 mm in 6 scans for the 6/4, 
 
 Accuracy against the 10 to 15 % target: not reachable yet. No design has a rated value, so no kW/kg number from this run can be stated within a band.
 
+
+## Rated row diagnosis (2026-12-02)
+
+Why: both smoke finalists failed the rated check (see "Smoke run record"). This run separates the cause by row.
+
+Script `examples/rated_row_diagnosis.py` (commit 864ebdf). It takes the 12 windings of each finalist and runs the rated check with one row at its unfavourable end, with none (nominal) and with all. Output `runs/rated-row-diagnosis/summary.md` and `checks.jsonl` (git-ignored). 312 checks, 11 h 20 min, 20 GB peak, 0 errors.
+
+Findings:
+
+1. The iron row alone fails every one of the 12 windings on both finalists. The 6/4 fails at 16 575 to 19 890 r/min (hot spot); the 8/6 at 13 260 r/min.
+2. Every other row passes alone, except `em_torque` on the last winding of each family (33x1 and 66x2 on the 6/4; 46x1 and 92x2 on the 8/6).
+3. Nominal passes on every winding.
+4. No winding passes the full rated set. The 4-winding check cap (`MAX_THERMAL_CHECKS`) was not hiding a pass.
+
+Headroom to the hot-spot limit, 6/4, winding 30x1, peak transient: nominal +46.0 K, iron row alone -3.4 K, liner row alone +34.7 K, all rows -17.7 K.
+
+What it means: the iron factor (3.3 to 13 times the model, taken from Kiyota 18/12) causes the failure. Research on it is in `docs/research/iron-loss-factor.md`: the factor is probably not an iron-loss error, and AC copper loss is likely counted twice.
+
+Next: re-derive the iron factor (remove the AC copper double count; check on Kiyota, Materu and Newcastle). Plan in progress.
