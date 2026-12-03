@@ -65,3 +65,40 @@ def test_kiyota_dc_copper_matches_table_iii():
     rec = itf.load_record()
     for c in rec["dc_copper_check"].values():
         assert c["model_w"] == pytest.approx(c["table_w"], rel=0.15)
+
+
+def test_old_curves_are_todays_constants_before_rederivation():
+    # Task 7 replaces the cooling constants; then update OLD_CURVES to the replaced values by hand and drop this test.
+    from srmapp import cooling
+    assert itf.OLD_CURVES == dict(single=cooling.K_IRON_HI, continuous=cooling.K_IRON_HI_CONTINUOUS)
+
+
+def _write_records(tmp_path, materu_measured):
+    def kp(name, f, conduction, measured):
+        return dict(name=name, f_elec_hz=f, measured_iron_w=measured,
+                    dc_copper_check=dict(model_w=6.7, table_w=6.8) if name == "a" else None,
+                    torque=dict(conduction=conduction, model_iron_w=100.0, **_ac(0.0)), current=None)
+    rows = [kp("a", 1000.0, "single pulse", 300.0), kp("b", 2780.0, "single pulse", 500.0),
+            kp("c", 1740.0, "continuous", 800.0), kp("d", 2780.0, "continuous", 1100.0)]
+    for y in (0.0163, 0.0155):
+        (tmp_path / f"k{y}.json").write_text(json.dumps(dict(stator_yoke=y, points=rows)))
+    m = dict(rows=[dict(table=4, index=0, measured_iron_w=materu_measured, nominal=dict(
+        f_elec_hz=155.0, conduction="single pulse", iron_w=4.0, stray_addback_w=0.0, **_ac(0.0)), shifted=None)])
+    (tmp_path / "m.json").write_text(json.dumps(m))
+    return ([str(tmp_path / "k0.0163.json"), str(tmp_path / "k0.0155.json")], str(tmp_path / "m.json"))
+
+
+def test_main_writes_record_and_refuses_uncovered(tmp_path):
+    k, m = _write_records(tmp_path, 12.0)                      # Materu ratio 3.0, inside the Kiyota band
+    out = tmp_path / "out.json"
+    rec = itf.main(["--kiyota", *k, "--materu", m, "--json", str(out)])
+    assert json.loads(out.read_text()) == json.loads(json.dumps(rec))
+    assert {"rule", "points", "curves", "chosen", "uncovered", "ac_copper_band", "stray", "old_curves",
+            "srmapp_version", "dc_copper_check"} <= rec.keys()
+    assert {p["machine"] for p in rec["points"]} == {"kiyota_16p3", "kiyota_15p5", "materu"}
+    assert rec["uncovered"] == [] and set(rec["curves"]) == {"all_machines", "kiyota_only"}
+    assert rec["curves"]["all_machines"]["single"][0] == [1500.0, 3.0] or rec["curves"]["all_machines"]["single"][0] == (1500.0, 3.0)
+    k, m = _write_records(tmp_path, 20.0)                      # Materu ratio 5.0 above the Kiyota-only 1500 Hz node
+    with pytest.raises(SystemExit):
+        itf.main(["--kiyota", *k, "--materu", m, "--chosen", "kiyota_only", "--json", str(out)])
+    assert json.loads(out.read_text())["uncovered"][0]["machine"] == "materu"
