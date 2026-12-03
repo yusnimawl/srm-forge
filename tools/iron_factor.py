@@ -32,7 +32,10 @@ RULE_PER_MACHINE = (RULE.split(" Node f_k")[0] + " Single-pulse nodes sit at eac
                     "low-frequency machine does not set the value at higher frequency. Bands are half-open "
                     "(previous node, node], the first (0, first node]; each node = largest corrected ratio in its "
                     "band over every machine, yoke and variant, rounded up to 0.1; every point lies in exactly one "
-                    "band. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held "
+                    "band. Within one machine family (Kiyota yokes are one) the factor does not fall with "
+                    "frequency: a node whose band is set by the same family as the previous node takes the larger of "
+                    "its own value and the previous node's (recorded in `held`); a drop between machines (Materu to "
+                    "Kiyota) is allowed. Continuous nodes (1740, 2780) Hz as in the other curves; linear between nodes, held "
                     "outside; a continuous stroke takes the larger of both curves.")
 AC_COPPER_BAND = ("exact Bessel proximity, not the low-frequency limit", "no proximity in the end turns (2 x stack only)",
                   "no circulating current between the parallel strands",
@@ -155,9 +158,29 @@ def per_machine_nodes(points: list[Point]) -> tuple[float, ...]:
     return tuple(sorted({*nodes.values(), max(materu)}))
 
 
+def per_machine_single(points: list[Point]) -> tuple[tuple[tuple[float, float], ...], list[dict]]:
+    """Single-pulse curve at the per-machine nodes with the monotone hold: a node whose band is set by the same machine
+    family as the previous node (Kiyota yokes are one family) takes max(own, previous); returns the curve and the
+    nodes the hold raised."""
+    nodes = per_machine_nodes(points)
+    sel = [p for p in points if p.conduction == SINGLE]
+    out, held, lo, prev = [], [], 0.0, None
+    for f, (_, v) in zip(nodes, curve(points, SINGLE, nodes)):
+        top = max((p for p in sel if lo < p.f_hz <= f), key=lambda p: p.ratio)
+        fam = "kiyota" if top.machine.startswith("kiyota") else top.machine
+        if prev and prev[0] == fam and prev[1] > v:
+            held.append(dict(f_hz=f, own=v, held=prev[1], set_by=prev[2]))
+            v = prev[1]
+        else:
+            prev = (fam, v, f"{top.machine} {top.name} {top.variant}")
+        out.append((f, v))
+        lo = f
+    return tuple(out), held
+
+
 def _per_machine(points: list[Point]) -> dict:
-    return dict(single=curve(points, SINGLE, per_machine_nodes(points)),
-                continuous=curve(points, CONTINUOUS, CONTINUOUS_NODES))
+    single, held = per_machine_single(points)
+    return dict(single=single, continuous=curve(points, CONTINUOUS, CONTINUOUS_NODES), held=held)
 
 
 def main(argv=None) -> dict:

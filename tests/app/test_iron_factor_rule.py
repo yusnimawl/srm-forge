@@ -118,3 +118,11 @@ def test_per_machine_empty_band_and_missing_machine_raise():
                   (154.93, 554.0, 1500.0, 2780.0))
     with pytest.raises(ValueError):
         itf.per_machine_nodes([_p(554.0, 1.6)])
+
+
+def test_per_machine_holds_within_machine_only():
+    pts = [_p(154.93, 4.94, machine="materu"), _p(553.6, 1.66, machine="kiyota_15p5"),
+           _p(1500.0, 1.4, machine="kiyota_16p3"), _p(2780.0, 3.4)]
+    single, held = itf.per_machine_single(pts)
+    assert single == ((154.93, 5.0), (553.6, 1.7), (1500.0, 1.7), (2780.0, 3.4))   # Materu -> Kiyota drop kept
+    assert [h["f_hz"] for h in held] == [1500.0] and held[0]["own"] == 1.4 and "15p5" in held[0]["set_by"]
