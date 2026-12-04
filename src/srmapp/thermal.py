@@ -21,7 +21,8 @@ from srmcore.thermal.solve import HotSpot, ThermalSolver
 
 from . import __version__
 from .case import CaseInputs, map_request
-from .cooling import ROWS, CoolingSetup, K_IRON_HI, K_IRON_HI_CONTINUOUS, coefficients
+from .cooling import (PEAK_ZERO, ROWS, STEADY_ZERO, TORQUE_ROWS, CoolingSetup, K_IRON_HI, K_IRON_HI_CONTINUOUS,
+                      coefficients, stack_ask, stack_k)
 from .drive.envelope import envelope, min_copper_stroke
 from .evaluate import END_IMAGE_FACTOR, Evaluation
 from .losses import N_ANGLES, _capped, check_loss_data, phase_current_samples, stroke_losses
@@ -272,6 +273,7 @@ class ThermalContext:
         self.scale = w.turns / (w.paths * REFERENCE_TURNS)
         self.wire = req.wires[w.wire] if w.wire is not None and req.wire_mode else None
         self._env: dict = {}
+        self._reach: dict = {}
 
     def check(self) -> None:
         if self.cancel is not None and self.cancel():
@@ -353,6 +355,41 @@ class ThermalContext:
         loss = (s[1].iron_w * iron_factor(coeffs, s[0]) + mech.total_w) / omega
         return max(em_top / coeffs.torque_factor - loss, 0.0) * (1.0 - DRAG_TOL), False
 
+    @staticmethod
+    def _need(coeffs, omega, mech, torque, s):
+        """EM torque the stroke `s` must give to cover the shaft `torque` plus its loss torque."""
+        trace, sl = s
+        return (torque + (sl.iron_w * iron_factor(coeffs, trace) + mech.total_w) / omega) * coeffs.torque_factor
+
+    def need(self, rpm, rows, torque):
+        """EM torque (N·m) the covering stroke of the shaft `torque` must give for the set `rows`; 0 for torque <= 0;
+        None when no stroke covers it."""
+        if torque <= 0:
+            return 0.0
+        s = self.covering_stroke(rpm, rows, torque)
+        if s is None:
+            return None
+        coeffs, omega, mech = self._drag_terms(rpm, rows)
+        return self._need(coeffs, omega, mech, torque, s)
+
+    def reaches(self, rpm, em_nm):
+        """A stroke of at least `em_nm` exists (drive model only, no FE)."""
+        key = (rpm, em_nm)
+        if key not in self._reach:
+            self._reach[key] = min_copper_stroke(self.capped, self.ref.machine, self.req.bus_voltage_v,
+                                                 self.hot.resistance, rpm, em_nm * (1.0 - _TORQUE_TOL)) is not None
+        return self._reach[key]
+
+    def stack_top(self, rpm, em_top):
+        """Stack shaft top (S6): T_0 less the root-sum-square of the single-row shortfalls T_0 - T_r over TORQUE_ROWS.
+        Returns (torque, any set fell back)."""
+        t0, fb = self.shaft_top(rpm, frozenset(), em_top)
+        tops = {}
+        for r in TORQUE_ROWS:
+            tops[r], f = self.shaft_top(rpm, frozenset({r}), em_top)
+            fb = fb or f
+        return t0 - math.sqrt(sum(max(0.0, t0 - t) ** 2 for t in tops.values())), fb
+
     def covering_stroke(self, rpm, rows, torque):
         """The (trace, losses) of a stroke that covers the shaft `torque` (> 0) plus the loss torque, or None when no
         stroke reaches it. `torque` is at the shaft: the stroke must also cover the iron, windage and friction torque.
@@ -370,7 +407,7 @@ class ThermalContext:
                 continue
             n += 1
             trace, sl = s
-            need = (torque + (sl.iron_w * iron_factor(coeffs, trace) + mech.total_w) / omega) * coeffs.torque_factor
+            need = self._need(coeffs, omega, mech, torque, s)
             if trace.torque_avg >= need * (1.0 - DRAG_TOL):
                 return s
             hist.append((ask, need))
@@ -662,3 +699,67 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
 
 def ratings_notes(*sets) -> list[str]:
     return [f"{s.rpm:.0f} rpm: {s.note}" for group in sets for s in group if s.note]
+
+
+@dataclass(frozen=True)
+class StackPoint:
+    hot: HotSpot                         # nominal hot spot + stack_k, at the nominal location
+    stack_k: float
+    costs: dict[str, float]              # every row of ROWS, K
+    nominal: Temperatures                # the nominal set's state
+    states: dict[str, Temperatures]      # per solved row, for the peak's start
+    steps: int = 0                       # peak only: the nominal transient's step count
+
+
+def stack_reaches(ctx, rpm: float, torque: float) -> bool:
+    """S4: every single set has a covering stroke and a stroke exists at the stack ask."""
+    if torque <= 0:
+        return True
+    n0 = ctx.need(rpm, frozenset(), torque)
+    asks = {r: ctx.need(rpm, frozenset({r}), torque) for r in TORQUE_ROWS}
+    if n0 is None or any(v is None for v in asks.values()):
+        return False
+    return ctx.reaches(rpm, stack_ask(n0, asks))
+
+
+def _sets(zero) -> list[tuple[str, frozenset]]:
+    return [("", frozenset())] + [(r, frozenset({r})) for r in ROWS if r not in zero]
+
+
+def stack_steady(ctx, rpm: float, torque: float) -> StackPoint | None:
+    """Steady hot spot plus the stack of row costs at shaft `torque`; None when S4 fails; ThermalRunaway propagates."""
+    if not stack_reaches(ctx, rpm, torque):
+        return None
+    hots, states = {}, {}
+    for row, rows in _sets(STEADY_ZERO):
+        load = ctx.load_at(rpm, rows)(torque)
+        if load is None:
+            return None
+        solver = ctx.solver_for(rpm, rows)()      # per evaluation: a factorisation is not held across speeds
+        states[row] = solver.steady(load)
+        hots[row] = solver.hot_spot(states[row])
+    nominal = states.pop("")
+    h0 = hots.pop("")
+    costs = {r: max(0.0, hots[r].temperature_c - h0.temperature_c) if r in hots else 0.0 for r in ROWS}
+    k = stack_k(costs)
+    return StackPoint(HotSpot(h0.temperature_c + k, h0.location), k, costs, nominal, states)
+
+
+def stack_peak(ctx, rpm: float, torque: float, start: StackPoint, duration_s: float) -> StackPoint | None:
+    """Maximum hot spot of each set's peak transient from its own steady start, plus the stack; None when S4 fails."""
+    if not stack_reaches(ctx, rpm, torque):
+        return None
+    tops, finals, steps = {}, {}, 0
+    for row, rows in _sets(PEAK_ZERO):
+        load = ctx.load_at(rpm, rows)(torque)
+        if load is None:
+            return None
+        solver = ctx.solver_for(rpm, rows)()
+        finals[row], n, tops[row] = peak_transient(solver, start.states.get(row, start.nominal), load, duration_s)
+        if row == "":
+            steps = n
+    nominal = finals.pop("")
+    h0 = tops.pop("")
+    costs = {r: max(0.0, tops[r].temperature_c - h0.temperature_c) if r in tops else 0.0 for r in ROWS}
+    k = stack_k(costs)
+    return StackPoint(HotSpot(h0.temperature_c + k, h0.location), k, costs, nominal, finals, steps)
