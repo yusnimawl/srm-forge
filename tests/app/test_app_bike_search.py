@@ -307,7 +307,7 @@ def test_report_lists_finalists():
     text = format_report(winners(lines))
     assert "EM peak kW/kg" in text and "continuous loss W/kg" in text
     ls = [x for x in text.splitlines() if x.startswith("8 / jacket #")]
-    assert ls[0].startswith("8 / jacket #1: A EM peak 4.00 kW/kg, loss 90 W/kg, rated 1.00 / 1.00 kW/kg, feasible=True")
+    assert ls[0].startswith("8 / jacket #1: A EM peak 4.00 kW/kg, loss 90 W/kg, rated 1.00 / 1.00 kW/kg, worst case - / - kW/kg, feasible=True")
     assert ls[1].startswith("8 / jacket #2: B") and len(ls) == 2
 
 
@@ -613,3 +613,26 @@ def test_interrupted_line_leaves_report_and_export_working(tmp_path):
     assert w.pending and w.rated_of == (1, 2)
     export_setups(spec, tmp_path)
     main(["report", str(tmp_path)])
+
+
+def test_design_line_carries_the_worst_case(srm_8_6):
+    design = Design(machine=srm_8_6, mesh=MeshSettings(preset="screening"))
+    stack = RequirementCheck(True, None, (), (), (), headroom_k=4.0)
+    worst = RequirementCheck(False, 9000.0, (), (), (), reason="HOT_SPOT_ABOVE", headroom_k=-2.5)
+    ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None,
+                    thermal_check=stack, worst_check=worst, worst_continuous_kw_per_kg=2.0, worst_peak_kw_per_kg=3.0)
+    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5)
+    json.dumps(line, allow_nan=False)
+    assert (line["worst_continuous_kw_per_kg"], line["worst_peak_kw_per_kg"]) == (2.0, 3.0)
+    assert line["worst_holds"] is False and line["thermal_headroom_k"] == 4.0 and line["worst_headroom_k"] == -2.5
+
+
+def test_report_shows_worst_case_columns_and_dashes_for_old_lines():
+    new = dict(_dl("a", 8, "jacket", 0, 2.0), worst_continuous_kw_per_kg=1.5, worst_peak_kw_per_kg=2.5)
+    rows = format_report(winners([new])).splitlines()
+    names = [r.split("  ")[0] for r in rows]
+    i = names.index("worst-case continuous kW/kg")
+    assert names[i - 1] == "rated peak kW/kg" and names[i + 1] == "worst-case peak kW/kg"
+    assert rows[i].split()[-1] == "1.50" and rows[i + 1].split()[-1] == "2.50"
+    old = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)])).splitlines()
+    assert old[i].split()[-1] == "-" and old[i + 1].split()[-1] == "-"
