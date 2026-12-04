@@ -97,6 +97,9 @@ class FakeCtx:
     def solver_for(self, rpm, rows):
         return lambda: make_solver(g=self._g(rows), cap=self.cap)
 
+    def at(self, rpm, rows):
+        return None, type("Net", (), {"problem": make_solver().problem})()
+
     def load_at(self, rpm, rows):
         def load(T):
             if self.need(rpm, rows, T) is None:

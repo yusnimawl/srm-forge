@@ -67,8 +67,8 @@ class BudgetShare:
     hot_spot_rise_k: float
 
 
-def _kind_mean(solver: ThermalSolver, t: Temperatures, kind: str) -> float:
-    d = solver.problem.domain
+def _kind_mean(problem, t: Temperatures, kind: str) -> float:
+    d = problem.domain
     sel = np.flatnonzero(d.element_kind == kind)
     if len(sel) == 0:
         return float("nan")
@@ -194,7 +194,7 @@ def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: 
     none_spot = HotSpot(float("nan"), "none")
     hs_c = solver.hot_spot(t_c) if t_c else none_spot
     hs_p = peak_max if peak_max is not None else (solver.hot_spot(t_p) if t_p else hs_c)
-    z = lambda t, k: _kind_mean(solver, t, k) if t else float("nan")  # noqa: E731
+    z = lambda t, k: _kind_mean(solver.problem, t, k) if t else float("nan")  # noqa: E731
     return SpeedRating(rpm, envelope_nm, cont, pk, hs_c, hs_p, z(t_c, "rotor_iron"), z(t_p or t_c, "rotor_iron"),
                        z(t_c, "stator_iron"), z(t_p or t_c, "stator_iron"), n_eval, steps, note, start_nm)
 
@@ -229,13 +229,13 @@ def rate_speed_stack(ctx, rpm: float, envelope_nm: float, start_nm: float | None
         return p.hot.temperature_c - limit, p
 
     cont, pk, t_c, p_p, note = _search(envelope_nm, start_nm, steady, peak)
-    solver = ctx.solver_for(rpm, frozenset())()      # for the kind means only
+    problem = ctx.at(rpm, frozenset())[1].problem    # the domain for the kind means; no factorisation
     nan = float("nan")
     hs_c = t_c.hot if t_c else HotSpot(nan, "none")
     hs_p = p_p.hot if p_p else hs_c
     t_n = t_c.nominal if t_c else None
     t_pn = p_p.nominal if p_p else None
-    z = lambda t, k: _kind_mean(solver, t, k) if t else nan  # noqa: E731
+    z = lambda t, k: _kind_mean(problem, t, k) if t else nan  # noqa: E731
     sr = SpeedRating(rpm, envelope_nm, cont, pk, hs_c, hs_p, z(t_n, "rotor_iron"), z(t_pn or t_n, "rotor_iron"),
                      z(t_n, "stator_iron"), z(t_pn or t_n, "stator_iron"), n_eval, p_p.steps if p_p else 0, note, start_nm)
     return sr, (dict(t_c.costs) if t_c and cont > 0 else {})
