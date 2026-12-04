@@ -68,12 +68,14 @@ def summary(path: Path, out: Path) -> None:
         verdict = {(r["winding"], r["row_set"]): r["verdict"] for r in rs}
         single = [r for r in ROWS if all(verdict.get((w, r)) == "fail" for w in windings if (w, r) in verdict)
                   and any((w, r) in verdict for w in windings)]
-        passing = [w for w in windings if verdict.get((w, "all")) == "ok"]
+        passing = [w for w in windings if verdict.get((w, "stack")) == "ok"]
+        passing_worst = [w for w in windings if verdict.get((w, "all")) == "ok"]
         errors = sum(1 for r in recs if r["design"] == design and r["verdict"] == "error")
         lines += [f"## {design}", "",
                   f"- windings checked: {len(windings)}; error lines: {errors}",
                   f"- rows that fail alone on every checked winding: {', '.join(single) or 'none'}",
-                  f"- windings that pass the full rated set: {', '.join(passing) or 'none'}", "",
+                  f"- windings that pass the rated set (statistical stack): {', '.join(passing) or 'none'}",
+                  f"- windings that pass the worst case (every row at once): {', '.join(passing_worst) or 'none'}", "",
                   "| winding | " + " | ".join(["nominal", *ROWS, "all", "stack"]) + " |",
                   "|" + "---|" * (len(ROWS) + 4)]
         for w in windings:
