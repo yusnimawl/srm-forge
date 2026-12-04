@@ -3,9 +3,9 @@ shares and one hint per uncertainty. Pure functions on stored results; nothing i
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
-from srmapp.cooling import k_iron_hi
+from srmapp.cooling import k_iron_hi, stack_k
 from srmapp.requirements import Requirements
 from srmapp.thermal import (_TORQUE_TOL, BIG_K, BRACKET_REL, HOT_SPOT_ABOVE, Rating, RequirementCheck, SpeedRating,
                             required_torques)
@@ -112,7 +112,8 @@ def shares_at(rating: Rating, rpm: float) -> list[dict]:
 
 def _all_shares(rating: Rating) -> list[dict]:
     rpms = sorted({s.rpm for s in rating.shares})
-    return [{"rpm": r, "rows": [{**d, "hint": hint(d["row"])} for d in shares_at(rating, r)]} for r in rpms]
+    return [{"rpm": r, "stack_k": stack_k({d["row"]: d["k"] for d in shares_at(rating, r)}),
+             "rows": [{**d, "hint": hint(d["row"])} for d in shares_at(rating, r)]} for r in rpms]
 
 
 def iron_band(rating: Rating, n_rotor_poles: int) -> tuple[float, float]:
@@ -132,9 +133,13 @@ def _speed(s: SpeedRating, req: Requirements, limit_c: float) -> dict:
             "hot_spot_text": text, "headroom_k": limit_c - hot if em and hot is not None else None}
 
 
-def summary(rating: Rating | None, check: RequirementCheck | None, req: Requirements, n_rotor_poles: int) -> dict:
+def summary(rating: Rating | None, check: RequirementCheck | None, req: Requirements, n_rotor_poles: int,
+            worst_check: RequirementCheck | None = None) -> dict:
     v = verdict(rating, check, req)
-    return {"verdict": asdict(v),
+    worst = (None if worst_check is None else
+             asdict(verdict(replace(rating, rated=rating.worst) if rating is not None and rating.worst else None,
+                            worst_check, req)))
+    return {"verdict": asdict(v), "worst": worst,
             "speeds": [] if rating is None else [_speed(s, req, rating.limit_c) for s in rating.rated],
             "shares": [] if rating is None else _all_shares(rating),
             "least_margin_rpm": v.rpm,

@@ -293,6 +293,9 @@ class EvaluationOut(_Out):
     em_peak_kw_per_kg: F = None   # absent before 0.15.0
     continuous_loss_w_per_kg: F = None
     loss_points: list[LossPointOut] = []
+    worst_check: ThermalCheckOut | None = None
+    worst_continuous_kw_per_kg: F = None
+    worst_peak_kw_per_kg: F = None
 
 
 class SearchResultOut(_Out):
