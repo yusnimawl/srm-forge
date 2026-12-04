@@ -7,6 +7,7 @@ An enabled option with no cited source raises MissingCoolingData.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -21,6 +22,26 @@ from srmcore.thermal.homogenise import MILTON_XI, hashin_shtrikman_lower, milton
 
 ROWS = ("iron", "em_torque", "cross_wire", "liner", "contact", "air_gap", "cooling_h",
         "lamination_k", "thermal_mesh", "end_winding_model", "mechanical_loss")
+
+# Statistical stack of the rated budget rows (owner decision 2026-12-04).
+LINKED_ROWS: tuple[tuple[str, ...], ...] = (("liner", "contact"),)  # summed before the RSS: one heat path
+TORQUE_ROWS = ("em_torque", "iron", "mechanical_loss")  # rows that change the stroke's EM ask
+STEADY_ZERO = frozenset({"thermal_mesh", "end_winding_model"})  # cannot move a steady hot spot
+PEAK_ZERO = frozenset({"thermal_mesh"})  # cannot move a transient hot spot
+STACK_RULE = "statistical stack (root-sum-square, linked rows summed)"
+
+
+def stack_k(costs: Mapping[str, float]) -> float:
+    """Root-sum-square of the row costs (K), each LINKED_ROWS group summed first. Missing rows count 0."""
+    linked = {r for g in LINKED_ROWS for r in g}
+    groups = [sum(costs.get(r, 0.0) for r in g) for g in LINKED_ROWS]
+    groups += [v for r, v in costs.items() if r not in linked]
+    return math.sqrt(sum(g * g for g in groups))
+
+
+def stack_ask(nominal: float, asks: Mapping[str, float]) -> float:
+    """nominal + root-sum-square of max(0, ask - nominal) over `asks` (EM torques, N·m)."""
+    return nominal + math.sqrt(sum(max(0.0, a - nominal) ** 2 for a in asks.values()))
 
 # Iron loss factor at the unfavourable end against the stator electrical frequency (Hz): the measured "iron and other"
 # minus the model's AC copper (low estimate, exact proximity), over the model's iron loss, on the Kiyota 18/12 and the
