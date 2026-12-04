@@ -123,3 +123,17 @@ describe("ThermalTab", () => {
     expect(h.textContent).toContain("hot spot: end winding (lumped, not in this section) 150 °C")
   })
 })
+
+describe("ThermalTab worst case", () => {
+  it("shows the stack heading, the worst verdict line and the two columns", () => {
+    const base = full() as unknown as { rating: Record<string, unknown>; thermal_summary: Record<string, unknown> }
+    const rating = { ...base.rating, rule: "statistical stack (root-sum-square, linked rows summed)",
+      speeds: (base.rating.speeds as object[]).map((s) => ({ ...s, worst_continuous_nm: 6.5, worst_peak_nm: 13.5 })) }
+    const summary = { ...base.thermal_summary, worst: { holds: false, text: "✗ Short at 6000 r/min" } }
+    const t = mount({ ...base, rating, thermal_summary: summary } as unknown as Evaluation).textContent ?? ""
+    expect(t).toContain("statistical stack (root-sum-square, linked rows summed) · class H")
+    expect(t).toContain("Worst case (every row at its unfavourable end at once): ✗ Short at 6000 r/min")
+    expect(t).toContain("Worst cont (N·m)")
+    expect(t).toContain("6.5")
+  })
+})

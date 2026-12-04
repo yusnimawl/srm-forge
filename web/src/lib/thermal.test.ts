@@ -48,3 +48,13 @@ describe("tempText", () => {
     expect(tempText(120)).toContain("120")
   })
 })
+
+describe("curveSpec worst case", () => {
+  const w = (rpm: number) => ({ ...sp(rpm), worst_continuous_nm: 6, worst_peak_nm: 14 })
+  it("adds two dash-dot lines only when the values exist", () => {
+    const names = (rows: object[]) => (curveSpec({ speeds: rows } as unknown as Rating, null) as { name: string; line?: { dash?: string } }[])
+    expect(names([w(1000), w(2000)])).toHaveLength(6)
+    expect(names([w(1000)]).find((t) => t.name === "Peak, worst case")?.line?.dash).toBe("dashdot")
+    expect(names([sp(1000), sp(2000)])).toHaveLength(4)
+  })
+})

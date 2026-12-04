@@ -758,6 +758,28 @@
                 "type": "null"
               }
             ]
+          },
+          "worst_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Continuous Kw Per Kg"
+          },
+          "worst_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Peak Kw Per Kg"
           }
         },
         "required": [
@@ -1079,6 +1101,28 @@
           "validated": {
             "title": "Validated",
             "type": "boolean"
+          },
+          "worst_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Continuous Kw Per Kg"
+          },
+          "worst_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Peak Kw Per Kg"
           }
         },
         "required": [
@@ -2584,6 +2628,38 @@
                 "type": "null"
               }
             ]
+          },
+          "worst_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worst_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Continuous Kw Per Kg"
+          },
+          "worst_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Peak Kw Per Kg"
           }
         },
         "required": [
@@ -4984,6 +5060,17 @@
             "title": "Notes",
             "type": "array"
           },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
           "shares": {
             "default": [],
             "items": {
@@ -6525,6 +6612,38 @@
               }
             ],
             "title": "Rpm"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeedDetailOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worst_continuous_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Continuous Nm"
+          },
+          "worst_peak_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Peak Nm"
           }
         },
         "required": [
@@ -6561,6 +6680,17 @@
               }
             ],
             "title": "Rpm"
+          },
+          "stack_k": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack K"
           }
         },
         "required": [
@@ -6689,6 +6819,17 @@
             },
             "title": "Continuous Hot C",
             "type": "array"
+          },
+          "headroom_k": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headroom K"
           },
           "holds": {
             "title": "Holds",
@@ -6876,6 +7017,16 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/VerdictOut"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7413,7 +7564,7 @@
   },
   "info": {
     "title": "srmweb",
-    "version": "0.12.4"
+    "version": "0.12.5"
   },
   "openapi": "3.1.0",
   "paths": {

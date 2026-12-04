@@ -266,3 +266,20 @@ describe("thermal section", () => {
     expect(s).toContain("✓ Holds at every speed")
   })
 })
+
+describe("thermal section stack", () => {
+  const speed = { rpm: 1000, nominal_continuous_nm: 10, nominal_peak_nm: 20, rated_continuous_nm: 8, rated_peak_nm: 18, worst_continuous_nm: 6, worst_peak_nm: 14, hot_spot_c: 150, rated: { rotor_c: 90 } }
+  const rating = { insulation_class: "F", limit_c: 155, speeds: [speed], notes: [], rule: "statistical stack (root-sum-square, linked rows summed)",
+    stress: { status: "ok", safety_factor: 2, check_speed_rpm: 5000, speed_limit_rpm: 9000 }, gap: null, cooling: null, shares: [{}] }
+  const summary = { verdict: { text: "✓ Holds", hot_spot_c: 150 }, worst: { text: "✗ Short at 1000 r/min" }, least_margin_rpm: 1000, speeds: [],
+    shares: [{ rpm: 1000, stack_k: 12.3, rows: [{ row: "iron", label: "Iron", k: 5, runaway: false, hint: "" }] }] }
+  it("names the rule, the worst case and the stack", () => {
+    const d = fixture({ caseOut: caseOut({ evaluation: { ...evaluation, rating, thermal_summary: summary } }),
+      thermal: { mapSrc: null, mapGone: false, rpm: 1000, lo: 40, hi: 150 } })
+    const s = section(buildReport(d, PLOTLY), "thermal")
+    expect(s).toContain("statistical stack (root-sum-square, linked rows summed)")
+    expect(s).toContain("Worst case (every row at its unfavourable end at once): ✗ Short at 1000 r/min")
+    expect(s).toContain("Worst cont (N·m)")
+    expect(s).toContain("stack 12.3 K")
+  })
+})

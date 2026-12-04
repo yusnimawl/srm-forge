@@ -105,6 +105,7 @@ def verdict(rating: Rating | None, check: RequirementCheck | None, req: Requirem
 
 
 def shares_at(rating: Rating, rpm: float) -> list[dict]:
+    # runaway: only ratings made before 0.18.0 can carry a runaway cost; the stack drops them (kept for stored ratings)
     rows = [s for s in rating.shares if s.rpm == rpm and s.row not in ("thermal_mesh", "end_winding_model")]
     return [{"row": s.row, "label": ROW_LABELS.get(s.row, s.row), "k": s.hot_spot_rise_k,
              "runaway": s.hot_spot_rise_k >= BIG_K} for s in sorted(rows, key=lambda s: -s.hot_spot_rise_k)]

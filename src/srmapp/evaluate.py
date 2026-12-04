@@ -116,7 +116,7 @@ def _failed(candidate: Candidate, stage: Stage1, status: str, error: str, j_limi
 
 
 def _rated_kw_per_kg(rating, req: Requirements, field: str, mass: float, which: str = "rated") -> float:
-    """Lowest power (kW per `mass` unit: kg, or litres) of the set `which` ("rated" or "nominal") over the rating
+    """Lowest power (kW per `mass` unit: kg, or litres) of the set `which` ("rated", "nominal" or "worst") over the rating
     speeds from the base speed up; nan when the set is empty."""
     rs = () if rating is None else getattr(rating, which)
     if not len(rs):

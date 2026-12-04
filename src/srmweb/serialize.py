@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel
 
+from srmapp.cooling import STACK_RULE
 from srmapp.thermal_summary import summary as thermal_summary
 
 
@@ -57,8 +58,10 @@ def rating_json(r, air_gap_m: float | None = None) -> dict:
                "rated_continuous_nm": q.continuous_nm, "rated_peak_nm": q.peak_nm,
                "hot_spot_c": q.continuous_hot_spot.temperature_c, "hot_spot_at": q.continuous_hot_spot.location,
                "peak_hot_spot_c": q.peak_hot_spot.temperature_c, "peak_hot_spot_at": q.peak_hot_spot.location,
-               "nominal": _speed_detail(n), "rated": _speed_detail(q)}
-              for n, q in zip(r.nominal, r.rated)]
+               "nominal": _speed_detail(n), "rated": _speed_detail(q),
+               "worst_continuous_nm": w.continuous_nm if w else None, "worst_peak_nm": w.peak_nm if w else None,
+               "worst": _speed_detail(w) if w else None}
+              for n, q, w in zip(r.nominal, r.rated, r.worst or (None,) * len(r.nominal))]
     st = r.stress
     return to_json({
         "speeds": speeds, "limit_c": r.limit_c, "insulation_class": r.insulation_class,
@@ -67,7 +70,8 @@ def rating_json(r, air_gap_m: float | None = None) -> dict:
         "gap": {"cases": {k: dataclasses.asdict(v) for k, v in r.gap.items()}, "air_gap_m": air_gap_m},
         "stress": {"status": st.status, "safety_factor": st.safety_factor, "governing": st.governing,
                    "speed_limit_rpm": st.speed_limit_rpm, "check_speed_rpm": st.check_speed_rpm, "note": st.note},
-        "torque_factor": r.torque_factor, "cooling": _cooling(r.cooling), "srmapp_version": r.srmapp_version})
+        "torque_factor": r.torque_factor, "cooling": _cooling(r.cooling), "srmapp_version": r.srmapp_version,
+        "rule": STACK_RULE if r.worst else None})
 
 
 def evaluation_json(ev, *, waveforms: bool = True, fields_key: str | None = None, requirements=None) -> dict:

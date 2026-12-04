@@ -128,6 +128,9 @@ class SpeedRatingOut(_Out):
     peak_hot_spot_at: str
     nominal: SpeedDetailOut | None = None
     rated: SpeedDetailOut | None = None
+    worst_continuous_nm: F = None   # every row at its unfavourable end at once; absent before 0.18.0
+    worst_peak_nm: F = None
+    worst: SpeedDetailOut | None = None
 
 
 class BudgetShareOut(_Out):
@@ -182,6 +185,7 @@ class RatingOut(_Out):
     torque_factor: F = None
     cooling: CoolingOut | None = None
     srmapp_version: str | None = None
+    rule: str | None = None     # STACK_RULE; null for ratings stored before 0.18.0
 
 
 class ThermalCheckOut(_Out):
@@ -193,6 +197,7 @@ class ThermalCheckOut(_Out):
     reason: str = ""
     which: str = ""
     hot_c: F = None
+    headroom_k: F = None
 
 
 class VerdictOut(_Out):
@@ -228,10 +233,12 @@ class ShareRowOut(_Out):
 class SpeedSharesOut(_Out):
     rpm: F
     rows: list[ShareRowOut] = []
+    stack_k: F = None
 
 
 class ThermalSummaryOut(_Out):
     verdict: VerdictOut
+    worst: VerdictOut | None = None
     speeds: list[ThermalSpeedOut] = []
     shares: list[SpeedSharesOut] = []
     least_margin_rpm: F = None
@@ -443,6 +450,8 @@ class CaseSummaryOut(_Out):
     power_density_kw_per_kg: F
     rated_continuous_kw_per_kg: F = None
     rated_peak_kw_per_kg: F = None
+    worst_continuous_kw_per_kg: F = None
+    worst_peak_kw_per_kg: F = None
     rated_continuous_kw_per_l: F = None
     rated_peak_kw_per_l: F = None
     efficiency_base: F

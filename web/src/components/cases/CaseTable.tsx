@@ -177,7 +177,7 @@ const DeleteCell = ({ row, a }: { row: CaseRow; a: CaseActions }) => (
   </Button>
 )
 
-type NumKey = "torque_ratio" | "power_ratio" | "peak_power_kw" | "mass_kg" | "power_density" | "efficiency_base" | "rated_continuous_kw_per_kg" | "rated_peak_kw_per_kg" | "rated_continuous_kw_per_l" | "rated_peak_kw_per_l"
+type NumKey = "torque_ratio" | "power_ratio" | "peak_power_kw" | "mass_kg" | "power_density" | "efficiency_base" | "rated_continuous_kw_per_kg" | "rated_peak_kw_per_kg" | "worst_continuous_kw_per_kg" | "worst_peak_kw_per_kg" | "rated_continuous_kw_per_l" | "rated_peak_kw_per_l"
 
 const num = (key: NumKey, header: string): ColumnDef<CaseRow> => ({
   accessorKey: key,
@@ -200,6 +200,8 @@ const columns = (a: CaseActions): ColumnDef<CaseRow>[] => [
   num("power_density", "kW/kg"),
   num("rated_continuous_kw_per_kg", "Rated cont. (kW/kg)"),
   num("rated_peak_kw_per_kg", "Rated peak (kW/kg)"),
+  num("worst_continuous_kw_per_kg", "Worst cont. (kW/kg)"),
+  num("worst_peak_kw_per_kg", "Worst peak (kW/kg)"),
   num("rated_continuous_kw_per_l", "Rated cont. (kW/L)"),
   num("rated_peak_kw_per_l", "Rated peak (kW/L)"),
   num("efficiency_base", "Efficiency"),
@@ -216,6 +218,8 @@ const CARD_FIELDS: [string, NumKey][] = [
   ["kW/kg", "power_density"],
   ["Rated continuous (kW/kg)", "rated_continuous_kw_per_kg"],
   ["Rated peak (kW/kg)", "rated_peak_kw_per_kg"],
+  ["Worst-case continuous (kW/kg)", "worst_continuous_kw_per_kg"],
+  ["Worst-case peak (kW/kg)", "worst_peak_kw_per_kg"],
   ["Rated continuous (kW/L)", "rated_continuous_kw_per_l"],
   ["Rated peak (kW/L)", "rated_peak_kw_per_l"],
   ["Efficiency", "efficiency_base"],
