@@ -272,3 +272,39 @@ def test_rate_speed_stack_between_nominal_and_worst():
 def test_rate_speed_stack_no_stroke_gives_zero_costs():
     ctx, (sr, costs) = _rate_fake({}, top=0.0)
     assert sr.continuous_nm == 0.0 and costs == {}
+
+
+def test_stack_top_is_clamped_at_zero():
+    tops = {frozenset(): 1.0, frozenset({"em_torque"}): 0.0, frozenset({"iron"}): 0.0, frozenset({"mechanical_loss"}): 1.0}
+    s = Stub()
+    s.shaft_top = lambda rpm, rows, em: (tops[rows], False)
+    assert ThermalContext.stack_top(s, 1.0, 50.0)[0] == 0.0   # hypot(1, 1) > 1
+
+
+def test_rate_context_wires_stack_to_rated_and_worst_to_the_rest(monkeypatch):
+    import types
+    from srmapp.thermal import HotSpot, SpeedRating, rate_context
+
+    def mk(tag):
+        return SpeedRating(1000.0, 50.0, tag, 2 * tag, HotSpot(100.0, "c"), HotSpot(100.0, "c"), 90.0 + tag, 91.0, 80.0 + tag, 81.0,
+                           1, 1)
+    calls, stress_t = {}, []
+
+    monkeypatch.setattr(thermal_mod, "rate_speed", lambda *a, **k: mk(30.0) if a[1] == 5.0 else mk(10.0))
+    monkeypatch.setattr(thermal_mod, "rate_speed_stack", lambda ctx, rpm, env, start: (calls.setdefault("env", env) and mk(20.0), {r: 1.0 for r in ROWS}))
+    monkeypatch.setattr(thermal_mod, "rating_speeds", lambda req, n: [1000.0])
+    monkeypatch.setattr(thermal_mod, "mechanical_loss", lambda *a, **k: types.SimpleNamespace(notes=()))
+    monkeypatch.setattr(thermal_mod, "load_material", lambda n: types.SimpleNamespace(mechanical=None, density=7600.0))
+    monkeypatch.setattr(thermal_mod, "rotor_stress", lambda m, d, mech, rpm, t: stress_t.append(t) or "STRESS")
+    ctx = types.SimpleNamespace(
+        req=types.SimpleNamespace(base_speed_rpm=1000.0, continuous_power_w=None, peak_duration_s=1.0, max_speed_rpm=1000.0, insulation_class="H",
+                                  bearing=None),
+        machine=types.SimpleNamespace(materials=types.SimpleNamespace(rotor="r", stator="s")), limit=160.0,
+        setup=types.SimpleNamespace(placeholder=False), envelope_at=lambda sp: {1000.0: 50.0},
+        at=lambda rpm, rows: (types.SimpleNamespace(notes=(), torque_factor=1.0), types.SimpleNamespace(notes=())), strokes={},
+        check=lambda: None, solver_for=lambda rpm, rows: None, load_at=lambda rpm, rows: None, domain=None,
+        shaft_top=lambda rpm, rows, top: (5.0 if rows else 7.0, False), stack_top=lambda rpm, top: (6.0, False))
+    r = rate_context(ctx)
+    assert r.nominal[0].continuous_nm == 10.0 and r.worst[0].continuous_nm == 30.0 and r.rated[0].continuous_nm == 20.0
+    assert calls["env"] == 6.0 and len(r.shares) == len(ROWS) and r.shares[0].hot_spot_rise_k == 1.0
+    assert stress_t == [r.worst[-1].rotor_c]

@@ -68,6 +68,7 @@ def test_check_matches_rating_8_6(tmp_path):
     assert check(0.9).holds
     out = check(1.1)
     assert not out.holds and out.rpm in {x.rpm for x in rating.rated}
+    assert out.rpm == req.base_speed_rpm   # the stack set fails first at the base speed, where the 1.1 x torque is asked
     worst = next(r for r in rating.worst if r.rpm == req.base_speed_rpm)
     assert worst.continuous_nm <= base.continuous_nm
     t_w = worst.continuous_nm

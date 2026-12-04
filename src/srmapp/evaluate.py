@@ -253,9 +253,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                         break
                 else:
                     if loss_points:
-                        worst = max(loss_points, key=lambda p: p.total_w)
-                        loss_w = worst.total_w / (stage.mass.iron + point.winding.copper_mass)
-                        notes.append(f"{LOSS_ONLY}: continuous loss {loss_w:.0f} W/kg at {worst.rpm:.0f} rpm (copper at the "
+                        top = max(loss_points, key=lambda p: p.total_w)
+                        loss_w = top.total_w / (stage.mass.iron + point.winding.copper_mass)
+                        notes.append(f"{LOSS_ONLY}: continuous loss {loss_w:.0f} W/kg at {top.rpm:.0f} rpm (copper at the "
                                      "hot-spot limit, iron x the rated factor)")
     elif not choice.ranked:
         notes.append(f"no winding is EM-feasible; {NOT_RATED}")

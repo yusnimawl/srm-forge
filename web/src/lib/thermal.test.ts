@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Evaluation } from "@/api/types"
-import { curveSpec, tabState, tempText, tornadoSpec, type Rating, type ShareRow } from "./thermal"
+import { curveSpec, tabState, tempText, tornadoHeading, tornadoSpec, type Rating, type ShareRow } from "./thermal"
 
 const ev = (o: object) => o as Evaluation
 const sp = (rpm: number) => ({ rpm, nominal_continuous_nm: 10, nominal_peak_nm: 20, rated_continuous_nm: 8, rated_peak_nm: 18 })
@@ -56,5 +56,12 @@ describe("curveSpec worst case", () => {
     expect(names([w(1000), w(2000)])).toHaveLength(6)
     expect(names([w(1000)]).find((t) => t.name === "Peak, worst case")?.line?.dash).toBe("dashdot")
     expect(names([sp(1000), sp(2000)])).toHaveLength(4)
+  })
+})
+
+describe("tornadoHeading", () => {
+  it("shows the stack only when the rating carries it", () => {
+    expect(tornadoHeading(1000, null)).not.toContain("stack")
+    expect(tornadoHeading(1000, 12.3)).toContain("stack")
   })
 })

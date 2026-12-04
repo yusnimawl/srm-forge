@@ -113,7 +113,8 @@ def shares_at(rating: Rating, rpm: float) -> list[dict]:
 
 def _all_shares(rating: Rating) -> list[dict]:
     rpms = sorted({s.rpm for s in rating.shares})
-    return [{"rpm": r, "stack_k": stack_k({d["row"]: d["k"] for d in shares_at(rating, r)}),
+    # ratings made before 0.18.0 hold single-row rises, not stack costs: no stack value there
+    return [{"rpm": r, "stack_k": stack_k({d["row"]: d["k"] for d in shares_at(rating, r)}) if rating.worst else None,
              "rows": [{**d, "hint": hint(d["row"])} for d in shares_at(rating, r)]} for r in rpms]
 
 

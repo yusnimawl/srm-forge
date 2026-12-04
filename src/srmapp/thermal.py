@@ -157,7 +157,8 @@ def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: 
                solver_for: Callable[[], ThermalSolver], load_at: Callable[[float], Callable | None],
                start_nm: float | None = None, keep: list | None = None) -> SpeedRating:
     """Rate one speed. `n_evaluations` counts torques for which `load_at` gave a load and a solve ran: one per steady
-    torque and one per transient torque (the step-doubling re-solves of a transient are not counted).
+    torque and one per transient torque (the step-doubling re-solves of a transient are not counted). The stack rating
+    (`rate_speed_stack`) counts one per stack point, each of which is about ten solves.
     `transient_steps` is the step count of the final peak torque. `keep`, when given, receives `(t_c, t_p)` once: the
     steady and the end-of-peak temperatures behind the returned rating (None where there is no such state)."""
     solver = solver_for()
@@ -436,7 +437,7 @@ class ThermalContext:
         for r in TORQUE_ROWS:
             tops[r], f = self.shaft_top(rpm, frozenset({r}), em_top)
             fb = fb or f
-        return t0 - math.sqrt(sum(max(0.0, t0 - t) ** 2 for t in tops.values())), fb
+        return max(0.0, t0 - math.sqrt(sum(max(0.0, t0 - t) ** 2 for t in tops.values()))), fb
 
     def covering_stroke(self, rpm, rows, torque):
         """The (trace, losses) of a stroke that covers the shaft `torque` (> 0) plus the loss torque, or None when no
@@ -623,8 +624,9 @@ def rate(inputs: CaseInputs, evaluation: Evaluation, *, em_budget: UncertaintyBu
          n_speeds: int = 6, n_angles: int = N_ANGLES, solver: str = "ngsolve", workers: int | None = None,
          cache_dir=None, progress: Callable[[str, int, int], None] | None = None,
          cancel: Callable[[], bool] | None = None) -> Rating:
-    """Continuous and peak torque per speed from the hot-spot limit, nominal and with every budget row at its
-    unfavourable end. Speeds: the base speed and linspace(max/n_speeds, max, n_speeds). The envelope that tops the
+    """Continuous and peak torque per speed from the hot-spot limit: nominal, rated (the statistical stack of the
+    budget rows) and worst (every row at its unfavourable end at once). Temperature fields, rotor stress and gap
+    closure come from the worst case. Speeds: the base speed and linspace(max/n_speeds, max, n_speeds). The envelope that tops the
     bracket has no current-density limit. Raises MissingLossData, MissingCoolingData and ValueError (no winding, no
     thermal data) before any stroke solve, and InterruptedError when `cancel` fires. `progress(step, done, total)`:
     "strokes" (each distinct stroke solved; the count is not known up front, so total = done) and "thermal" (speeds
@@ -663,7 +665,7 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
                  progress: Callable[[str, int, int], None] | None = None,
                  fields_out: Callable[[ThermalFields], None] | None = None) -> Rating:
     """The rating of `rate` from the speed loop on, for a prepared context. `fields_out`, when given, is called once
-    with the rated set's temperature fields."""
+    with the worst case's temperature fields."""
     req, machine, limit, setup = ctx.req, ctx.machine, ctx.limit, ctx.setup
     speeds = rating_speeds(req, n_speeds)
     env = ctx.envelope_at(speeds)

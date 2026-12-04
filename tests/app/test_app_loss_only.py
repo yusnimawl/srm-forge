@@ -103,3 +103,12 @@ def test_loss_only_uses_the_winding_the_rating_tries_first(monkeypatch):
     _, base = _run(monkeypatch, proxy, loss_only=True)
     e, s = _run(monkeypatch, proxy, worsts=(1.0 + TORQUE_FLOOR / 2, 1.0 + 2 * TORQUE_FLOOR), loss_only=True)
     assert s["windings"] == [e.winding] and e.winding != base["windings"][0]
+
+
+def test_loss_only_worst_check_is_not_a_loss_point_and_design_line_runs(monkeypatch):
+    from srmapp.bike_search import RunKey, design_line
+    proxy = {3000.0: LossPoint(3000, 2, 100, 50, 10), 6000.0: LossPoint(6000, 1, 40, 200, 30)}
+    e, _ = _run(monkeypatch, proxy, loss_only=True)
+    assert e.worst_check is None or hasattr(e.worst_check, "holds")
+    line = design_line(e, RunKey(ratio=1.0, cooling="jacket", seed=0), "h", 1.0, loss_only=True)
+    assert line["worst_holds"] is None

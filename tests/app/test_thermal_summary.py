@@ -164,3 +164,8 @@ def test_summary_worst_and_stack_k():
     assert out["worst"]["text"].startswith("✗")
     assert out["shares"][0]["stack_k"] == pytest.approx(math.sqrt(7**2 + 5**2))
     assert ts.summary(r, check(), Req, 8)["worst"] is None
+
+
+def test_stack_k_only_for_ratings_with_stack_data():
+    r = rating([sr(3000.0, 10.0, 20.0)], [BudgetShare("iron", 3000.0, 1000.0)])
+    assert ts.summary(r, check(), Req, 8)["shares"][0]["stack_k"] is None
