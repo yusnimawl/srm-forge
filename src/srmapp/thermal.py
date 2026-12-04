@@ -21,7 +21,7 @@ from srmcore.thermal.solve import HotSpot, ThermalSolver
 
 from . import __version__
 from .case import CaseInputs, map_request
-from .cooling import (PEAK_ZERO, ROWS, STEADY_ZERO, TORQUE_ROWS, CoolingSetup, K_IRON_HI, K_IRON_HI_CONTINUOUS,
+from .cooling import (PEAK_ZERO, ROWS, STACK_RULE, STEADY_ZERO, TORQUE_ROWS, CoolingSetup, K_IRON_HI, K_IRON_HI_CONTINUOUS,
                       coefficients, stack_ask, stack_k)
 from .drive.envelope import envelope, min_copper_stroke
 from .evaluate import END_IMAGE_FACTOR, Evaluation
@@ -114,50 +114,20 @@ def peak_transient(solver: ThermalSolver, start: Temperatures, load: Callable, d
     return tr.final, n, HotSpot(float(tr.hot_spot_c.max()), solver.hot_spot(tr.final).location)
 
 
-def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: float,
-               solver_for: Callable[[], ThermalSolver], load_at: Callable[[float], Callable | None],
-               start_nm: float | None = None, keep: list | None = None) -> SpeedRating:
-    """Rate one speed. `n_evaluations` counts torques for which `load_at` gave a load and a solve ran: one per steady
-    torque and one per transient torque (the step-doubling re-solves of a transient are not counted).
-    `transient_steps` is the step count of the final peak torque. `keep`, when given, receives `(t_c, t_p)` once: the
-    steady and the end-of-peak temperatures behind the returned rating (None where there is no such state)."""
-    solver = solver_for()
-    n_eval = 0
-    none_spot = HotSpot(float("nan"), "none")
-
-    def steady(torque):
-        nonlocal n_eval
-        load = load_at(torque)
-        if load is None:
-            return BIG_K, None
-        n_eval += 1
-        try:
-            t = solver.steady(load)
-        except ThermalRunaway:
-            return BIG_K, None
-        return solver.hot_spot(t).temperature_c - limit_c, t
-
-    def result(cont, peak, t_c, t_p, steps, note="", peak_max=None):
-        if keep is not None:
-            keep.append((t_c, t_p))
-        hs_c = solver.hot_spot(t_c) if t_c else none_spot
-        hs_p = solver.hot_spot(t_p) if t_p else hs_c
-        if peak_max is not None:
-            hs_p = peak_max
-        z = lambda t, k: _kind_mean(solver, t, k) if t else float("nan")
-        return SpeedRating(rpm, envelope_nm, cont, peak, hs_c, hs_p, z(t_c, "rotor_iron"), z(t_p or t_c, "rotor_iron"),
-                           z(t_c, "stator_iron"), z(t_p or t_c, "stator_iron"), n_eval, steps, note, start_nm)
-
+def _search(envelope_nm: float, start_nm: float | None, steady: Callable, peak: Callable):
+    """The bracket search shared by the nominal, worst-case and stack ratings. `steady(torque)` gives (excess K over the
+    limit, state or None); `peak(torque, start_state)` gives (excess K, payload or None); BIG_K marks an infeasible
+    torque. Returns (continuous, peak, steady state, peak payload, note)."""
     f0, t0 = steady(0.0)
     if f0 > 0:
-        return result(0.0, 0.0, t0, None, 0, "no steady state within the hot-spot limit at zero torque")
+        return 0.0, 0.0, t0, None, "no steady state within the hot-spot limit at zero torque"
     fe, te = steady(envelope_nm)
     if fe <= 0:
         cont, t_c = envelope_nm, te
     else:
         cont, _, t_c = _illinois(steady, 0.0, f0, t0, envelope_nm, fe, envelope_nm)
     if cont >= envelope_nm:
-        return result(cont, cont, t_c, None, 0)
+        return cont, cont, t_c, None, ""
 
     note = ""
     t_start = t_c
@@ -171,7 +141,41 @@ def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: 
     else:
         note = "required continuous torque at or above the rated continuous: the peak starts from the rated continuous state"
 
-    def transient(torque):
+    transient = lambda torque: peak(torque, t_start)  # noqa: E731
+    fp, pe = transient(envelope_nm)
+    if fp <= 0:
+        return cont, envelope_nm, t_c, pe, note
+    fc, pc = transient(cont)   # bracket start: the hot spot at the continuous torque from the start state
+    if fc > 0:
+        note = (note + "; " if note else "") + "the continuous torque exceeds the limit from the start state: peak = continuous"
+        return cont, cont, t_c, pc, note
+    pk, _, payload = _illinois(transient, cont, fc, pc, envelope_nm, fp, envelope_nm)
+    return cont, pk, t_c, payload, note
+
+
+def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: float,
+               solver_for: Callable[[], ThermalSolver], load_at: Callable[[float], Callable | None],
+               start_nm: float | None = None, keep: list | None = None) -> SpeedRating:
+    """Rate one speed. `n_evaluations` counts torques for which `load_at` gave a load and a solve ran: one per steady
+    torque and one per transient torque (the step-doubling re-solves of a transient are not counted).
+    `transient_steps` is the step count of the final peak torque. `keep`, when given, receives `(t_c, t_p)` once: the
+    steady and the end-of-peak temperatures behind the returned rating (None where there is no such state)."""
+    solver = solver_for()
+    n_eval = 0
+
+    def steady(torque):
+        nonlocal n_eval
+        load = load_at(torque)
+        if load is None:
+            return BIG_K, None
+        n_eval += 1
+        try:
+            t = solver.steady(load)
+        except ThermalRunaway:
+            return BIG_K, None
+        return solver.hot_spot(t).temperature_c - limit_c, t
+
+    def peak(torque, t_start):
         nonlocal n_eval
         load = load_at(torque)
         if load is None:
@@ -183,15 +187,58 @@ def rate_speed(rpm: float, envelope_nm: float, limit_c: float, peak_duration_s: 
             return BIG_K, None
         return top.temperature_c - limit_c, (final, n, top)
 
-    fp, pe = transient(envelope_nm)
-    if fp <= 0:
-        return result(cont, envelope_nm, t_c, pe[0], pe[1], note, pe[2])
-    fc, pc = transient(cont)   # bracket start: the hot spot at the continuous torque from the start state
-    if fc > 0:
-        note = (note + "; " if note else "") + "the continuous torque exceeds the limit from the start state: peak = continuous"
-        return result(cont, cont, t_c, pc[0] if pc else None, pc[1] if pc else 0, note, pc[2] if pc else None)
-    peak, _, (t_p, steps, top) = _illinois(transient, cont, fc, pc, envelope_nm, fp, envelope_nm)
-    return result(cont, peak, t_c, t_p, steps, note, top)
+    cont, pk, t_c, payload, note = _search(envelope_nm, start_nm, steady, peak)
+    t_p, steps, peak_max = payload if payload else (None, 0, None)
+    if keep is not None:
+        keep.append((t_c, t_p))
+    none_spot = HotSpot(float("nan"), "none")
+    hs_c = solver.hot_spot(t_c) if t_c else none_spot
+    hs_p = peak_max if peak_max is not None else (solver.hot_spot(t_p) if t_p else hs_c)
+    z = lambda t, k: _kind_mean(solver, t, k) if t else float("nan")  # noqa: E731
+    return SpeedRating(rpm, envelope_nm, cont, pk, hs_c, hs_p, z(t_c, "rotor_iron"), z(t_p or t_c, "rotor_iron"),
+                       z(t_c, "stator_iron"), z(t_p or t_c, "stator_iron"), n_eval, steps, note, start_nm)
+
+
+def rate_speed_stack(ctx, rpm: float, envelope_nm: float, start_nm: float | None) -> tuple[SpeedRating, dict[str, float]]:
+    """rate_speed's search with f(T) = stack hot spot - limit (S6). Returns the rating and the row costs at the rated
+    continuous torque ({} when it is 0). Hot spots are nominal + stack at the nominal location; rotor and bore
+    temperatures are the nominal set's at that torque."""
+    limit, duration = ctx.limit, ctx.req.peak_duration_s
+    n_eval = 0
+
+    def steady(torque):
+        nonlocal n_eval
+        try:
+            p = stack_steady(ctx, rpm, torque)
+        except ThermalRunaway:
+            return BIG_K, None
+        if p is None:
+            return BIG_K, None
+        n_eval += 1
+        return p.hot.temperature_c - limit, p
+
+    def peak(torque, start):
+        nonlocal n_eval
+        try:
+            p = stack_peak(ctx, rpm, torque, start, duration)
+        except ThermalRunaway:
+            return BIG_K, None
+        if p is None:
+            return BIG_K, None
+        n_eval += 1
+        return p.hot.temperature_c - limit, p
+
+    cont, pk, t_c, p_p, note = _search(envelope_nm, start_nm, steady, peak)
+    solver = ctx.solver_for(rpm, frozenset())()      # for the kind means only
+    nan = float("nan")
+    hs_c = t_c.hot if t_c else HotSpot(nan, "none")
+    hs_p = p_p.hot if p_p else hs_c
+    t_n = t_c.nominal if t_c else None
+    t_pn = p_p.nominal if p_p else None
+    z = lambda t, k: _kind_mean(solver, t, k) if t else nan  # noqa: E731
+    sr = SpeedRating(rpm, envelope_nm, cont, pk, hs_c, hs_p, z(t_n, "rotor_iron"), z(t_pn or t_n, "rotor_iron"),
+                     z(t_n, "stator_iron"), z(t_pn or t_n, "stator_iron"), n_eval, p_p.steps if p_p else 0, note, start_nm)
+    return sr, (dict(t_c.costs) if t_c and cont > 0 else {})
 
 
 # The FE showed the centrifugal growth up to 9.4 % low (docs/r5-thermal-results.md); the gap uses the unsafe-side correction.
@@ -206,7 +253,7 @@ DRAG_MAX_STROKES = 6     # secant steps converge in a few solves; hitting the ca
 @dataclass(frozen=True)
 class Rating:
     nominal: tuple[SpeedRating, ...]
-    rated: tuple[SpeedRating, ...]
+    rated: tuple[SpeedRating, ...]        # the statistical stack (S6)
     shares: tuple[BudgetShare, ...]
     limit_c: float
     insulation_class: str
@@ -217,6 +264,7 @@ class Rating:
     n_strokes: int
     notes: tuple[str, ...]
     srmapp_version: str
+    worst: tuple[SpeedRating, ...] = ()   # every row at its unfavourable end at once (S7)
 
 
 def iron_factor(coeffs, trace) -> float:
@@ -636,41 +684,32 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
     if em_budget is None:
         notes.append("the EM budget was not computed: the EM torque row uses the 10 % floor")
 
-    nominal, rated, shares = [], [], []
+    nominal, rated, worst, shares = [], [], [], []
     kept: list = []
     for k, rpm in enumerate(speeds):
         omega = max(rpm, req.base_speed_rpm) * 2 * math.pi / 60
         start = None if req.continuous_power_w is None else req.continuous_power_w / omega
         top = env[rpm]
         ratings = []
+
+        def fell(fell_back):
+            if fell_back and "no stroke reaches the EM top" not in " ".join(notes):
+                notes.append("no stroke reaches the EM top at some speed: the shaft envelope there ignores the loss torque")
+
         for rows in (frozenset(), frozenset(ROWS)):
             # SpeedRating.envelope_nm is the shaft envelope: the EM top less the loss torque of the stroke at it
             shaft, fell_back = ctx.shaft_top(rpm, rows, top)
-            if fell_back and "no stroke reaches the EM top" not in " ".join(notes):
-                notes.append("no stroke reaches the EM top at some speed: the shaft envelope there ignores the loss torque")
+            fell(fell_back)
             ratings.append(rate_speed(rpm, shaft, limit, req.peak_duration_s, solver_for(rpm, rows), load_at(rpm, rows),
                                       start, keep=kept if rows else None))
         nominal.append(ratings[0])
-        rated.append(ratings[1])
-        t_rated = ratings[1].continuous_nm
-        if t_rated > 0:
-            def hot_spot(rows):
-                load = load_at(rpm, rows)(t_rated)
-                if load is None:
-                    return None
-                sv = ThermalSolver(at(rpm, rows)[1].problem)
-                try:
-                    return sv.hot_spot(sv.steady(load)).temperature_c
-                except ThermalRunaway:
-                    return None
-            base = hot_spot(frozenset())
-            for row in ROWS:
-                if row in ("thermal_mesh", "end_winding_model"):
-                    rise = 0.0
-                else:
-                    h = hot_spot(frozenset({row}))
-                    rise = BIG_K if h is None or base is None else max(0.0, h - base)
-                shares.append(BudgetShare(row, rpm, rise))
+        worst.append(ratings[1])
+        stack_env, fell_back = ctx.stack_top(rpm, top)
+        fell(fell_back)
+        sr, costs = rate_speed_stack(ctx, rpm, stack_env, start)
+        rated.append(sr)
+        if costs:
+            shares.extend(BudgetShare(row, rpm, costs[row]) for row in ROWS)
         else:
             notes.append(f"{rpm:.0f} rpm: rated continuous torque is 0, so no budget shares there")
         if progress is not None:
@@ -679,7 +718,10 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
 
     if fields_out is not None:
         fields_out(_fields(ctx, speeds, kept))
-    for r in ratings_notes(nominal, rated):
+    notes.append(f"rated set: {STACK_RULE}; liner and contact summed first; the worst case (every row at its "
+                 f"unfavourable end at once) is computed beside")
+    notes.append("rotor stress, gap closure and the temperature map use the worst case")
+    for r in ratings_notes(nominal, rated, worst):
         notes.append(r)
     c_all, n_all = at(speeds[0], frozenset(ROWS))
     for n in (*c_all.notes, *n_all.notes):
@@ -687,7 +729,7 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
             notes.append(n)
 
     rotor = load_material(machine.materials.rotor)
-    last = rated[-1]
+    last = worst[-1]
     known = math.isfinite(last.rotor_c)
     if not known:
         notes.append("rotor temperature unknown (no steady state): stress taken at the hot-spot limit temperature")
@@ -713,7 +755,8 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
         notes.append(f"gap closure: centrifugal growth raised by 1/(1 - {GROWTH_LOW}) for the FE comparison")
     coeffs_top = at(speeds[-1], frozenset(ROWS))[0]
     return Rating(tuple(nominal), tuple(rated), tuple(shares), limit, req.insulation_class, setup, stress, gaps,
-                  coeffs_top.torque_factor, sum(v is not None for v in strokes.values()), tuple(dict.fromkeys(notes)), __version__)
+                  coeffs_top.torque_factor, sum(v is not None for v in strokes.values()), tuple(dict.fromkeys(notes)), __version__,
+                  tuple(worst))
 
 
 def ratings_notes(*sets) -> list[str]:

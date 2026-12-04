@@ -57,16 +57,22 @@ def test_check_matches_rating_8_6(tmp_path):
     result = with_end_winding(build_map(ref, i_map, cache_dir=tmp_path),
                               end_winding_inductance(ref.machine, image_factor=END_IMAGE_FACTOR))
 
-    def check(factor):
+    def check(factor, rows=None):
         # peak requirement equal to the continuous one, so the check tests the continuous torque (and the peak at it)
         t = factor * base.continuous_nm
         r = req.model_copy(update=dict(continuous_power_w=t * w_base, peak_torque_nm=t, peak_power_w=t * w_base))
         ctx = thermal_context(r, ref, result, ev.winding, n_angles=12, cache_dir=tmp_path)
-        return check_requirement(ctx, n_speeds=1, rows=frozenset(ROWS))
+        return check_requirement(ctx, n_speeds=1, rows=rows)
 
+    # the default check is the stack and pairs with rating.rated; the all-rows check pairs with rating.worst
     assert check(0.9).holds
     out = check(1.1)
     assert not out.holds and out.rpm in {x.rpm for x in rating.rated}
+    worst = next(r for r in rating.worst if r.rpm == req.base_speed_rpm)
+    assert worst.continuous_nm <= base.continuous_nm
+    t_w = worst.continuous_nm
+    assert check(0.9 * t_w / base.continuous_nm, frozenset(ROWS)).holds
+    assert not check(1.1 * t_w / base.continuous_nm, frozenset(ROWS)).holds
 
 
 def _fake_ctx(req, hot_c):

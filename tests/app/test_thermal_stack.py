@@ -9,7 +9,8 @@ from srmapp.cooling import (LINKED_ROWS, PEAK_ZERO, ROWS, STEADY_ZERO, TORQUE_RO
 import numpy as np
 
 from srmapp import thermal as thermal_mod
-from srmapp.thermal import StackPoint, ThermalContext, peak_transient, stack_peak, stack_reaches, stack_steady
+from srmapp.thermal import (StackPoint, ThermalContext, peak_transient, rate_speed, rate_speed_stack, stack_peak, stack_reaches,
+                            stack_steady)
 from srmcore.thermal.domain import ThermalDomain
 from srmcore.thermal.model import EdgeLink, Lump, LumpLink, ThermalLoad, ThermalProblem, ThermalRunaway
 from srmcore.thermal.solve import ThermalSolver
@@ -231,3 +232,40 @@ def test_check_stack_without_a_stroke_is_no_stroke():
     out = thermal_mod.check_requirement(ctx, 1)
     assert not out.holds and out.reason == thermal_mod.NO_STROKE and out.which == "continuous"
     assert math.isnan(out.hot_c)
+
+
+def _rate_fake(factors, top=50.0, env=10.0, start=None):
+    ctx = FakeCtx(factors, top=top)
+    ctx.limit, ctx.req = 140.0, Stub()
+    ctx.req.peak_duration_s = 20.0
+    return ctx, rate_speed_stack(ctx, 1000.0, env, start)
+
+
+def test_rate_speed_stack_matches_closed_form():
+    f = {"iron": 1.3, "liner": 1.2, "contact": 1.1}
+    ctx, (sr, costs) = _rate_fake(f)
+    # the costs scale with T^2 (cost_r = A T^2 (F_r - 1) / G), so the stack hot spot is 40 + A T^2 (1/G + K1)
+    k1 = stack_k({r: (f.get(r, 1.0) - 1.0) / G for r in ROWS})
+    exact = math.sqrt((140.0 - T_COOL) / (A_LOSS * (1 / G + k1)))
+    assert sr.continuous_nm == pytest.approx(exact, rel=0.012)
+    # the costs are those at the returned continuous torque
+    assert costs["iron"] == pytest.approx(A_LOSS * sr.continuous_nm ** 2 * 0.3 / G, rel=1e-6)
+    assert set(costs) == set(ROWS)
+    assert sr.continuous_hot_spot.temperature_c == pytest.approx(140.0, abs=1.5)
+
+
+def test_rate_speed_stack_between_nominal_and_worst():
+    f = {"iron": 1.3, "liner": 1.2, "contact": 1.1, "cross_wire": 1.2}
+    ctx = FakeCtx(f)
+    ctx.limit, ctx.req = 140.0, Stub()
+    ctx.req.peak_duration_s = 20.0
+    run = lambda rows: rate_speed(1000.0, 10.0, 140.0, 20.0, ctx.solver_for(1000.0, rows), ctx.load_at(1000.0, rows))  # noqa: E731
+    nom, worst = run(frozenset()), run(frozenset(ROWS))
+    sr, _ = rate_speed_stack(ctx, 1000.0, 10.0, None)
+    tol = 0.011 * 10.0
+    assert worst.continuous_nm - tol <= sr.continuous_nm <= nom.continuous_nm + tol
+
+
+def test_rate_speed_stack_no_stroke_gives_zero_costs():
+    ctx, (sr, costs) = _rate_fake({}, top=0.0)
+    assert sr.continuous_nm == 0.0 and costs == {}
