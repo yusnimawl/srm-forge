@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from srmapp.cooling import (LINKED_ROWS, PEAK_ZERO, ROWS, STEADY_ZERO, TORQUE_ROWS, coefficients, stack_ask, stack_k,
-                            CoolingSetup)
 from conftest import make_8_6
+from srmapp.cooling import (LINKED_ROWS, PEAK_ZERO, ROWS, STEADY_ZERO, TORQUE_ROWS, CoolingSetup, coefficients,
+                            stack_ask, stack_k)
 
 DIAG = {"iron": 18.4, "liner": 11.3, "em_torque": 10.4, "contact": 9.5, "mechanical_loss": 2.0,
         "lamination_k": 1.9, "cross_wire": 1.2, "air_gap": 0.0, "cooling_h": 0.0}   # runs/rated-row-diagnosis-k17
@@ -39,3 +39,18 @@ def test_zero_rows_change_no_coefficient_they_could_not():
     assert strip(mesh) == strip(base)
     assert strip(ends, end_capacity_factor=1.0) == strip(base) and ends.end_capacity_factor > 1.0
     assert "thermal_mesh" in STEADY_ZERO & PEAK_ZERO and "end_winding_model" in STEADY_ZERO - PEAK_ZERO
+
+
+def test_costs_are_one_sided_and_names_checked():
+    assert stack_k({"iron": -3.0}) == 0.0
+    assert stack_k({"liner": -3.0, "contact": 4.0}) == pytest.approx(4.0)
+    with pytest.raises(ValueError):
+        stack_k({"nope": 1.0})
+    with pytest.raises(ValueError):
+        stack_ask(10.0, {"liner": 11.0})
+
+
+def test_every_row_is_in_exactly_one_group():
+    for r in ROWS:
+        assert stack_k({r: 2.0}) == pytest.approx(2.0)
+    assert stack_k({r: 1.0 for r in ROWS}) == pytest.approx(math.sqrt(len(ROWS) - 2 + 4))

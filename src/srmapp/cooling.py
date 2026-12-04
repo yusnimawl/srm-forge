@@ -33,15 +33,21 @@ STACK_RULE = "statistical stack (root-sum-square, linked rows summed)"
 
 def stack_k(costs: Mapping[str, float]) -> float:
     """Root-sum-square of the row costs (K), each LINKED_ROWS group summed first. Missing rows count 0."""
+    if bad := set(costs) - set(ROWS):
+        raise ValueError(f"unknown budget rows: {sorted(bad)}")
+    c = {r: max(0.0, v) for r, v in costs.items()}  # costs are one-sided
     linked = {r for g in LINKED_ROWS for r in g}
-    groups = [sum(costs.get(r, 0.0) for r in g) for g in LINKED_ROWS]
-    groups += [v for r, v in costs.items() if r not in linked]
+    groups = [sum(c.get(r, 0.0) for r in g) for g in LINKED_ROWS]
+    groups += [v for r, v in c.items() if r not in linked]
     return math.sqrt(sum(g * g for g in groups))
 
 
 def stack_ask(nominal: float, asks: Mapping[str, float]) -> float:
     """nominal + root-sum-square of max(0, ask - nominal) over `asks` (EM torques, N·m)."""
+    if bad := set(asks) - set(TORQUE_ROWS):
+        raise ValueError(f"not torque rows: {sorted(bad)}")
     return nominal + math.sqrt(sum(max(0.0, a - nominal) ** 2 for a in asks.values()))
+
 
 # Iron loss factor at the unfavourable end against the stator electrical frequency (Hz): the measured "iron and other"
 # minus the model's AC copper (low estimate, exact proximity), over the model's iron loss, on the Kiyota 18/12 and the
