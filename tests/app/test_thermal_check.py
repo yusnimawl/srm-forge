@@ -5,6 +5,7 @@ from conftest import make_8_6
 
 from srmapp.case import CaseInputs, FixedWinding, evaluate_design, map_request
 from srmapp.evaluate import END_IMAGE_FACTOR
+from srmapp.cooling import ROWS
 from srmapp.requirements import Requirements
 import types
 
@@ -61,7 +62,7 @@ def test_check_matches_rating_8_6(tmp_path):
         t = factor * base.continuous_nm
         r = req.model_copy(update=dict(continuous_power_w=t * w_base, peak_torque_nm=t, peak_power_w=t * w_base))
         ctx = thermal_context(r, ref, result, ev.winding, n_angles=12, cache_dir=tmp_path)
-        return check_requirement(ctx, n_speeds=1)
+        return check_requirement(ctx, n_speeds=1, rows=frozenset(ROWS))
 
     assert check(0.9).holds
     out = check(1.1)
@@ -79,42 +80,42 @@ def _fake_ctx(req, hot_c):
 
 def test_no_continuous_requirement_is_noted_and_skipped():
     req = Requirements(peak_power_w=30_000.0, peak_torque_nm=95.5, base_speed_rpm=3000.0, max_speed_rpm=9000.0)
-    out = check_requirement(_fake_ctx(req, 100.0), n_speeds=2)
+    out = check_requirement(_fake_ctx(req, 100.0), n_speeds=2, rows=frozenset(ROWS))
     assert out.holds and out.rpm is None
     assert out.notes == ("no continuous power required: continuous not checked",)
     assert all(math.isnan(x) for x in out.continuous_hot_c) and len(out.peak_hot_c) == 3
     with_cont = req.model_copy(update=dict(continuous_power_w=15_000.0))
-    assert check_requirement(_fake_ctx(with_cont, 100.0), n_speeds=2).notes == ()
-    assert not check_requirement(_fake_ctx(req, 170.0), n_speeds=2).holds
+    assert check_requirement(_fake_ctx(with_cont, 100.0), n_speeds=2, rows=frozenset(ROWS)).notes == ()
+    assert not check_requirement(_fake_ctx(req, 170.0), n_speeds=2, rows=frozenset(ROWS)).holds
 
 
 def test_failing_check_names_its_reason():
     req = Requirements(peak_power_w=30_000.0, peak_torque_nm=95.5, base_speed_rpm=3000.0, max_speed_rpm=9000.0)
-    hot = check_requirement(_fake_ctx(req, 170.0), n_speeds=2)
+    hot = check_requirement(_fake_ctx(req, 170.0), n_speeds=2, rows=frozenset(ROWS))
     assert not hot.holds and hot.reason == HOT_SPOT_ABOVE == "hot spot above the limit"
     ctx = _fake_ctx(req, 100.0)
     ctx.load_at = lambda rpm, rows: (lambda torque: None if torque > 0 else (lambda t: None))
-    none = check_requirement(ctx, n_speeds=2)
+    none = check_requirement(ctx, n_speeds=2, rows=frozenset(ROWS))
     assert not none.holds and none.reason == NO_STROKE == "no stroke reaches the required torque"
     assert none.rpm == rating_speeds(req, 2)[0] and NO_STROKE in none.notes[-1]
-    assert check_requirement(_fake_ctx(req, 100.0), n_speeds=2).reason == ""
+    assert check_requirement(_fake_ctx(req, 100.0), n_speeds=2, rows=frozenset(ROWS)).reason == ""
 
 
 def test_check_records_the_failing_torque():
     cont = Requirements(peak_power_w=30_000.0, peak_torque_nm=95.5, base_speed_rpm=3000.0, max_speed_rpm=9000.0,
                         continuous_power_w=15_000.0)
-    ok = check_requirement(_fake_ctx(cont, 100.0), n_speeds=2)
+    ok = check_requirement(_fake_ctx(cont, 100.0), n_speeds=2, rows=frozenset(ROWS))
     assert ok.which == "" and math.isnan(ok.hot_c)
-    out = check_requirement(_fake_ctx(cont, 170.0), n_speeds=2)
+    out = check_requirement(_fake_ctx(cont, 170.0), n_speeds=2, rows=frozenset(ROWS))
     assert out.which == "continuous" and out.hot_c == 170.0
     # no continuous power: the peak fails
-    peak = check_requirement(_fake_ctx(cont.model_copy(update=dict(continuous_power_w=None)), 170.0), n_speeds=2)
+    peak = check_requirement(_fake_ctx(cont.model_copy(update=dict(continuous_power_w=None)), 170.0), n_speeds=2, rows=frozenset(ROWS))
     assert peak.which == "peak" and peak.hot_c == 170.0
     # no stroke at the peak torque: which is peak, no temperature
     ctx = _fake_ctx(cont, 100.0)
     peak_nm = required_torques(cont, rating_speeds(cont, 2)[0])[1]
     ctx.load_at = lambda rpm, rows: (lambda torque: None if torque == peak_nm else (lambda t: None))
-    none = check_requirement(ctx, n_speeds=2)
+    none = check_requirement(ctx, n_speeds=2, rows=frozenset(ROWS))
     assert none.reason == NO_STROKE and none.which == "peak" and math.isnan(none.hot_c)
 
 
@@ -138,3 +139,9 @@ def test_fields_out_leaves_the_rating_unchanged(tmp_path):
     assert same(a, b) and len(got) == 1
     assert got[0].steady.shape == (len(got[0].rpm), len(ctx.domain.nodes))
     assert got[0].kind.max() < len(KINDS)
+
+
+def test_headroom_is_the_smallest_margin():
+    req = Requirements(peak_power_w=30_000.0, peak_torque_nm=95.5, base_speed_rpm=3000.0, max_speed_rpm=9000.0)
+    assert check_requirement(_fake_ctx(req, 100.0), n_speeds=2, rows=frozenset(ROWS)).headroom_k == pytest.approx(60.0)
+    assert check_requirement(_fake_ctx(req, 170.0), n_speeds=2, rows=frozenset(ROWS)).headroom_k == pytest.approx(-10.0)

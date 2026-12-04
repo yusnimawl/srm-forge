@@ -201,3 +201,33 @@ def test_reaches_caches_and_uses_tolerance(monkeypatch):
     assert ThermalContext.reaches(s, 1.0, 6.0) is False
     assert len(calls) == 2
     assert calls[0][-1] == pytest.approx(4.0 * (1 - thermal_mod._TORQUE_TOL))
+
+
+def _check_req():
+    from srmapp.requirements import Requirements
+    return Requirements(peak_power_w=628.3, peak_torque_nm=2.0, base_speed_rpm=3000.0, max_speed_rpm=3000.0,
+                        continuous_power_w=500.0)
+
+
+def test_check_holds_on_the_stack_and_fails_on_the_worst_case():
+    f = {"iron": 1.3, "liner": 1.2, "contact": 1.1, "em_torque": 1.1}
+    ctx = FakeCtx(f)
+    ctx.req, ctx.limit = _check_req(), 56.0
+    out = thermal_mod.check_requirement(ctx, 1)
+    assert out.holds and out.reason == ""
+    t = 500.0 / (3000.0 * 2 * math.pi / 60)
+    a = A_LOSS * t * t / G                       # the nominal rise; a row's cost is a x (factor - 1)
+    s = math.sqrt((a * 0.3) ** 2 + (a * 0.2 + a * 0.1) ** 2 + (a * 0.1) ** 2)
+    assert out.continuous_hot_c[0] == pytest.approx(T_COOL + a + s, abs=1e-6)
+    assert out.headroom_k == pytest.approx(56.0 - max(out.continuous_hot_c[0], out.peak_hot_c[0]), abs=1e-6)
+    worst = thermal_mod.check_requirement(ctx, 1, frozenset(ROWS))
+    assert not worst.holds and worst.reason == thermal_mod.HOT_SPOT_ABOVE and worst.headroom_k < 0
+    assert thermal_mod.check_requirement(ctx, 1, frozenset()).holds
+
+
+def test_check_stack_without_a_stroke_is_no_stroke():
+    ctx = FakeCtx({"iron": 1.3}, top=1.0)      # the nominal torque already exceeds the reach
+    ctx.req, ctx.limit = _check_req(), 56.0
+    out = thermal_mod.check_requirement(ctx, 1)
+    assert not out.holds and out.reason == thermal_mod.NO_STROKE and out.which == "continuous"
+    assert math.isnan(out.hot_c)

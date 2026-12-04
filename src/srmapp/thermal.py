@@ -503,53 +503,72 @@ class RequirementCheck:
     reason: str = ""                       # NO_STROKE or HOT_SPOT_ABOVE at the failing speed; empty when it holds
     which: str = ""                        # "continuous" or "peak": the torque that failed; empty when it holds
     hot_c: float = float("nan")            # hot spot at the failing torque; nan for a runaway or no stroke
+    headroom_k: float = float("nan")       # smallest limit - hot spot over the checked torques, the failing one included
 
 
-def check_requirement(ctx: ThermalContext, n_speeds: int = 6, rows: frozenset = frozenset(ROWS)) -> RequirementCheck:
-    """Whether the set with `rows` at their unfavourable end (default: the rated set, every row of
-    ROWS) holds the required continuous torque in steady state and the required peak torque for `peak_duration_s`
-    (from that steady state) under the hot-spot limit at every rating
-    speed. Stops at the first failing speed; a torque no stroke reaches fails."""
+def check_requirement(ctx: ThermalContext, n_speeds: int = 6, rows: frozenset | None = None) -> RequirementCheck:
+    """Whether the required continuous torque (steady state) and the required peak torque (`peak_duration_s`, from
+    that steady state) stay under the hot-spot limit at every rating speed. Stops at the first failing speed; a
+    torque no stroke reaches fails. `rows` None is the rated check, the statistical stack (STACK_RULE: nominal hot
+    spot plus the root-sum-square of the one-sided row costs, linked rows summed first; reach under the same rule in
+    torque units). A frozenset is that one set at its unfavourable end (frozenset() nominal, frozenset(ROWS) the
+    worst case)."""
     req = ctx.req
-    cont_hot, peak_hot, notes = [], [], []
+    cont_hot, peak_hot, notes, heads = [], [], [], []
     if req.continuous_power_w is None:
         notes.append("no continuous power required: continuous not checked")
+
+    def hot(rpm, solver, load_at, torque, start=None):
+        if rows is None:
+            p = stack_steady(ctx, rpm, torque) if start is None else stack_peak(ctx, rpm, torque, start, req.peak_duration_s)
+            return None if p is None else (p.hot.temperature_c, p)
+        load = load_at(torque)
+        if load is None:
+            return None
+        if start is None:
+            t = solver.steady(load)
+            return solver.hot_spot(t).temperature_c, t
+        return peak_transient(solver, start, load, req.peak_duration_s)[2].temperature_c, None
+
     for rpm in rating_speeds(req, n_speeds):
         cont, peak = required_torques(req, rpm)
-        solver = ctx.solver_for(rpm, rows)()
-        load_at = ctx.load_at(rpm, rows)
-        reason, which, hot = "", "", float("nan")
+        solver = load_at = None
+        if rows is not None:
+            solver, load_at = ctx.solver_for(rpm, rows)(), ctx.load_at(rpm, rows)
+        reason, which, bad = "", "", float("nan")
         try:
-            start = load_at(0.0)
             if cont is not None:
                 which = "continuous"
-                load = load_at(cont)
-                if load is None:
+                r = hot(rpm, solver, load_at, cont)
+                if r is None:
                     reason = NO_STROKE
                 else:
-                    start = solver.steady(load)
-                    cont_hot.append(solver.hot_spot(start).temperature_c)
-                    if cont_hot[-1] > ctx.limit:
-                        reason, hot = HOT_SPOT_ABOVE, cont_hot[-1]
+                    start = r[1]
+                    cont_hot.append(r[0])
+                    heads.append(ctx.limit - r[0])
+                    if r[0] > ctx.limit:
+                        reason, bad = HOT_SPOT_ABOVE, r[0]
             else:
                 cont_hot.append(float("nan"))
-                start = solver.steady(start)
+                start = hot(rpm, solver, load_at, 0.0)[1]
             if not reason:
                 which = "peak"
-                load = load_at(peak)
-                if load is None:
+                r = hot(rpm, solver, load_at, peak, start)
+                if r is None:
                     reason = NO_STROKE
                 else:
-                    top = peak_transient(solver, start, load, req.peak_duration_s)[2]
-                    peak_hot.append(top.temperature_c)
-                    if top.temperature_c > ctx.limit:
-                        reason, hot = HOT_SPOT_ABOVE, top.temperature_c
+                    peak_hot.append(r[0])
+                    heads.append(ctx.limit - r[0])
+                    if r[0] > ctx.limit:
+                        reason, bad = HOT_SPOT_ABOVE, r[0]
         except ThermalRunaway:
             reason = HOT_SPOT_ABOVE
         if reason:
             notes.append(f"{rpm:.0f} rpm: {reason}")
-            return RequirementCheck(False, rpm, tuple(cont_hot), tuple(peak_hot), tuple(notes), reason, which, hot)
-    return RequirementCheck(True, None, tuple(cont_hot), tuple(peak_hot), tuple(notes))
+            return RequirementCheck(False, rpm, tuple(cont_hot), tuple(peak_hot), tuple(notes), reason, which, bad,
+                                    min(heads, default=float("nan")))
+    return RequirementCheck(True, None, tuple(cont_hot), tuple(peak_hot), tuple(notes),
+                            headroom_k=min(heads, default=float("nan")))
 
 
 def rate(inputs: CaseInputs, evaluation: Evaluation, *, em_budget: UncertaintyBudget | None = None,
