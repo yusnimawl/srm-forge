@@ -520,3 +520,30 @@ Arithmetic (plan Decision 7): a held stroke is about 0.55 MB (the two per-elemen
 The first before run stopped at 40 strokes and showed only 2.5 MB per stroke (peak 1.47 GB, `docs/validation/rating_memory_before_40.json`). The first strokes of this rating mostly have no trace, because the rated check stops at the first failing speed. The run was repeated with 150 strokes, which passed the point where traces start.
 
 The cgroup peak after the fix was 16.1 GB. That is page cache: the cache hits read the npz files, and `file_mb` grew to 15.2 GB by the last sample. It is reclaimable (`MemoryHigh` takes it back first). The memory the fix removed is the anonymous memory.
+
+## Statistical stack rule (srmapp 0.18.0, 2026-12-05)
+
+Owner decision 2026-12-04. The rated set no longer puts every row at its unfavourable end at once. Plan `docs/superpowers/plans/2026-12-04-rss-rated-stack.md`, PR #55.
+
+- S1. A row costs `max(0, H_r - H_0)` K at the point: H_0 from the nominal set, H_r from the set with only that row at its unfavourable end. Each set uses its own covering stroke. `thermal_mesh` and (in steady state) `end_winding_model` cost 0 without a solve.
+- S2. Linked rows are summed before the root-sum-square: liner and contact (`LINKED_ROWS`).
+- S3. Stack hot spot = H_0 + sqrt(sum of group costs squared). It must stay at or below the limit at the required continuous torque (steady) and the required peak torque (transient) at every rating speed.
+- S4. Reach: em_torque is a torque factor, not a heat source. A stroke must exist at the stack ask n_0 + sqrt(sum of (n_r - n_0)^2) over em_torque, iron and mechanical_loss (owner O1: RSS). Failure gives `NO_STROKE`.
+- S5. A thermal runaway fails the point, as before.
+- S6. Continuous and peak torque per speed come from the bracket search on H_0 + S - limit. The budget shares are the stack's own row costs.
+- S7. The worst case (every row at once) is computed beside (`Rating.worst`, `Evaluation.worst_check`). Rotor stress, gap closure, `gap_limit` and the temperature fields use it: they are limits and pictures, and the all-rows temperatures are the safe side.
+
+Acceptance (`examples/rated_row_diagnosis.py`, rows nominal and stack; output `runs/rated-row-diagnosis-stack/summary.md`, git-ignored; the two smoke finalists, 12 windings each):
+
+| Finalist | Windings passing the stack | Best | Tightest passing | Fail |
+|---|---|---|---|---|
+| 6/4 `r15-jacket-1-d41eff3ddb1a` (nominal headroom 46.0 K) | 10 of 12 | 59x2@138.4A +20.0 K; 30x1@136.1A +17.4 K | 65x2@125.7A +8.7 K | 33x1, 66x2: no stroke at the required peak torque, 6630 r/min |
+| 8/6 `r15-jacket-2-0981911c9c8e` (nominal headroom 63.9 K at 85x2) | 9 of 12 | 85x2@150.3A +22.9 K | | 46x1, 92x2, 91x2: no stroke at 6630 r/min (EM ratio 1.106 to 1.115; the passing ones have 1.122 or more) |
+
+- The plan estimated about +16 K for 6/4 30x1; the run gives +17.4 K, within the 5 K check.
+- Under the worst case no winding of either finalist passes (6/4 fails the hot spot by 9 to 22 K; 8/6 has no stroke at 6630 r/min; `runs/rated-row-diagnosis-k17/summary.md`).
+- Rating time: 7467.3 s on the 8/6 screening case, 510 strokes, 2.26x the 3297.7 s single-set rating (`docs/validation/rss_rating_screening.json`). The worst check adds about 8 % to an evaluation. `RATING_BUDGET_S` is now screening 9334 s (measured x 1.25), full 20611 s and reference 82429 s (scaled, not measured).
+- Slow tests `test_thermal_rate`, `test_thermal_check`, `test_app_rated_choice`: 5 passed locally in 2:56:09.
+- The final review found one critical error (the loss-only `Evaluation.worst_check` held a `LossPoint`, which would crash `bike_search` `design_line`) and one important one (`stack_top` was not clamped at 0). Both are fixed in 8aa888d with tests.
+
+Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target. The thermal rating is a band until a prototype is measured.

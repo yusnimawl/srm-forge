@@ -334,3 +334,16 @@ Row cost on the 6/4 30x1 (headroom to the hot-spot limit, peak transient): nomin
 What it means: the iron factor is no longer the single cause. The unfavourable end of each stacked row (liner, EM torque, contact) costs about 10 K each and together they exceed the 46 K of headroom. The 8/6 needs more EM margin (a longer stack, or a lower rated torque), not more cooling. Owner question open: the stacking rule (all rows at the unfavourable end at once) and the liner and contact specification.
 
 Accuracy against the 10 to 15 % target: the EM numbers are about 2 to 3 % against other FE tools (Maxwell, FEMM); against measured machines the budget's measured gap is 15 % (La, psi_max) and 19.2 % (peak torque), at or above the owner's 10 to 15 % target; the thermal rating is a band (nominal to rated) until a prototype measures it. No design has a rated value yet, so no rated kW/kg can be stated within a band.
+
+### After the statistical stack, srmapp 0.18.0 (2026-12-05)
+
+Same script, new output `runs/rated-row-diagnosis-stack/` (rows nominal and stack). The rule is in `docs/r5-thermal-results.md` "Statistical stack rule". The worst case (every row at once, table above) stays beside it.
+
+- 6/4 (d41eff3ddb1a): 10 of 12 windings pass the stack. Best 59x2@138.4A +20.0 K and 30x1@136.1A +17.4 K (nominal 46.0 K); tightest passing 65x2@125.7A +8.7 K. 33x1 and 66x2 fail the torque reach (peak, 6630 r/min).
+- 8/6 (0981911c9c8e): 9 of 12 pass. Best 85x2@150.3A +22.9 K (nominal 63.9 K). 46x1, 92x2 and 91x2 fail the torque reach at 6630 r/min (EM ratio 1.106 to 1.115; the passing windings have 1.122 or more).
+- Worst case: no winding of either finalist passes (6/4 hot spot over by 9 to 22 K; 8/6 no stroke at 6630 r/min).
+- Rating time 7467 s (8/6 screening), 2.26x the single-set rating.
+
+What it means: the owner's stack rule gives both finalists a passing winding. The worst case is shown beside, not hidden. Next: the owner says "go" for the full bike search (ratios 8, 12, 15); the 100 GB `cache-bike` strokes are deleted just before it.
+
+Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target; the thermal rating is a band until a prototype is measured.
