@@ -96,10 +96,11 @@ def test_estimate_adds_rating(tmp_path, monkeypatch):
 
 
 def test_rating_budget_follows_the_measured_screening_time():
-    measured = json.loads((Path(__file__).parents[2] / "docs/validation/rating_speedup_screening.json").read_text())["rating_s"]
-    scale = measured / 5140.78
+    root = Path(__file__).parents[2] / "docs/validation"
+    measured = json.loads((root / "rss_rating_screening.json").read_text())["rating_s"]
+    scale = measured / json.loads((root / "rating_speedup_screening.json").read_text())["rating_s"]
     assert cases.RATING_BUDGET_S == {
         "screening": round(measured * 1.25),
-        "full": round(14189 * scale),
-        "reference": round(56747 * scale),
+        "full": round(9102 * scale),
+        "reference": round(36402 * scale),
     }

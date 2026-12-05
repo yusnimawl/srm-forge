@@ -78,6 +78,10 @@ def _num(x) -> float | None:
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else x
 
 
+def _check(c):
+    return None if c is None else dict(holds=c.holds, reason=c.reason, rpm=_num(c.rpm), headroom_k=_num(c.headroom_k))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("setup", type=Path)
@@ -119,6 +123,9 @@ def main() -> None:
                rated_peak_kw_per_kg=_num(ev.rated_peak_kw_per_kg),
                nominal_continuous_kw_per_kg=_num(ev.nominal_continuous_kw_per_kg),
                nominal_peak_kw_per_kg=_num(ev.nominal_peak_kw_per_kg),
+               worst_continuous_kw_per_kg=_num(ev.worst_continuous_kw_per_kg),
+               worst_peak_kw_per_kg=_num(ev.worst_peak_kw_per_kg),
+               thermal_check=_check(ev.thermal_check), worst_check=_check(ev.worst_check),
                winding=None if w is None else dict(turns=w.turns, paths=w.paths, current_a=w.current))
     print(json.dumps(out, indent=2))
     if args.json:

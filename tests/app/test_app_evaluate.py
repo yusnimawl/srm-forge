@@ -299,7 +299,7 @@ def test_failed_evaluation_has_no_map():
 
 
 def _ranked_eval(monkeypatch, holds, ctx_error=None, cancel=None, n_ranked=3, error_at=None, rate_error=None,
-                 ratios=None, seen=None, nominal=False, gap="pass"):
+                 ratios=None, seen=None, nominal=False, gap="pass", worst=False, worst_calls=None):
     """Stage 2 with thermal mocked: `holds` gives check_requirement's answer per winding in order (a failing check
     fails at 3000 rpm on the hot spot). `n_ranked` windings are EM-feasible (0: none is); `error_at` = (k, exc)
     raises exc from the k-th check, `ctx_error` = (k, exc) from the k-th thermal_context call; `ratios` sets the
@@ -321,11 +321,16 @@ def _ranked_eval(monkeypatch, holds, ctx_error=None, cancel=None, n_ranked=3, er
             seen.extend(ranked)
         return TurnsChoice(c.scan[0], n_ranked > 0, c.envelope, c.scan, c.capped, tuple(ranked))
 
+    worst_calls = [] if worst_calls is None else worst_calls
     answers = iter(holds)
     rated = mock.Mock(return_value="RATING", side_effect=rate_error)
     checks = []
 
     def check(ctx, n, rows=None):
+        if rows:   # the worst-case check (every row)
+            worst_calls.append(ctx)
+            return th.RequirementCheck(worst, None if worst else 3000.0, (), (), (), "" if worst else th.HOT_SPOT_ABOVE,
+                                       headroom_k=-2.0)
         if rows is not None:   # the nominal-set check
             return th.RequirementCheck(nominal, None if nominal else 3000.0, (), (), (), "" if nominal else th.HOT_SPOT_ABOVE)
         checks.append(ctx)
@@ -572,3 +577,17 @@ def test_choose_turns_error_is_a_failed_evaluation_and_is_logged(caplog):
         e = evaluate_stage2(_cand(), _req(), stage, max_turns=30)
     assert e.status == "ValueError" and "scan broke" in e.error and not e.feasible
     assert any(r.exc_info for r in caplog.records) and _cand().id in caplog.text
+
+
+def test_worst_case_check_runs_once_beside_the_stack(monkeypatch):
+    calls = []
+    e, _, checks = _ranked_eval(monkeypatch, [False, True], worst=False, worst_calls=calls)
+    assert calls == [checks[1]] and e.worst_check is not None and not e.worst_check.holds
+    assert e.error.count("statistical stack") == 1 and "worst case (every row at once): fails at 3000 rpm" in e.error
+    assert "(-2.0 K)" in e.error and e.worst_continuous_kw_per_kg == 1.0
+
+
+def test_worst_case_check_for_the_first_winding_when_none_holds(monkeypatch):
+    calls = []
+    e, _, checks = _ranked_eval(monkeypatch, [False, False, False], worst=True, worst_calls=calls)
+    assert calls == [checks[0]] and e.worst_check.holds and "statistical stack" in e.error

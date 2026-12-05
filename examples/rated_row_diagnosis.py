@@ -1,7 +1,7 @@
 """Find which unfavourable cooling row makes the rated hot-spot check fail, per design and winding.
 
 Usage: python examples/rated_row_diagnosis.py SETUP [SETUP ...] --out-dir DIR --cache-dir DIR [--max-windings N]
-                                               [--rows nominal single all] [--workers N] [--n-speeds N]
+                                               [--rows nominal single all stack] [--workers N] [--n-speeds N]
 Run line: PYTHONPATH=src python -u examples/rated_row_diagnosis.py runs/bike-smoke-stack/setups/*.srm-setup.json
           --out-dir runs/rated-row-diagnosis --cache-dir cache-bike
 
@@ -37,6 +37,8 @@ def row_sets(which: list[str]) -> dict[str, frozenset]:
         out.update({r: frozenset([r]) for r in ROWS})
     if "all" in which:
         out["all"] = frozenset(ROWS)
+    if "stack" in which:
+        out["stack"] = None  # check_requirement's default: the statistical stack
     return out
 
 
@@ -66,17 +68,19 @@ def summary(path: Path, out: Path) -> None:
         verdict = {(r["winding"], r["row_set"]): r["verdict"] for r in rs}
         single = [r for r in ROWS if all(verdict.get((w, r)) == "fail" for w in windings if (w, r) in verdict)
                   and any((w, r) in verdict for w in windings)]
-        passing = [w for w in windings if verdict.get((w, "all")) == "ok"]
+        passing = [w for w in windings if verdict.get((w, "stack")) == "ok"]
+        passing_worst = [w for w in windings if verdict.get((w, "all")) == "ok"]
         errors = sum(1 for r in recs if r["design"] == design and r["verdict"] == "error")
         lines += [f"## {design}", "",
                   f"- windings checked: {len(windings)}; error lines: {errors}",
                   f"- rows that fail alone on every checked winding: {', '.join(single) or 'none'}",
-                  f"- windings that pass the full rated set: {', '.join(passing) or 'none'}", "",
-                  "| winding | " + " | ".join(["nominal", *ROWS, "all"]) + " |",
-                  "|" + "---|" * (len(ROWS) + 3)]
+                  f"- windings that pass the rated set (statistical stack): {', '.join(passing) or 'none'}",
+                  f"- windings that pass the worst case (every row at once): {', '.join(passing_worst) or 'none'}", "",
+                  "| winding | " + " | ".join(["nominal", *ROWS, "all", "stack"]) + " |",
+                  "|" + "---|" * (len(ROWS) + 4)]
         for w in windings:
             cells = []
-            for k in ["nominal", *ROWS, "all"]:
+            for k in ["nominal", *ROWS, "all", "stack"]:
                 r = next((x for x in rs if x["winding"] == w and x["row_set"] == k), None)
                 cells.append("" if r is None else r["verdict"] if r["verdict"] == "ok" else
                              f"fail {r['reason'] and r['reason'][:2]} {r['rpm']:.0f}")
@@ -91,7 +95,7 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--cache-dir", type=Path, required=True)
     ap.add_argument("--max-windings", type=int, default=12)
-    ap.add_argument("--rows", nargs="+", choices=["nominal", "single", "all"], default=["nominal", "single", "all"])
+    ap.add_argument("--rows", nargs="+", choices=["nominal", "single", "all", "stack"], default=["nominal", "single", "all", "stack"])
     ap.add_argument("--workers", type=int)
     ap.add_argument("--n-speeds", type=int, default=6)
     args = ap.parse_args()
@@ -131,7 +135,9 @@ def main() -> None:
                 try:
                     c = check_requirement(ctx, args.n_speeds, rows)
                     hot = [x for x in (*c.continuous_hot_c, *c.peak_hot_c) if x == x]
-                    head = ctx.limit - (c.hot_c if not c.holds and c.hot_c == c.hot_c else max(hot, default=float("nan")))
+                    head = c.headroom_k
+                    if head != head:  # fallback when the check carries none
+                        head = ctx.limit - (c.hot_c if not c.holds and c.hot_c == c.hot_c else max(hot, default=float("nan")))
                     rec = dict(design=name, winding=wid, row_set=key, verdict="ok" if c.holds else "fail", reason=c.reason,
                                which=c.which, rpm=c.rpm, headroom_k=head, em_ratio=cand.worst,
                                seconds=time.monotonic() - t0)

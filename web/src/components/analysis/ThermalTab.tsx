@@ -4,7 +4,7 @@ import type { Evaluation } from "@/api/types"
 import { Plot, plotTheme, useColors } from "@/components/PlotlyPlot"
 import ThermalMap from "./ThermalMap"
 import { fmt } from "@/lib/format"
-import { coolingText, curveSpec, passedSpeeds, rotorText, tabState, tempText, tornadoSpec, type Rating } from "@/lib/thermal"
+import { coolingText, curveSpec, passedSpeeds, ratedHeading, rotorText, tabState, tempText, tornadoHeading, tornadoSpec, worstLine, type Rating } from "@/lib/thermal"
 
 const HEADING = "text-xs font-medium uppercase tracking-[0.06em] text-muted-foreground"
 const CFG = { responsive: true, displaylogo: false }
@@ -41,6 +41,8 @@ function SpeedTable({ ev, expanded, onToggle }: { ev: Evaluation; expanded: numb
             <th className={`${th} ${WIDE}`}>Need cont/peak (N·m)</th>
             <th className={th}>Cont</th>
             <th className={th}>Peak</th>
+            <th className={`${th} ${WIDE}`}>Worst cont (N·m)</th>
+            <th className={`${th} ${WIDE}`}>Worst peak (N·m)</th>
             <th className={th}>Binds cont/peak</th>
             <th className={`${th} ${WIDE}`}>Hot spot</th>
             <th className={`${th} ${WIDE}`}>Rotor</th>
@@ -59,6 +61,8 @@ function SpeedTable({ ev, expanded, onToggle }: { ev: Evaluation; expanded: numb
                   <td className={`px-2 py-1 font-mono ${WIDE}`}>{n?.need_continuous_nm != null ? fmt(n.need_continuous_nm) : "–"} / {n?.need_peak_nm != null ? fmt(n.need_peak_nm) : "–"}</td>
                   <td className="px-2 py-1 font-mono">{fmt(s.rated_continuous_nm ?? null)}</td>
                   <td className="px-2 py-1 font-mono">{fmt(s.rated_peak_nm ?? null)}</td>
+                  <td className={`px-2 py-1 font-mono ${WIDE}`}>{fmt(s.worst_continuous_nm ?? null)}</td>
+                  <td className={`px-2 py-1 font-mono ${WIDE}`}>{fmt(s.worst_peak_nm ?? null)}</td>
                   <td className="px-2 py-1">{n ? `${n.binds_continuous} / ${n.binds_peak}` : "–"}</td>
                   <td className={`px-2 py-1 ${WIDE}`}>{hot}{n?.headroom_k != null && ` · ${fmt(n.headroom_k, 2)} K headroom`}</td>
                   <td className={`px-2 py-1 font-mono ${WIDE}`}>{rotor}</td>
@@ -108,8 +112,9 @@ function Rated({ ev, caseId }: { ev: Evaluation; caseId?: string }) {
   const endNote = endHot ? `hot spot: end winding (lumped, not in this section)${endC != null && Number.isFinite(endC) ? ` ${fmt(endC, 3)} °C` : ""}` : null
   return (
     <div className="@container space-y-4 pt-2">
-      <h2 className={HEADING}>Thermal · rated (every input at its unfavourable end) · class {rating.insulation_class}, limit {fmt(rating.limit_c, 3)} °C</h2>
+      <h2 className={HEADING}>Thermal · {ratedHeading(rating)}</h2>
       {full && summary && <Verdict text={summary.verdict.text} />}
+      {full && worstLine(summary) && <p className="text-sm text-muted-foreground">{worstLine(summary)}</p>}
       <SpeedTable ev={ev} expanded={expanded} onToggle={(r) => setExpanded(expanded === r ? null : r)} />
       <Plot
         data={curves as Data[]}
@@ -135,11 +140,12 @@ function Rated({ ev, caseId }: { ev: Evaluation; caseId?: string }) {
                 ))}
               </div>
             </div>
+            <p className="text-sm text-muted-foreground">Temperature map: worst case (every row at once)</p>
             {caseId && rpm != null && <ThermalMap caseId={caseId} rpm={rpm} state={state} />}
             {endNote && <p className="text-sm">{endNote}</p>}
           </section>
           <section className="space-y-2">
-            <h3 className={HEADING}>Biggest uncertainties at {fmt(rpm)} r/min, K</h3>
+            <h3 className={HEADING}>{tornadoHeading(rpm, share?.stack_k)}</h3>
             <Plot
               data={tornado as Data[]}
               layout={{ ...theme, height: 300, margin: { l: 150, r: 60, t: 10, b: 40 }, xaxis: axis("Hot-spot rise (K)"), yaxis: { ...theme.yaxis, autorange: "reversed" } } as Partial<Layout>}

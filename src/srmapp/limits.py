@@ -117,7 +117,8 @@ def gap_limit(machine: RadialSRMParams, rating) -> Limit:
                      else "gap closure not checked: the rating has no gap closure")
     what = "gap closure"
     if any(c.closure is None for c in cases):
-        last = rating.rated[-1] if rating.rated else None
+        sets = rating.worst or rating.rated
+        last = sets[-1] if sets else None
         same = machine.materials.stator == machine.materials.rotor
         if not (same and last and last.rotor_c <= last.bore_c and last.rotor_peak_c <= last.bore_peak_c
                     and min(last.bore_c, last.bore_peak_c) >= 20.0):

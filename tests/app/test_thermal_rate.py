@@ -51,6 +51,12 @@ def test_rate_8_6(rating):
         assert 0 <= rated.continuous_nm <= nom.continuous_nm <= nom.envelope_nm
         assert rated.peak_nm <= nom.peak_nm
         assert nom.continuous_hot_spot.temperature_c <= r.limit_c + 0.5
+    from srmapp.thermal import BRACKET_REL
+    assert len(r.worst) == len(r.rated)
+    for rated, worst in zip(r.rated, r.worst):
+        tol = BRACKET_REL * max(rated.envelope_nm, worst.envelope_nm)
+        assert worst.continuous_nm <= rated.continuous_nm + tol
+        assert worst.peak_nm <= rated.peak_nm + tol
     # the bisection stops at a bracket of 1 % of the envelope, about 1.2 K here, so "at the limit" means within 1.5 K
     assert any(n.continuous_nm < n.envelope_nm and n.continuous_hot_spot.temperature_c >= r.limit_c - 1.5
                for n in r.nominal), "the limit must bind at some speed"

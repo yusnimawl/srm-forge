@@ -137,6 +137,7 @@ def design_line(ev, key: RunKey, rhash: str, seconds: float, *, kind: str = "des
     m = ev.design.machine
     check = ev.thermal_check
     w = ev.winding
+    worst = ev.worst_check
     return dict(
         kind=kind, loss_only=loss_only, rank=rank, **_key_fields(key, rhash), id=ev.id, pole_set=f"{m.n_stator_poles}/{m.n_rotor_poles}",
         od_m=_num(m.stator_outer_diameter), stack_m=_num(m.stack_length), design=json.loads(ev.design.to_json()),
@@ -145,6 +146,11 @@ def design_line(ev, key: RunKey, rhash: str, seconds: float, *, kind: str = "des
         rated_peak_kw_per_kg=_num(ev.rated_peak_kw_per_kg),
         nominal_continuous_kw_per_kg=_num(ev.nominal_continuous_kw_per_kg),
         nominal_peak_kw_per_kg=_num(ev.nominal_peak_kw_per_kg),
+        worst_continuous_kw_per_kg=_num(ev.worst_continuous_kw_per_kg),
+        worst_peak_kw_per_kg=_num(ev.worst_peak_kw_per_kg),
+        worst_holds=None if worst is None else bool(worst.holds),
+        thermal_headroom_k=_num(check.headroom_k) if check else None,
+        worst_headroom_k=_num(worst.headroom_k) if worst else None,
         em_peak_kw_per_kg=_num(ev.em_peak_kw_per_kg), continuous_loss_w_per_kg=_num(ev.continuous_loss_w_per_kg),
         loss_points=[dict(rpm=_num(p.rpm), torque_nm=_num(p.torque_nm), copper_w=_num(p.copper_w),
                           iron_w=_num(p.iron_w), mechanical_w=_num(p.mechanical_w)) for p in ev.loss_points],
@@ -464,13 +470,14 @@ def _cells(w: Winner) -> list[str]:
     return [f"{d['id']} (seed {d['seed']})" if d else "none", d["pole_set"] if d else "-",
             get("{:.1f}", "od_m", 1e3), get("{:.1f}", "stack_m", 1e3), get("{:.2f}", "mass_kg"),
             get("{:.2f}", "rated_continuous_kw_per_kg"), get("{:.2f}", "rated_peak_kw_per_kg"),
+            get("{:.2f}", "worst_continuous_kw_per_kg"), get("{:.2f}", "worst_peak_kw_per_kg"),
             get("{:.2f}", "nominal_continuous_kw_per_kg"), get("{:.2f}", "nominal_peak_kw_per_kg"),
             get("{:.2f}", "em_peak_kw_per_kg"), get("{:.0f}", "continuous_loss_w_per_kg"),
             str(w.evaluated), ", ".join(map(str, w.seeds_finished)) or "-", "; ".join(w.stopped) or "-"]
 
 
 ROWS = ("winner", "pole set", "OD mm", "stack mm", "mass kg", "rated continuous kW/kg", "rated peak kW/kg",
-        "nominal continuous kW/kg", "nominal peak kW/kg", "EM peak kW/kg", "continuous loss W/kg", "designs evaluated", "seeds finished", "stopped")
+        "worst-case continuous kW/kg", "worst-case peak kW/kg", "nominal continuous kW/kg", "nominal peak kW/kg", "EM peak kW/kg", "continuous loss W/kg", "designs evaluated", "seeds finished", "stopped")
 
 
 def format_report(ws: dict[tuple[float, str], Winner]) -> str:
@@ -503,6 +510,7 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
             out.append(f"{k[0]:g} / {k[1]} #{d['rank']}: {d['id']} EM peak {g('{:.2f}', 'em_peak_kw_per_kg')} kW/kg, "
                        f"loss {g('{:.0f}', 'continuous_loss_w_per_kg')} W/kg, rated "
                        f"{g('{:.2f}', 'rated_continuous_kw_per_kg')} / {g('{:.2f}', 'rated_peak_kw_per_kg')} kW/kg, "
+                       f"worst case {g('{:.2f}', 'worst_continuous_kw_per_kg')} / {g('{:.2f}', 'worst_peak_kw_per_kg')} kW/kg, "
                        f"feasible={d['feasible']}")
     notes = list(dict.fromkeys(n for w in ws.values() for n in w.notes))
     if notes:

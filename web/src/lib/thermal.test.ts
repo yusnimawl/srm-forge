@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Evaluation } from "@/api/types"
-import { curveSpec, tabState, tempText, tornadoSpec, type Rating, type ShareRow } from "./thermal"
+import { curveSpec, tabState, tempText, tornadoHeading, tornadoSpec, type Rating, type ShareRow } from "./thermal"
 
 const ev = (o: object) => o as Evaluation
 const sp = (rpm: number) => ({ rpm, nominal_continuous_nm: 10, nominal_peak_nm: 20, rated_continuous_nm: 8, rated_peak_nm: 18 })
@@ -46,5 +46,22 @@ describe("tempText", () => {
     expect(tempText(null)).toBe("no steady state")
     expect(tempText(Number.NaN)).toBe("no steady state")
     expect(tempText(120)).toContain("120")
+  })
+})
+
+describe("curveSpec worst case", () => {
+  const w = (rpm: number) => ({ ...sp(rpm), worst_continuous_nm: 6, worst_peak_nm: 14 })
+  it("adds two dash-dot lines only when the values exist", () => {
+    const names = (rows: object[]) => (curveSpec({ speeds: rows } as unknown as Rating, null) as { name: string; line?: { dash?: string } }[])
+    expect(names([w(1000), w(2000)])).toHaveLength(6)
+    expect(names([w(1000)]).find((t) => t.name === "Peak, worst case")?.line?.dash).toBe("dashdot")
+    expect(names([sp(1000), sp(2000)])).toHaveLength(4)
+  })
+})
+
+describe("tornadoHeading", () => {
+  it("shows the stack only when the rating carries it", () => {
+    expect(tornadoHeading(1000, null)).not.toContain("stack")
+    expect(tornadoHeading(1000, 12.3)).toContain("stack")
   })
 })

@@ -1118,6 +1118,10 @@ export interface components {
             /** Validated */
             validated: boolean;
             validation: components["schemas"]["ValidationOut"] | null;
+            /** Worst Continuous Kw Per Kg */
+            worst_continuous_kw_per_kg?: number | null;
+            /** Worst Peak Kw Per Kg */
+            worst_peak_kw_per_kg?: number | null;
         };
         /**
          * CasePatch
@@ -1187,6 +1191,10 @@ export interface components {
             torque_ratio: number | null;
             /** Validated */
             validated: boolean;
+            /** Worst Continuous Kw Per Kg */
+            worst_continuous_kw_per_kg?: number | null;
+            /** Worst Peak Kw Per Kg */
+            worst_peak_kw_per_kg?: number | null;
         };
         /** CheckOut */
         CheckOut: {
@@ -1644,6 +1652,11 @@ export interface components {
             /** Torque Ratio */
             torque_ratio: number | null;
             winding: components["schemas"]["WindingOut"] | null;
+            worst_check?: components["schemas"]["ThermalCheckOut"] | null;
+            /** Worst Continuous Kw Per Kg */
+            worst_continuous_kw_per_kg?: number | null;
+            /** Worst Peak Kw Per Kg */
+            worst_peak_kw_per_kg?: number | null;
         };
         /** FieldIn */
         FieldIn: {
@@ -2483,6 +2496,8 @@ export interface components {
             limit_c: number | null;
             /** Notes */
             notes: string[];
+            /** Rule */
+            rule?: string | null;
             /**
              * Shares
              * @default []
@@ -3149,6 +3164,11 @@ export interface components {
             rated_peak_nm: number | null;
             /** Rpm */
             rpm: number | null;
+            worst?: components["schemas"]["SpeedDetailOut"] | null;
+            /** Worst Continuous Nm */
+            worst_continuous_nm?: number | null;
+            /** Worst Peak Nm */
+            worst_peak_nm?: number | null;
         };
         /** SpeedSharesOut */
         SpeedSharesOut: {
@@ -3159,6 +3179,8 @@ export interface components {
             rows: components["schemas"]["ShareRowOut"][];
             /** Rpm */
             rpm: number | null;
+            /** Stack K */
+            stack_k?: number | null;
         };
         /** StressOut */
         StressOut: {
@@ -3201,6 +3223,8 @@ export interface components {
              * @default []
              */
             continuous_hot_c: (number | null)[];
+            /** Headroom K */
+            headroom_k?: number | null;
             /** Holds */
             holds: boolean;
             /** Hot C */
@@ -3271,6 +3295,7 @@ export interface components {
              */
             speeds: components["schemas"]["ThermalSpeedOut"][];
             verdict: components["schemas"]["VerdictOut"];
+            worst?: components["schemas"]["VerdictOut"] | null;
         };
         /** ValidateIn */
         ValidateIn: {

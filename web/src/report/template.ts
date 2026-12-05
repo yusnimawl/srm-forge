@@ -5,7 +5,7 @@ import { lossChips, madeWithText, mechanicalState, thermalChips, VERIFIED_LABEL,
 import { compareRows } from "@/lib/compare"
 import { MACHINE_FIELDS, POLE_KEYS } from "@/lib/caseForm"
 import { fmt, fmtSI } from "@/lib/format"
-import { coolingText, curveSpec, rotorText, tabState, tempText } from "@/lib/thermal"
+import { coolingText, curveSpec, ratedHeading, rotorText, tabState, tempText, tornadoHeading, worstLine } from "@/lib/thermal"
 import { INFERNO_SCALE } from "@/lib/inferno"
 import { contourData, hasMechanical, lossKeyNumbers, pointLabel, ratedPoint, splitBars, type LossesResult } from "@/lib/losses"
 import { pickAngles, psiCurves, torqueGrid } from "@/lib/mapCurves"
@@ -326,7 +326,8 @@ ${kv([
     const rating = ev.rating
     const summary = ev.thermal_summary
     const state = tabState(ev)
-    const verdict = summary ? `<p><strong>${e(summary.verdict.text)}</strong></p>` : ""
+    const wl = worstLine(summary)
+    const verdict = summary ? `<p><strong>${e(summary.verdict.text)}</strong></p>${wl ? `<p>${e(wl)}</p>` : ""}` : ""
     if (!rating || state === "check-only") {
       const hot = summary?.verdict.hot_spot_c ?? ev.thermal_check?.hot_c
       return `${verdict}${hot != null && Number.isFinite(hot) ? `<p>Hot spot at the required torque: ${e(fmt(hot, 3))} °C</p>` : ""}<p class="muted">Edit, then Evaluate, for the full rating</p>`
@@ -337,19 +338,20 @@ ${kv([
       const hot = n?.hot_spot_text || tempText(s.hot_spot_c)
       return [
         fmt(s.rpm), `${n?.need_continuous_nm != null ? fmt(n.need_continuous_nm) : "–"} / ${n?.need_peak_nm != null ? fmt(n.need_peak_nm) : "–"}`,
-        fmt(s.rated_continuous_nm ?? null), fmt(s.rated_peak_nm ?? null), n ? `${n.binds_continuous} / ${n.binds_peak}` : "–",
+        fmt(s.rated_continuous_nm ?? null), fmt(s.rated_peak_nm ?? null),
+        fmt(s.worst_continuous_nm ?? null), fmt(s.worst_peak_nm ?? null), n ? `${n.binds_continuous} / ${n.binds_peak}` : "–",
         `${hot}${n?.headroom_k != null ? ` · ${fmt(n.headroom_k, 2)} K headroom` : ""}`, tempText(s.rated?.rotor_c),
       ]
     })
-    const speedTable = table(["Speed (r/min)", "Need cont/peak (N·m)", "Cont (N·m)", "Peak (N·m)", "Binds cont/peak", "Hot spot", "Rotor"], rows)
+    const speedTable = table(["Speed (r/min)", "Need cont/peak (N·m)", "Cont (N·m)", "Peak (N·m)", "Worst cont (N·m)", "Worst peak (N·m)", "Binds cont/peak", "Hot spot", "Rotor"], rows)
     const curves = plot(curveSpec(rating, summary), { ...panel, xaxis: axis("Speed (r/min)"), yaxis: axis("Torque (N·m)"), legend: { orientation: "h", y: -0.3 } } as Partial<Layout>)
     const notes = rating.notes.length ? `<h3>Notes</h3><ul class="muted">${rating.notes.map((n) => `<li>${e(n)}</li>`).join("")}</ul>` : ""
-    const head = `<h3>Rated (every input at its unfavourable end) · class ${e(String(rating.insulation_class))}, limit ${e(fmt(rating.limit_c, 3))} °C</h3>`
+    const head = `<h3>${e(ratedHeading(rating)[0].toUpperCase() + ratedHeading(rating).slice(1))}</h3>`
     if (state === "summary-only") {
       return `${verdict}${head}${speedTable}<div class="fig">${curves}</div><p class="muted">Edit, then Evaluate, for full detail</p>${notes}`
     }
     const map = t.mapSrc
-      ? `<img src="${e(t.mapSrc)}" alt="Temperature of the cross-section at ${e(String(t.rpm))} r/min, steady" style="max-width:480px;width:100%"><p class="muted">Steady state at ${e(fmt(t.rpm))} r/min, the speed of least margin; inferno from ${e(fmt(t.lo, 3))} to ${e(fmt(t.hi, 3))} °C.</p>`
+      ? `<img src="${e(t.mapSrc)}" alt="Temperature of the cross-section at ${e(String(t.rpm))} r/min, steady" style="max-width:480px;width:100%"><p class="muted">Worst case (every row at once), steady state at ${e(fmt(t.rpm))} r/min, the speed of least margin; inferno from ${e(fmt(t.lo, 3))} to ${e(fmt(t.hi, 3))} °C.</p>`
       : `<p class="muted">${t.mapGone ? "Re-evaluate to see the map" : "The temperature map is unavailable"}</p>`
     const share = summary?.shares.find((s) => s.rpm === summary.least_margin_rpm)
     const unc = share?.rows.length
@@ -357,7 +359,7 @@ ${kv([
       : ""
     return `${verdict}${head}${speedTable}<div class="fig">${curves}</div>
 <h3>Temperature map</h3>${map}
-<h3>Biggest uncertainties at ${e(fmt(summary?.least_margin_rpm ?? null))} r/min</h3>${unc}
+<h3>${e(tornadoHeading(summary?.least_margin_rpm, share?.stack_k))}</h3>${unc}
 <p>${e(rotorText(rating))}</p>${rating.cooling ? `<p>Cooling: ${e(coolingText(rating.cooling))}</p>` : ""}${notes}`
   })()
   const thermal = section("thermal", "Thermal", thermalBody)

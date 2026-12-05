@@ -57,12 +57,15 @@ def main() -> None:
     speeds = []
     if rated:
         machine, req_ = ev.design.machine, req
-        for sets, rows in (("nominal", frozenset()), ("rated", frozenset(ROWS))):
+        for sets, rows in (("nominal", frozenset()), ("rated", None), ("worst", frozenset(ROWS))):
             for r in getattr(ev.rating, sets):
+                if rows is None:  # the stack has no single coefficient set
+                    speeds.append(dict(set=sets, rpm=r.rpm, continuous_nm=r.continuous_nm, peak_nm=r.peak_nm))
+                    continue
                 c = coefficients(req_.cooling, machine, r.rpm, rows, None, fill=machine.fill_factor)
                 mech = mechanical_loss(machine, req_.bearing, r.rpm, unfavourable="mechanical_loss" in rows)
                 speeds.append(dict(set=sets, rpm=r.rpm, envelope_nm=r.envelope_nm, continuous_nm=r.continuous_nm,
-                                   peak_nm=r.peak_nm, iron_factor=c.iron_factor, torque_factor=ev.rating.torque_factor if sets == "rated" else 1.0,
+                                   peak_nm=r.peak_nm, iron_factor=c.iron_factor, torque_factor=ev.rating.torque_factor if sets == "worst" else 1.0,
                                    mechanical_w=mech.total_w, omega=r.rpm * 2 * math.pi / 60))
     # a cached map reaches the scan almost at once; a built one takes minutes
     out = dict(preset=args.preset, rating_s=end - marks["rating"] if "rating" in marks else None,

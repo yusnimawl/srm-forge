@@ -8,6 +8,8 @@ export const AXES = {
   torque_ratio: "Torque ratio",
   rated_continuous_kw_per_kg: "Rated continuous (kW/kg)",
   rated_peak_kw_per_kg: "Rated peak (kW/kg)",
+  worst_continuous_kw_per_kg: "Worst-case continuous (kW/kg)",
+  worst_peak_kw_per_kg: "Worst-case peak (kW/kg)",
   rated_continuous_kw_per_l: "Rated continuous (kW/L)",
   rated_peak_kw_per_l: "Rated peak (kW/L)",
 } as const
@@ -25,6 +27,8 @@ export type CandidateRow = {
   efficiency_base: number | null
   rated_continuous_kw_per_kg: number | null
   rated_peak_kw_per_kg: number | null
+  worst_continuous_kw_per_kg: number | null
+  worst_peak_kw_per_kg: number | null
   rated_continuous_kw_per_l: number | null
   rated_peak_kw_per_l: number | null
   feasible: boolean
@@ -54,6 +58,8 @@ export function toRows(result: Pick<SearchResult, "evaluations" | "pareto_ids">)
       efficiency_base: num(e.efficiency_base),
       rated_continuous_kw_per_kg: num(e.rated_continuous_kw_per_kg),
       rated_peak_kw_per_kg: num(e.rated_peak_kw_per_kg),
+      worst_continuous_kw_per_kg: num(e.worst_continuous_kw_per_kg),
+      worst_peak_kw_per_kg: num(e.worst_peak_kw_per_kg),
       rated_continuous_kw_per_l: num(e.rated_continuous_kw_per_l),
       rated_peak_kw_per_l: num(e.rated_peak_kw_per_l),
       feasible: ok && e.feasible === true,

@@ -24,6 +24,8 @@ export type CaseRow = {
   efficiency_base: number | null
   rated_continuous_kw_per_kg: number | null
   rated_peak_kw_per_kg: number | null
+  worst_continuous_kw_per_kg: number | null
+  worst_peak_kw_per_kg: number | null
   rated_continuous_kw_per_l: number | null
   rated_peak_kw_per_l: number | null
 }
@@ -57,6 +59,8 @@ export function toCaseRows(list: CaseSummary[]): CaseRow[] {
       efficiency_base: n(c.efficiency_base),
       rated_continuous_kw_per_kg: n(c.rated_continuous_kw_per_kg ?? null),
       rated_peak_kw_per_kg: n(c.rated_peak_kw_per_kg ?? null),
+      worst_continuous_kw_per_kg: n(c.worst_continuous_kw_per_kg ?? null),
+      worst_peak_kw_per_kg: n(c.worst_peak_kw_per_kg ?? null),
       rated_continuous_kw_per_l: n(c.rated_continuous_kw_per_l ?? null),
       rated_peak_kw_per_l: n(c.rated_peak_kw_per_l ?? null),
     }

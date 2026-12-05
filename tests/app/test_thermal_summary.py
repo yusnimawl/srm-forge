@@ -154,3 +154,18 @@ def test_iron_band_spans_the_rated_speeds():
     assert ts.iron_band(r, 6) == (1.7, 5.3)               # 200 and 600 Hz: the 600 Hz single-pulse factor, held continuous curve
     assert ts.iron_band(r, 48) == (pytest.approx(1.8406, abs=1e-4), 5.3)   # 1600 Hz and 4800 Hz (held above the last point)
     assert ts.summary(r, check(), Req, 6)["iron_band"] == [1.7, 5.3]
+
+
+def test_summary_worst_and_stack_k():
+    r = dataclasses.replace(rating([sr(3000.0, 10.0, 20.0)], [BudgetShare("liner", 3000.0, 3.0),
+                                   BudgetShare("contact", 3000.0, 4.0), BudgetShare("iron", 3000.0, 5.0)]),
+                            worst=(sr(3000.0, 10.0, 20.0),))
+    out = ts.summary(r, check(), Req, 8, worst_check=check(False, 3000.0, reason=HOT_SPOT_ABOVE, which="continuous", hot_c=170.0))
+    assert out["worst"]["text"].startswith("✗")
+    assert out["shares"][0]["stack_k"] == pytest.approx(math.sqrt(7**2 + 5**2))
+    assert ts.summary(r, check(), Req, 8)["worst"] is None
+
+
+def test_stack_k_only_for_ratings_with_stack_data():
+    r = rating([sr(3000.0, 10.0, 20.0)], [BudgetShare("iron", 3000.0, 1000.0)])
+    assert ts.summary(r, check(), Req, 8)["shares"][0]["stack_k"] is None

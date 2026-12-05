@@ -70,3 +70,12 @@ describe("defaultAxes", () => {
     expect(defaultAxes([row({ rated_peak_kw_per_kg: null, rated_continuous_kw_per_kg: null })])).toEqual(["mass_kg", "power_density"])
   })
 })
+
+describe("worst-case columns", () => {
+  it("maps the worst-case kW/kg values", () => {
+    const r = toRows({ evaluations: [ev("a", "ok", { worst_continuous_kw_per_kg: 1.1, worst_peak_kw_per_kg: 2.2 }), ev("b", "ok")], pareto_ids: [] })
+    expect(AXES.worst_peak_kw_per_kg).toBe("Worst-case peak (kW/kg)")
+    expect(r[0]).toMatchObject({ worst_continuous_kw_per_kg: 1.1, worst_peak_kw_per_kg: 2.2 })
+    expect(r[1].worst_peak_kw_per_kg).toBeNull()
+  })
+})

@@ -133,3 +133,12 @@ def test_same_design_two_searches_two_files(tmp_path):
     thermal_files.write(tmp_path, b, _fields(5))
     assert read_fields(thermal_files.path(tmp_path, a)).steady.shape == (2, 4)
     assert read_fields(thermal_files.path(tmp_path, b)).steady.shape == (2, 5)
+
+
+def test_rating_json_carries_worst_and_rule():
+    r = _rating()
+    old = results.RatingOut.model_validate(rating_json(r))
+    assert old.rule is None and old.speeds[0].worst_continuous_nm is None and old.speeds[0].worst is None
+    new = results.RatingOut.model_validate(rating_json(dataclasses.replace(r, worst=r.rated)))
+    assert new.rule == "statistical stack (root-sum-square, linked rows summed)"
+    assert new.speeds[0].worst_continuous_nm == pytest.approx(2.4) and new.speeds[0].worst.envelope_nm == 5.0

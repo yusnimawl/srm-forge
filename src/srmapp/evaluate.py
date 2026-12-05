@@ -19,7 +19,7 @@ from srmcore.maps.results import KeyNumbers, key_numbers
 from srmcore.model.design import Design
 
 from . import __version__
-from .cooling import MissingCoolingData, TORQUE_FLOOR
+from .cooling import MissingCoolingData, ROWS, STACK_RULE, TORQUE_FLOOR
 from .curves import MapCurves, map_curves
 from .drive.envelope import Envelope
 from .limits import Limit, gap_limit, hard_limits
@@ -97,6 +97,9 @@ class Evaluation:
     em_peak_kw_per_kg: float = _NAN            # lowest envelope power over base..max speed / mass (no thermal limit)
     continuous_loss_w_per_kg: float = _NAN     # loss-only mode: the largest loss at the continuous power / mass
     loss_points: "tuple[LossPoint, ...]" = ()  # loss-only mode: the loss at each rating speed
+    worst_check: "RequirementCheck | None" = None   # all-rows check of the winding thermal_check describes
+    worst_continuous_kw_per_kg: float = _NAN   # as rated_*, from Rating.worst
+    worst_peak_kw_per_kg: float = _NAN
 
     @property
     def nominal_holds(self) -> bool:
@@ -113,11 +116,19 @@ def _failed(candidate: Candidate, stage: Stage1, status: str, error: str, j_limi
 
 
 def _rated_kw_per_kg(rating, req: Requirements, field: str, mass: float, which: str = "rated") -> float:
-    """Lowest power (kW per `mass` unit: kg, or litres) of the set `which` ("rated" or "nominal") over the rating
-    speeds from the base speed up."""
-    if rating is None:
+    """Lowest power (kW per `mass` unit: kg, or litres) of the set `which` ("rated", "nominal" or "worst") over the rating
+    speeds from the base speed up; nan when the set is empty."""
+    rs = () if rating is None else getattr(rating, which)
+    if not len(rs):
         return _NAN
-    return min(getattr(r, field) * r.rpm * 2 * math.pi / 60 for r in getattr(rating, which) if r.rpm >= req.base_speed_rpm) / 1000 / mass
+    return min(getattr(r, field) * r.rpm * 2 * math.pi / 60 for r in rs if r.rpm >= req.base_speed_rpm) / 1000 / mass
+
+
+def _stack_note(stack, worst) -> str:
+    head = lambda c: "no hot spot" if math.isnan(c.headroom_k) else f"{c.headroom_k:+.1f} K"  # noqa: E731
+    wtxt = "holds" if worst.holds else f"fails at {worst.rpm:.0f} rpm, {worst.reason}"
+    return (f"rated check, {STACK_RULE}: {'holds' if stack.holds else 'fails'} (least headroom {head(stack)}); "
+            f"worst case (every row at once): {wtxt} ({head(worst)})")
 
 
 def _em_peak(env: Envelope, req: Requirements, mass: float) -> float:
@@ -211,6 +222,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
         return _failed(candidate, stage, "no_winding",
                        f"no turn count meets the wire, phase current and current-density limits{cap_text}", j_limit)
     point, env, feasible, rating, held = choice.point, choice.envelope, choice.feasible, None, None
+    worst = None
     nominal, loss_points, loss_w = None, (), _NAN
     if not thermal:
         notes.append(NOT_RATED)
@@ -241,9 +253,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                         break
                 else:
                     if loss_points:
-                        worst = max(loss_points, key=lambda p: p.total_w)
-                        loss_w = worst.total_w / (stage.mass.iron + point.winding.copper_mass)
-                        notes.append(f"{LOSS_ONLY}: continuous loss {loss_w:.0f} W/kg at {worst.rpm:.0f} rpm (copper at the "
+                        top = max(loss_points, key=lambda p: p.total_w)
+                        loss_w = top.total_w / (stage.mass.iron + point.winding.copper_mass)
+                        notes.append(f"{LOSS_ONLY}: continuous loss {loss_w:.0f} W/kg at {top.rpm:.0f} rpm (copper at the "
                                      "hot-spot limit, iron x the rated factor)")
     elif not choice.ranked:
         notes.append(f"no winding is EM-feasible; {NOT_RATED}")
@@ -277,6 +289,8 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                         point, rating = cand, th.rate_context(ctx, n_speeds=n_speeds, progress=thermal_progress,
                                                            fields_out=fields_out)
                         env = _envelope(result, machine, req, cand.winding, speed_grid(req), j_limit)
+                        worst = th.check_requirement(ctx, n_speeds, rows=frozenset(ROWS))
+                        notes.append(_stack_note(check, worst))
                         break
                     first = first or check
                     if thermal_progress is not None:
@@ -288,11 +302,13 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                     env = _envelope(result, machine, req, point.winding, speed_grid(req), j_limit)
                     left = (f"; checked {len(checks)} of {len(choice.ranked)} EM-feasible windings"
                             if len(choice.ranked) > len(checks) else "")
-                    notes.append(f"no winding holds the rated hot-spot limit (best winding: {first.rpm:.0f} rpm, "
+                    notes.append(f"no winding holds the rated hot-spot limit (statistical stack; best winding: {first.rpm:.0f} rpm, "
                                  f"{first.reason}{left})")
                     if len(checks) > 1:
                         ctx = context(checks[0])
                     nominal = th.check_requirement(ctx, n_speeds, rows=frozenset())
+                    worst = th.check_requirement(ctx, n_speeds, rows=frozenset(ROWS))
+                    notes.append(_stack_note(first, worst))
                     if rate_failed:
                         rating = th.rate_context(ctx, n_speeds=n_speeds, progress=thermal_progress, fields_out=fields_out)
             except InterruptedError:
@@ -358,4 +374,6 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                       nominal_continuous_kw_per_kg=_rated_kw_per_kg(rating, req, "continuous_nm", mass, "nominal"),
                       nominal_peak_kw_per_kg=_rated_kw_per_kg(rating, req, "peak_nm", mass, "nominal"),
                       nominal_check=nominal, em_peak_kw_per_kg=_em_peak(env, req, mass),
-                      continuous_loss_w_per_kg=loss_w, loss_points=loss_points)
+                      continuous_loss_w_per_kg=loss_w, loss_points=loss_points, worst_check=worst,
+                      worst_continuous_kw_per_kg=_rated_kw_per_kg(rating, req, "continuous_nm", mass, "worst"),
+                      worst_peak_kw_per_kg=_rated_kw_per_kg(rating, req, "peak_nm", mass, "worst"))

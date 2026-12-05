@@ -29,16 +29,32 @@ export function curveSpec(rating: Rating, summary: ThermalSummary | null | undef
       line: { color, width: 1.5, dash: "dash" },
     } as Data]
   }
+  const worst = (name: string, y: (number | null | undefined)[], color: string): Data[] =>
+    y.some(finite) ? [line(name, y.map((v) => v ?? null), color, { line: { color, width: 1.5, dash: "dashdot" } })] : []
   const band = { fill: "tonexty", fillcolor: "rgba(237,237,237,0.10)" }
   return [
     line("Continuous, rated", rating.speeds.map((s) => s.rated_continuous_nm), LINE_COLORS[0]),
     line("Continuous, nominal", rating.speeds.map((s) => s.nominal_continuous_nm), LINE_COLORS[0], { ...band, line: { color: LINE_COLORS[0], width: 1, dash: "dot" } }),
     line("Peak, rated", rating.speeds.map((s) => s.rated_peak_nm), LINE_COLORS[1]),
     line("Peak, nominal", rating.speeds.map((s) => s.nominal_peak_nm), LINE_COLORS[1], { ...band, fillcolor: "rgba(232,176,74,0.12)", line: { color: LINE_COLORS[1], width: 1, dash: "dot" } }),
+    ...worst("Continuous, worst case", rating.speeds.map((s) => s.worst_continuous_nm), LINE_COLORS[0]),
+    ...worst("Peak, worst case", rating.speeds.map((s) => s.worst_peak_nm), LINE_COLORS[1]),
     ...need("need_continuous_nm", "Required continuous", LINE_COLORS[2]),
     ...need("need_peak_nm", "Required peak", LINE_COLORS[3]),
   ]
 }
+
+/** The tab and report heading: names the rule that made the rated set when the rating records it. */
+export const ratedHeading = (r: Rating) =>
+  `${r.rule ? `rated: ${r.rule}` : "rated (every input at its unfavourable end)"} · class ${r.insulation_class}, limit ${fmt(r.limit_c, 3)} °C`
+
+/** The worst-case verdict line; null when the evaluation has no worst case. */
+export const worstLine = (s: ThermalSummary | null | undefined) =>
+  s?.worst ? `Worst case (every row at its unfavourable end at once): ${s.worst.text}` : null
+
+/** The tornado heading: the stack of the row costs at the speed. */
+export const tornadoHeading = (rpm: number | null | undefined, stackK: number | null | undefined) =>
+  `Row costs at the rated continuous torque, ${fmt(rpm ?? null)} r/min${stackK != null ? ` · stack ${fmt(stackK, 3)} K` : ""} (liner and contact summed)`
 
 /** Horizontal bars, largest on top; a runaway bar is drawn at 1.2 x the largest finite value and labelled. */
 export function tornadoSpec(rows: ShareRow[]): Data[] {
