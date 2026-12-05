@@ -35,6 +35,8 @@ NAN = float("nan")
 @pytest.fixture(autouse=True)
 def _enough_disk(monkeypatch):   # the test disk is small; tests of the low-disk stop patch it again
     monkeypatch.setattr("srmapp.bike_search.disk_low", lambda cache_dir: None)
+
+
 REQ = dict(peak_power_w=30_000.0, bus_voltage_v=300.0, max_bus_voltage_v=420.0, max_outer_diameter_m=0.200,
            max_length_m=0.18, phase_current_a=170.0, switching_frequency_hz=20_000.0, continuous_power_w=12_000.0)
 
@@ -694,7 +696,10 @@ def test_finalist_strokes_pruned_after_each_rating(tmp_path):
 
 def test_keep_strokes_leaves_files(tmp_path):
     s = _strokes(tmp_path)
-    rate = FakeRate(lambda n: (s / f"f{n}.npz").write_bytes(b"x") and None)
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    rate = FakeRate(hook)
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
             mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
         assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False,
@@ -758,7 +763,11 @@ def test_stopped_finalist_strokes_are_pruned_after_the_retry(tmp_path):
 
     assert not _run_loss(tmp_path, _lspec(), FakeRate(hook), stop=lambda: bool(stopped))
     assert _names(s) == ["f1.npz", "old.npz"]   # kept for the resume
-    assert _run_loss(tmp_path, _lspec(), FakeRate(lambda n: (s / f"g{n}.npz").write_bytes(b"x") and None))
+
+    def hook2(n):
+        (s / f"g{n}.npz").write_bytes(b"x")
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook2))
     assert _names(s) == ["old.npz"]
     assert not (tmp_path / "strokes-before.json").exists()
 
@@ -785,7 +794,10 @@ def test_resume_after_low_disk_rates_and_prunes(tmp_path, monkeypatch):
     assert not _run_loss(tmp_path, _lspec(), FakeRate())
     assert srmapp.bike_search.LOW_DISK == [1]
     monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: None)
-    rate = FakeRate(lambda n: (s / f"f{n}.npz").write_bytes(b"x") and None)
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    rate = FakeRate(hook)
     assert _run_loss(tmp_path, _lspec(), rate)
     assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 2
     assert _names(s) == ["old.npz"]

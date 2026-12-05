@@ -411,8 +411,9 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             stop: Callable[[], bool], keep_strokes: bool = False) -> bool:
     """Run every run key not yet summarised in OUT_DIR/search.jsonl. True when all keys have a summary line,
     False when `stop` ended the run or the cache disk is low (`LOW_DISK` holds the free bytes). The strokes of a
-    run key or finalist are deleted once its lines are written, unless `keep_strokes`. A design line is written only for a design that finished while `stop` was
-    false, so a resume evaluates exactly the designs an uninterrupted run would."""
+    run key or finalist are deleted once its lines are written, unless `keep_strokes`. A design line is written
+    only for a design that finished while `stop` was false, so a resume evaluates exactly the designs an
+    uninterrupted run would."""
     path = Path(out_dir) / OUTPUT
     LOW_DISK.clear()
     lines = read_lines(path)
@@ -617,7 +618,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("out_dir")
     r.add_argument("--cache-dir")
     r.add_argument("--workers", type=int)
-    r.add_argument("--keep-strokes", action="store_true", help="keep the stroke field files (default: delete each run's)")
+    r.add_argument("--keep-strokes", action="store_true", help="keep the stroke field files (default: delete each run's; use a cache directory no other search or the web app uses)")
     p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
     p.add_argument("out_dir")
     p.add_argument("--spec", help="the spec file; with it a loss-only column with fewer rated lines than finalists is pending")
