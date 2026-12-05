@@ -50,18 +50,26 @@ def prune_strokes(cache_dir: Path, before: frozenset[Path]) -> int:
 SNAPSHOT = "strokes-before.json"
 
 
-def take_snapshot(out_dir: Path, cache_dir: Path, item: str) -> frozenset[Path]:
+def take_snapshot(out_dir: Path, cache_dir: Path, item: str, keep_strokes: bool = False) -> frozenset[Path]:
     """The stroke files from before `item` started. A stopped item keeps its snapshot in OUT_DIR, so a resume still
-    deletes the strokes the first attempt made."""
+    deletes the strokes the first attempt made. A snapshot of another item in the same cache means that item's line
+    was written and the process ended before the prune: prune it now. A snapshot of another cache is dropped."""
     f, root = Path(out_dir) / SNAPSHOT, Path(cache_dir) / "strokes"
     if f.exists():
         saved = json.loads(f.read_text())
-        if saved["item"] == item:
-            return frozenset(root / n for n in saved["files"])
-        _log.warning("%s names %s, not %s; taking a new snapshot", f, saved["item"], item)
+        if saved.get("cache") != str(Path(cache_dir).resolve()):
+            _log.warning("%s was made for another cache dir; taking a new snapshot", f)
+        else:
+            old = frozenset(root / n for n in saved["files"])
+            if saved["item"] == item:
+                return old
+            _log.warning("%s names %s, not %s; pruning for it first", f, saved["item"], item)
+            if not keep_strokes:
+                prune_strokes(cache_dir, old)
     before = stroke_files(cache_dir)
     tmp = f.with_name(f.name + ".tmp")
-    tmp.write_text(json.dumps({"item": item, "files": sorted(p.name for p in before)}))
+    tmp.write_text(json.dumps({"item": item, "cache": str(Path(cache_dir).resolve()),
+                               "files": sorted(p.name for p in before)}))
     os.replace(tmp, f)
     return before
 
@@ -328,7 +336,7 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
             if (free := disk_low(cache_dir)) is not None:
                 LOW_DISK.append(free)
                 return False
-            before = take_snapshot(out_dir, cache_dir, f"finalist:{line['id']}")
+            before = take_snapshot(out_dir, cache_dir, f"finalist:{line['id']}", keep_strokes)
             t0 = time.monotonic()
             ev = None
             try:
@@ -442,7 +450,7 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
         if (free := disk_low(cache_dir)) is not None:
             LOW_DISK.append(free)
             return False
-        before = take_snapshot(out_dir, cache_dir, f"search:{key.ratio:g}:{key.cooling}:{key.seed}")
+        before = take_snapshot(out_dir, cache_dir, f"search:{key.ratio:g}:{key.cooling}:{key.seed}", keep_strokes)
         result = run_search(req, settings, workers=workers, cache_dir=cache_dir, cancel=stop,
                             on_evaluation=on_evaluation, done=prior)
         if result.cancelled or stop():

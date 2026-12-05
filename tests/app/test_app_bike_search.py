@@ -801,3 +801,21 @@ def test_resume_after_low_disk_rates_and_prunes(tmp_path, monkeypatch):
     assert _run_loss(tmp_path, _lspec(), rate)
     assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 2
     assert _names(s) == ["old.npz"]
+
+
+def test_snapshot_of_a_finished_item_is_pruned_first(tmp_path):
+    s = _strokes(tmp_path)
+    (s / "late.npz").write_bytes(b"x")
+    (tmp_path / "strokes-before.json").write_text(json.dumps(
+        {"item": "finalist:X", "cache": str((tmp_path / "cache").resolve()), "files": ["old.npz"]}))
+    assert _run_loss(tmp_path, _lspec(), FakeRate())
+    assert _names(s) == ["old.npz"]
+
+
+def test_snapshot_of_another_cache_is_ignored(tmp_path):
+    s = _strokes(tmp_path)
+    (s / "late.npz").write_bytes(b"x")
+    (tmp_path / "strokes-before.json").write_text(json.dumps(
+        {"item": "finalist:X", "cache": "/elsewhere", "files": ["old.npz"]}))
+    assert _run_loss(tmp_path, _lspec(), FakeRate())
+    assert _names(s) == ["late.npz", "old.npz"]
