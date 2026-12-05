@@ -4,6 +4,8 @@ import inspect
 import json
 import math
 import os
+import shutil
+import srmapp.bike_search
 import signal
 import sys
 from unittest import mock
@@ -13,7 +15,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files, MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
@@ -28,6 +30,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
 from bound_share import bike  # noqa: E402
 
 NAN = float("nan")
+
+
+@pytest.fixture(autouse=True)
+def _enough_disk(monkeypatch):   # the test disk is small; tests of the low-disk stop patch it again
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda cache_dir: None)
+
+
 REQ = dict(peak_power_w=30_000.0, bus_voltage_v=300.0, max_bus_voltage_v=420.0, max_outer_diameter_m=0.200,
            max_length_m=0.18, phase_current_a=170.0, switching_frequency_hz=20_000.0, continuous_power_w=12_000.0)
 
@@ -636,3 +645,177 @@ def test_report_shows_worst_case_columns_and_dashes_for_old_lines():
     assert rows[i].split()[-1] == "1.50" and rows[i + 1].split()[-1] == "2.50"
     old = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)])).splitlines()
     assert old[i].split()[-1] == "-" and old[i + 1].split()[-1] == "-"
+
+
+def test_prune_deletes_only_new_stroke_files(tmp_path):
+    s = tmp_path / "strokes"; s.mkdir()
+    (s / "old.npz").write_bytes(b"x"); (tmp_path / "map_a.h5").write_bytes(b"x")
+    before = stroke_files(tmp_path)
+    (s / "new.npz").write_bytes(b"x"); (s / "w.123.tmp.npz").write_bytes(b"x")
+    assert prune_strokes(tmp_path, before) == 1
+    assert sorted(p.name for p in s.iterdir()) == ["old.npz", "w.123.tmp.npz"]
+    assert (tmp_path / "map_a.h5").exists()
+
+
+def test_stroke_files_without_folder_is_empty(tmp_path):
+    assert stroke_files(tmp_path) == frozenset()
+
+
+def test_disk_low(tmp_path, monkeypatch):
+    from collections import namedtuple
+    U = namedtuple("U", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(100, 90, 10))
+    assert disk_low(tmp_path / "not-yet" / "deeper") == 10
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(0, 0, MIN_FREE_BYTES))
+    assert disk_low(tmp_path) is None
+
+
+def _strokes(tmp_path):
+    s = tmp_path / "cache" / "strokes"
+    s.mkdir(parents=True, exist_ok=True)
+    (s / "old.npz").write_bytes(b"x")
+    return s
+
+
+def _names(s):
+    return sorted(p.name for p in s.iterdir())
+
+
+def test_finalist_strokes_pruned_after_each_rating(tmp_path):
+    s = _strokes(tmp_path)
+    seen = []
+
+    def hook(n):
+        seen.append(_names(s))
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook))
+    assert seen == [["old.npz"], ["old.npz"]]   # the first rating's file is gone when the second starts
+    assert _names(s) == ["old.npz"]
+
+
+def test_keep_strokes_leaves_files(tmp_path):
+    s = _strokes(tmp_path)
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    rate = FakeRate(hook)
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False,
+                       keep_strokes=True)
+    assert _names(s) == ["f1.npz", "f2.npz", "old.npz"]
+
+
+def test_interrupted_finalist_also_prunes(tmp_path):
+    s = _strokes(tmp_path)
+
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+        return "WorkerCrashed" if n == 1 else None
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook))
+    assert any(x["kind"] == "interrupted" for x in _lines(tmp_path))
+    assert _names(s) == ["old.npz"]
+
+
+def test_low_disk_stops_before_the_finalist(tmp_path):
+    rate = FakeRate()
+
+    def low(cache_dir):   # the search keys pass; low once the run summary line exists
+        f = tmp_path / "search.jsonl"
+        return 1 if f.exists() and '"kind": "run"' in f.read_text() else None
+
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate), \
+            mock.patch("srmapp.bike_search.disk_low", side_effect=low):
+        assert not run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert not rate.calls
+    assert not any(x["kind"] == "rated" for x in _lines(tmp_path))
+
+
+def test_search_strokes_pruned_after_the_run_summary(tmp_path):
+    s = _strokes(tmp_path)
+
+    def hook(n):
+        (s / f"d{n}.npz").write_bytes(b"x")
+
+    assert _run(tmp_path, _bspec(), Fake(hook))
+    assert _names(s) == ["old.npz"]
+
+
+def test_cli_low_disk_message(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: 5 * 2**30)
+    with pytest.raises(SystemExit) as e:
+        main(["run", str(_spec_file(tmp_path)), str(tmp_path / "out"), "--cache-dir", str(tmp_path / "c")])
+    assert "5 GB free" in str(e.value) and "below 60 GB" in str(e.value)
+
+
+def test_stopped_finalist_strokes_are_pruned_after_the_retry(tmp_path):
+    s = _strokes(tmp_path)
+    stopped = []
+
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+        if n == 1:
+            stopped.append(1)
+
+    assert not _run_loss(tmp_path, _lspec(), FakeRate(hook), stop=lambda: bool(stopped))
+    assert _names(s) == ["f1.npz", "old.npz"]   # kept for the resume
+
+    def hook2(n):
+        (s / f"g{n}.npz").write_bytes(b"x")
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook2))
+    assert _names(s) == ["old.npz"]
+    assert not (tmp_path / "strokes-before.json").exists()
+
+
+def test_stopped_search_strokes_are_pruned_after_the_resume(tmp_path):
+    s = _strokes(tmp_path)
+    stopped = []
+
+    def hook(n):
+        (s / f"d{n}.npz").write_bytes(b"x")
+        stopped.append(1)
+
+    assert not _run(tmp_path, _bspec(), Fake(hook), stop=lambda: bool(stopped))
+    assert len(_names(s)) > 1
+    assert _run(tmp_path, _bspec(), Fake())
+    assert _names(s) == ["old.npz"]
+
+
+def test_resume_after_low_disk_rates_and_prunes(tmp_path, monkeypatch):
+    s = _strokes(tmp_path)
+    f = tmp_path / "search.jsonl"
+    monkeypatch.setattr("srmapp.bike_search.disk_low",
+                        lambda c: 1 if f.exists() and '"kind": "run"' in f.read_text() else None)
+    assert not _run_loss(tmp_path, _lspec(), FakeRate())
+    assert srmapp.bike_search.LOW_DISK == [1]
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: None)
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    rate = FakeRate(hook)
+    assert _run_loss(tmp_path, _lspec(), rate)
+    assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 2
+    assert _names(s) == ["old.npz"]
+
+
+def test_snapshot_of_a_finished_item_is_pruned_first(tmp_path):
+    s = _strokes(tmp_path)
+    (s / "late.npz").write_bytes(b"x")
+    (tmp_path / "strokes-before.json").write_text(json.dumps(
+        {"item": "finalist:X", "cache": str((tmp_path / "cache").resolve()), "files": ["old.npz"]}))
+    assert _run_loss(tmp_path, _lspec(), FakeRate())
+    assert _names(s) == ["old.npz"]
+
+
+def test_snapshot_of_another_cache_is_ignored(tmp_path):
+    s = _strokes(tmp_path)
+    (s / "late.npz").write_bytes(b"x")
+    (tmp_path / "strokes-before.json").write_text(json.dumps(
+        {"item": "finalist:X", "cache": "/elsewhere", "files": ["old.npz"]}))
+    assert _run_loss(tmp_path, _lspec(), FakeRate())
+    assert _names(s) == ["late.npz", "old.npz"]

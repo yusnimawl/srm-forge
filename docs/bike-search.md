@@ -67,7 +67,7 @@ From the repository root. The cache directory must be on /home, not under /tmp.
 ```bash
 systemd-run --user --unit=bike-smoke --collect -p WorkingDirectory=$PWD -p KillMode=mixed \
   -p TimeoutStopSec=600 -p SuccessExitStatus=143 -p MemoryHigh=20G -p MemoryMax=24G -p MemorySwapMax=4G -p OOMPolicy=stop --setenv=PYTHONPATH=src \
-  .venv/bin/python -u -m srmapp.bike_search run examples/bike_search_smoke.json runs/bike-smoke --cache-dir cache-bike
+  .venv/bin/python -u -m srmapp.bike_search run examples/bike_search_smoke.json runs/bike-smoke --cache-dir cache-search
 journalctl --user -u bike-smoke -f           # watch
 systemctl --user stop bike-smoke             # stop
 .venv/bin/python -m srmapp.bike_search report runs/bike-smoke
@@ -82,6 +82,16 @@ Memory settings:
 - `OOMPolicy=stop` ends the unit cleanly on an OOM kill, so the run can be started again.
 
 A stop (exit 143) is a normal exit. `KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
+
+## Strokes and disk
+
+The search deletes the stroke files (`<cache_dir>/strokes/*.npz`) that each unit made, once its lines are written. A unit is one search run (after its summary line) or one finalist rating (after its rated or interrupted line). Only files that were not there before the unit are deleted. The list from before is kept in `OUT_DIR/strokes-before.json`, so a stopped item that is run again still deletes its files. Maps and rating results stay. The Thermal tab keeps its temperature fields. The Losses and Field views of a pruned finalist solve its strokes again. Add `--keep-strokes` to keep every file.
+
+Use a cache directory that no other search and not the web app uses. Pruning deletes every new stroke file in the folder during the unit, so a second user of the folder can lose files it still needs. The web app serves `cache-bike`; the search uses `cache-search`.
+
+A finalist rating writes 510 to about 825 strokes of 31 to 51 MB (26 to 42 GB). With pruning the disk peak is about one search run plus one finalist.
+
+Before each search run and each finalist, the search checks the free space on the cache disk. Below 60 GB it stops with `stopped: <N> GB free on <cache_dir>, below 60 GB; free space and run again to resume` and exit code 1. Free space and run the same line again to resume.
 
 ## Resume
 
