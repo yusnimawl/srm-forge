@@ -27,6 +27,7 @@ from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSet
 from srmapp.requirements import Requirements
 
 MIN_FREE_BYTES = 60 * 2**30   # one finalist's strokes at the high end (42 GB) plus margin
+LOW_DISK: list[int] = []   # free bytes when the last run_all stopped for a low disk (empty otherwise)
 
 
 def stroke_files(cache_dir: Path) -> frozenset[Path]:
@@ -272,13 +273,19 @@ def finalist_inputs(spec: BikeSpec, line: dict) -> CaseInputs:
 
 
 def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Path, workers: int | None,
-                   stop: Callable[[], bool]) -> bool:
+                   stop: Callable[[], bool], keep_strokes: bool = False) -> bool:
     """Rate the finalists of each cooling of one ratio (seeds pooled, design lines deduplicated by id) that have no
     rated line yet, in rank order. A rated line is written only for a finished rating while `stop` is false. A
     transient failure (`TRANSIENT_STATUSES`) writes an `interrupted` line and the finalist is rated again on resume,
     at most `MAX_RATING_ATTEMPTS` times in all; any other failure is written as rated and not retried. False when
-    `stop` ended it."""
+    `stop` ended it or the cache disk is low (`LOW_DISK`). The strokes a finalist's rating made are deleted once its
+    line is written, unless `keep_strokes`."""
     path = Path(out_dir) / OUTPUT
+
+    def prune(before):
+        if not keep_strokes:
+            prune_strokes(cache_dir, before)
+
     for cooling in spec.coolings:
         lines = [d for d in read_lines(path) if (d["ratio"], d["cooling"]) == (ratio, cooling)]
         designs: dict[str, DesignLine] = {}
@@ -291,6 +298,10 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
             line = f.data
             if line["id"] in done:
                 continue
+            if (free := disk_low(cache_dir)) is not None:
+                LOW_DISK.append(free)
+                return False
+            before = stroke_files(cache_dir)
             t0 = time.monotonic()
             ev = None
             try:
@@ -308,6 +319,7 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
                                               time.monotonic() - t0, kind="rated", loss_only=True, rank=rank))
                 print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {ev.status} "
                       f"feasible={ev.feasible}", flush=True)
+                prune(before)
                 continue
             nones = {k: None for k in ("rated_continuous_kw_per_kg", "rated_peak_kw_per_kg",
                                        "nominal_continuous_kw_per_kg", "nominal_peak_kw_per_kg", "winding")}
@@ -319,11 +331,13 @@ def rate_finalists(spec: BikeSpec, out_dir: Path, ratio: float, *, cache_dir: Pa
                 _log.warning("rating of finalist %s interrupted: %s", line["id"], status)
                 print(f"ratio {ratio:g} {cooling}: interrupted {line['id']} rank {rank} {status} "
                       f"(attempt {tries} of {MAX_RATING_ATTEMPTS}); run again to rate it", flush=True)
+                prune(before)
                 continue
             if status in TRANSIENT_STATUSES:
                 failed["error"] = f"{status} in {tries} attempts: {error}"
             append_line(path, {**failed, "kind": "rated"})
             print(f"ratio {ratio:g} {cooling}: rated {line['id']} rank {rank} {status}", flush=True)
+            prune(before)
     return True
 
 
@@ -357,20 +371,23 @@ def export_setups(spec: BikeSpec, out_dir: Path) -> list[Path]:
     return written
 
 
-def _finish_ratio(spec, out_dir, ratio, cache_dir, workers, stop) -> bool:
+def _finish_ratio(spec, out_dir, ratio, cache_dir, workers, stop, keep_strokes=False) -> bool:
     """After the last run of a ratio: rate the finalists (loss-only), then refresh the setup files."""
-    if spec.loss_only and not rate_finalists(spec, out_dir, ratio, cache_dir=cache_dir, workers=workers, stop=stop):
+    if spec.loss_only and not rate_finalists(spec, out_dir, ratio, cache_dir=cache_dir, workers=workers, stop=stop,
+                                             keep_strokes=keep_strokes):
         return False
     export_setups(spec, out_dir)
     return True
 
 
 def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | None,
-            stop: Callable[[], bool]) -> bool:
+            stop: Callable[[], bool], keep_strokes: bool = False) -> bool:
     """Run every run key not yet summarised in OUT_DIR/search.jsonl. True when all keys have a summary line,
-    False when `stop` ended the run. A design line is written only for a design that finished while `stop` was
+    False when `stop` ended the run or the cache disk is low (`LOW_DISK` holds the free bytes). The strokes of a
+    run key or finalist are deleted once its lines are written, unless `keep_strokes`. A design line is written only for a design that finished while `stop` was
     false, so a resume evaluates exactly the designs an uninterrupted run would."""
     path = Path(out_dir) / OUTPUT
+    LOW_DISK.clear()
     lines = read_lines(path)
     keys = run_keys(spec)
     for key in keys:
@@ -382,7 +399,7 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
                              "the spec, srmapp or srmcore changed, use a new OUT_DIR")
         if any(d["kind"] == "run" for d in mine):
             if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
-                    spec, out_dir, key.ratio, cache_dir, workers, stop):
+                    spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes):
                 return False
             continue
         prior = {d["id"]: PriorEvaluation(d["status"], d["feasible"], d["error"]) for d in mine}
@@ -394,14 +411,20 @@ def run_all(spec: BikeSpec, out_dir: Path, *, cache_dir: Path, workers: int | No
             append_line(path, design_line(ev, key, rhash, seconds, loss_only=spec.loss_only))
             print(f"{label}: {ev.id} {ev.status} feasible={ev.feasible} {seconds:.0f} s", flush=True)
 
+        if (free := disk_low(cache_dir)) is not None:
+            LOW_DISK.append(free)
+            return False
+        before = stroke_files(cache_dir)
         result = run_search(req, settings, workers=workers, cache_dir=cache_dir, cancel=stop,
                             on_evaluation=on_evaluation, done=prior)
         if result.cancelled or stop():
             return False
         append_line(path, summary_line(result, key, rhash, skipped=len(prior)))
         print(f"{label}: done, {len(result.evaluations)} new, {len(prior)} skipped", flush=True)
+        if not keep_strokes:
+            prune_strokes(cache_dir, before)
         if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
-                spec, out_dir, key.ratio, cache_dir, workers, stop):
+                spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes):
             return False
     return True
 
@@ -426,11 +449,15 @@ def _run(args) -> None:
 
     old = {s: signal.signal(s, handler) for s in (signal.SIGTERM, signal.SIGINT)}
     try:
-        finished = run_all(spec, out_dir, cache_dir=cache_dir, workers=args.workers, stop=lambda: bool(got))
+        finished = run_all(spec, out_dir, cache_dir=cache_dir, workers=args.workers, stop=lambda: bool(got),
+                            keep_strokes=args.keep_strokes)
     finally:
         for s, h in old.items():
             signal.signal(s, h)
         lock.close()
+    if LOW_DISK:
+        raise SystemExit(f"stopped: {LOW_DISK[0] // 2**30} GB free on {cache_dir}, below {MIN_FREE_BYTES // 2**30} GB; "
+                         "free space and run again to resume") from None
     if not finished:
         raise SystemExit(128 + got[0])
 
@@ -564,6 +591,7 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("out_dir")
     r.add_argument("--cache-dir")
     r.add_argument("--workers", type=int)
+    r.add_argument("--keep-strokes", action="store_true", help="keep the stroke field files (default: delete each run's)")
     p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
     p.add_argument("out_dir")
     p.add_argument("--spec", help="the spec file; with it a loss-only column with fewer rated lines than finalists is pending")

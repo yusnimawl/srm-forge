@@ -29,6 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples"))
 from bound_share import bike  # noqa: E402
 
 NAN = float("nan")
+
+
+@pytest.fixture(autouse=True)
+def _enough_disk(monkeypatch):   # the test disk is small; tests of the low-disk stop patch it again
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda cache_dir: None)
 REQ = dict(peak_power_w=30_000.0, bus_voltage_v=300.0, max_bus_voltage_v=420.0, max_outer_diameter_m=0.200,
            max_length_m=0.18, phase_current_a=170.0, switching_frequency_hz=20_000.0, continuous_power_w=12_000.0)
 
@@ -660,3 +665,82 @@ def test_disk_low(tmp_path, monkeypatch):
     assert disk_low(tmp_path / "not-yet" / "deeper") == 10
     monkeypatch.setattr(shutil, "disk_usage", lambda p: U(0, 0, MIN_FREE_BYTES))
     assert disk_low(tmp_path) is None
+
+
+def _strokes(tmp_path):
+    s = tmp_path / "cache" / "strokes"
+    s.mkdir(parents=True, exist_ok=True)
+    (s / "old.npz").write_bytes(b"x")
+    return s
+
+
+def _names(s):
+    return sorted(p.name for p in s.iterdir())
+
+
+def test_finalist_strokes_pruned_after_each_rating(tmp_path):
+    s = _strokes(tmp_path)
+    seen = []
+
+    def hook(n):
+        seen.append(_names(s))
+        (s / f"f{n}.npz").write_bytes(b"x")
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook))
+    assert seen == [["old.npz"], ["old.npz"]]   # the first rating's file is gone when the second starts
+    assert _names(s) == ["old.npz"]
+
+
+def test_keep_strokes_leaves_files(tmp_path):
+    s = _strokes(tmp_path)
+    rate = FakeRate(lambda n: (s / f"f{n}.npz").write_bytes(b"x") and None)
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+        assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False,
+                       keep_strokes=True)
+    assert _names(s) == ["f1.npz", "f2.npz", "old.npz"]
+
+
+def test_interrupted_finalist_also_prunes(tmp_path):
+    s = _strokes(tmp_path)
+
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+        return "WorkerCrashed" if n == 1 else None
+
+    assert _run_loss(tmp_path, _lspec(), FakeRate(hook))
+    assert any(x["kind"] == "interrupted" for x in _lines(tmp_path))
+    assert _names(s) == ["old.npz"]
+
+
+def test_low_disk_stops_before_the_finalist(tmp_path):
+    rate = FakeRate()
+
+    def low(cache_dir):   # the search keys pass; low once the run summary line exists
+        f = tmp_path / "search.jsonl"
+        return 1 if f.exists() and '"kind": "run"' in f.read_text() else None
+
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
+            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate), \
+            mock.patch("srmapp.bike_search.disk_low", side_effect=low):
+        assert not run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
+    assert not rate.calls
+    assert not any(x["kind"] == "rated" for x in _lines(tmp_path))
+
+
+def test_search_strokes_pruned_after_the_run_summary(tmp_path):
+    s = _strokes(tmp_path)
+
+    def hook(n):
+        (s / f"d{n}.npz").write_bytes(b"x")
+
+    assert _run(tmp_path, _bspec(), Fake(hook))
+    assert _names(s) == ["old.npz"]
+
+
+def test_cli_low_disk_message(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: 5 * 2**30)
+    with pytest.raises(SystemExit) as e:
+        main(["run", str(_spec_file(tmp_path)), str(tmp_path / "out"), "--cache-dir", str(tmp_path / "c")])
+    assert "5 GB free" in str(e.value) and "below 60 GB" in str(e.value)
