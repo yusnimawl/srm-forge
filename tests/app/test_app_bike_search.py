@@ -4,6 +4,7 @@ import inspect
 import json
 import math
 import os
+import shutil
 import signal
 import sys
 from unittest import mock
@@ -13,7 +14,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
+from srmapp.bike_search import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files, MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
                                 requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
@@ -636,3 +637,26 @@ def test_report_shows_worst_case_columns_and_dashes_for_old_lines():
     assert rows[i].split()[-1] == "1.50" and rows[i + 1].split()[-1] == "2.50"
     old = format_report(winners([_dl("a", 8, "jacket", 0, 2.0)])).splitlines()
     assert old[i].split()[-1] == "-" and old[i + 1].split()[-1] == "-"
+
+
+def test_prune_deletes_only_new_stroke_files(tmp_path):
+    s = tmp_path / "strokes"; s.mkdir()
+    (s / "old.npz").write_bytes(b"x"); (tmp_path / "map_a.h5").write_bytes(b"x")
+    before = stroke_files(tmp_path)
+    (s / "new.npz").write_bytes(b"x"); (s / "w.123.tmp.npz").write_bytes(b"x")
+    assert prune_strokes(tmp_path, before) == 1
+    assert sorted(p.name for p in s.iterdir()) == ["old.npz", "w.123.tmp.npz"]
+    assert (tmp_path / "map_a.h5").exists()
+
+
+def test_stroke_files_without_folder_is_empty(tmp_path):
+    assert stroke_files(tmp_path) == frozenset()
+
+
+def test_disk_low(tmp_path, monkeypatch):
+    from collections import namedtuple
+    U = namedtuple("U", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(100, 90, 10))
+    assert disk_low(tmp_path / "not-yet" / "deeper") == 10
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(0, 0, MIN_FREE_BYTES))
+    assert disk_low(tmp_path) is None

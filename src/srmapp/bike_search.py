@@ -8,6 +8,7 @@ import json
 import logging
 import math
 import os
+import shutil
 import signal
 import time
 from dataclasses import dataclass
@@ -24,6 +25,35 @@ from srmapp.cooling import CoolingSetup
 from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
                              run_search, search_notes)
 from srmapp.requirements import Requirements
+
+MIN_FREE_BYTES = 60 * 2**30   # one finalist's strokes at the high end (42 GB) plus margin
+
+
+def stroke_files(cache_dir: Path) -> frozenset[Path]:
+    """The finished stroke field files in the cache (a write in progress ends in .tmp.npz)."""
+    return frozenset(p for p in (Path(cache_dir) / "strokes").glob("*.npz") if not p.name.endswith(".tmp.npz"))
+
+
+def prune_strokes(cache_dir: Path, before: frozenset[Path]) -> int:
+    """Delete the stroke files that are not in the snapshot `before`; return how many."""
+    n = 0
+    for p in stroke_files(cache_dir) - before:
+        try:
+            p.unlink()
+            n += 1
+        except FileNotFoundError:
+            pass
+    return n
+
+
+def disk_low(cache_dir: Path) -> int | None:
+    """Free bytes on the cache disk when below MIN_FREE_BYTES, else None."""
+    p = Path(cache_dir)
+    while not p.exists() and p != p.parent:
+        p = p.parent
+    free = shutil.disk_usage(p).free
+    return free if free < MIN_FREE_BYTES else None
+
 
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
 SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance")   # the seed comes from `seeds`
