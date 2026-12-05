@@ -5,6 +5,7 @@ import json
 import math
 import os
 import shutil
+import srmapp.bike_search
 import signal
 import sys
 from unittest import mock
@@ -744,3 +745,47 @@ def test_cli_low_disk_message(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         main(["run", str(_spec_file(tmp_path)), str(tmp_path / "out"), "--cache-dir", str(tmp_path / "c")])
     assert "5 GB free" in str(e.value) and "below 60 GB" in str(e.value)
+
+
+def test_stopped_finalist_strokes_are_pruned_after_the_retry(tmp_path):
+    s = _strokes(tmp_path)
+    stopped = []
+
+    def hook(n):
+        (s / f"f{n}.npz").write_bytes(b"x")
+        if n == 1:
+            stopped.append(1)
+
+    assert not _run_loss(tmp_path, _lspec(), FakeRate(hook), stop=lambda: bool(stopped))
+    assert _names(s) == ["f1.npz", "old.npz"]   # kept for the resume
+    assert _run_loss(tmp_path, _lspec(), FakeRate(lambda n: (s / f"g{n}.npz").write_bytes(b"x") and None))
+    assert _names(s) == ["old.npz"]
+    assert not (tmp_path / "strokes-before.json").exists()
+
+
+def test_stopped_search_strokes_are_pruned_after_the_resume(tmp_path):
+    s = _strokes(tmp_path)
+    stopped = []
+
+    def hook(n):
+        (s / f"d{n}.npz").write_bytes(b"x")
+        stopped.append(1)
+
+    assert not _run(tmp_path, _bspec(), Fake(hook), stop=lambda: bool(stopped))
+    assert len(_names(s)) > 1
+    assert _run(tmp_path, _bspec(), Fake())
+    assert _names(s) == ["old.npz"]
+
+
+def test_resume_after_low_disk_rates_and_prunes(tmp_path, monkeypatch):
+    s = _strokes(tmp_path)
+    f = tmp_path / "search.jsonl"
+    monkeypatch.setattr("srmapp.bike_search.disk_low",
+                        lambda c: 1 if f.exists() and '"kind": "run"' in f.read_text() else None)
+    assert not _run_loss(tmp_path, _lspec(), FakeRate())
+    assert srmapp.bike_search.LOW_DISK == [1]
+    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: None)
+    rate = FakeRate(lambda n: (s / f"f{n}.npz").write_bytes(b"x") and None)
+    assert _run_loss(tmp_path, _lspec(), rate)
+    assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 2
+    assert _names(s) == ["old.npz"]
