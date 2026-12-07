@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Literal, NamedTuple
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 import srmcore
@@ -26,6 +27,8 @@ from srmapp.cooling import CoolingSetup
 from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
                              run_search, search_notes)
 from srmapp.requirements import Requirements
+from srmapp.sizing.estimates import active_length
+from srmapp.thermal import HOT_SPOT_ABOVE, NO_STROKE
 
 MIN_FREE_BYTES = 60 * 2**30   # one finalist's strokes at the high end (42 GB) plus margin
 LOW_DISK: list[int] = []   # free bytes when the last run_all stopped for a low disk (empty otherwise)
@@ -264,13 +267,52 @@ def _key_fields(key: RunKey, rhash: str) -> dict:
     return dict(ratio=key.ratio, cooling=key.cooling, seed=key.seed, run_hash=rhash)
 
 
-def design_line(ev, key: RunKey, rhash: str, seconds: float, *, kind: str = "design", loss_only: bool = False,
-                rank: int | None = None) -> dict:
+HEADROOM_K = 20.0   # a thermal headroom this large counts as 1 in the binding comparison
+
+
+def binding(line: dict, req: Requirements, margin: float) -> str:
+    """The limit closest to failing on a feasible design line, or the reason an infeasible one failed."""
+    if not line["feasible"]:
+        if line["failed_limits"]:
+            return line["failed_limits"][0]
+        if line["status"] != "ok":
+            return "no winding" if line["status"] == "no_winding" else line["status"]
+        if line["thermal_reason"] in (NO_STROKE, HOT_SPOT_ABOVE) and line.get("thermal_rpm") is not None:
+            what = "no stroke" if line["thermal_reason"] == NO_STROKE else "hot spot"
+            return f"{what} at {line['thermal_rpm']:.0f} r/min"
+        ratios = {"torque": line["torque_ratio"], "power": line["power_ratio"]}
+        low = min((k for k, v in ratios.items() if v is not None), key=ratios.get, default=None)
+        if low is not None and ratios[low] < margin:
+            return low
+        for name, val, cap in (("OD", line["od_m"], req.max_outer_diameter_m),
+                               ("length", line["length_m"], req.max_length_m),
+                               ("mass", line["mass_kg"], req.max_mass_kg)):
+            if val is not None and cap is not None and val > cap:
+                return name
+        return "infeasible"
+    room = {}
+    for name, ratio in (("torque", line["torque_ratio"]), ("power", line["power_ratio"])):
+        if ratio is not None:
+            room[name] = ratio / margin - 1
+    for name, val, cap in (("OD", line["od_m"], req.max_outer_diameter_m),
+                           ("length", line["length_m"], req.max_length_m),
+                           ("mass", line["mass_kg"], req.max_mass_kg)):
+        if val is not None and cap is not None:
+            room[name] = 1 - val / cap
+    if line["kind"] == "rated" and line["thermal_headroom_k"] is not None:
+        room["thermal"] = line["thermal_headroom_k"] / HEADROOM_K
+    return min(room, key=room.get, default="")
+
+
+def design_line(ev, key: RunKey, rhash: str, seconds: float, *, req: Requirements, margin: float,
+                kind: str = "design", loss_only: bool = False, rank: int | None = None) -> dict:
     m = ev.design.machine
+    env = ev.envelope
     check = ev.thermal_check
     w = ev.winding
     worst = ev.worst_check
-    return dict(
+    at_base = None if env is None else int(np.argmin(np.abs(env.speeds_rpm - req.base_speed_rpm)))
+    line = dict(
         kind=kind, loss_only=loss_only, rank=rank, **_key_fields(key, rhash), id=ev.id, pole_set=f"{m.n_stator_poles}/{m.n_rotor_poles}",
         od_m=_num(m.stator_outer_diameter), stack_m=_num(m.stack_length), design=json.loads(ev.design.to_json()),
         status=ev.status, error=ev.error, feasible=bool(ev.feasible), mass_kg=_num(ev.mass_kg),
@@ -291,7 +333,12 @@ def design_line(ev, key: RunKey, rhash: str, seconds: float, *, kind: str = "des
         failed_limits=[lim.name for lim in ev.limits if lim.status == "fail"],
         not_run_limits=[lim.name for lim in ev.limits if lim.status == "not_run"],
         winding=None if w is None else dict(turns=w.turns, paths=w.paths, current_a=_num(w.current)),
+        torque_nm=None if env is None else _num(env.torque[at_base]),
+        power_w=None if env is None else _num(env.power[-1]),
+        torque_ratio=_num(ev.torque_ratio), power_ratio=_num(ev.power_ratio),
+        length_m=_num(active_length(m)), thermal_rpm=_num(check.rpm) if check else None,
         srmapp_version=ev.srmapp_version, srmcore_version=ev.srmcore_version, seconds=_num(seconds))
+    return {**line, "binding": binding(line, req, margin)}
 
 
 def summary_line(result: SearchResult, key: RunKey, rhash: str, skipped: int) -> dict:
@@ -432,7 +479,9 @@ def rate_finalists(spec: StudySpec, out_dir: Path, ratio: float, *, cache_dir: P
                 return False
             if ev is not None and status not in TRANSIENT_STATUSES:
                 write(design_line(ev, RunKey(ratio, cooling, line["seed"]), line["run_hash"],
-                                  time.monotonic() - t0, kind="rated", loss_only=True, rank=rank))
+                                  time.monotonic() - t0, req=requirements_for(spec, ratio, cooling),
+                                  margin=settings_for(spec, line["seed"]).resolved_margin,
+                                  kind="rated", loss_only=True, rank=rank))
                 _log.info("ratio %g %s: rated %s rank %d %s feasible=%s", ratio, cooling, line["id"], rank,
                           ev.status, ev.feasible)
                 prune(before)
@@ -588,7 +637,8 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
                 on_current(None, 0, 0)
             if stop():
                 return
-            write(design_line(ev, key, rhash, seconds, loss_only=True))
+            write(design_line(ev, key, rhash, seconds, req=requirements_for(spec, key.ratio, key.cooling),
+                              margin=settings_for(spec, key.seed).resolved_margin, loss_only=True))
             _log.info("%s: %s %s feasible=%s %.0f s", label, ev.id, ev.status, ev.feasible, seconds)
 
         if (free := disk_low(cache_dir)) is not None:

@@ -1,3 +1,4 @@
+import dataclasses
 import hashlib
 import math
 from pathlib import Path
@@ -15,7 +16,12 @@ from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
 from srmapp.requirements import Requirements
 from srmapp.pipeline import SearchSettings
-from srmapp.study import (OUTPUT, RunHashMismatch, StudyLocked, StudySpec, check_cache_dir, check_run_hashes,
+from srmapp.references import make_8_6
+from srmcore.model.design import Design
+from srmcore.mesh.settings import MeshSettings
+from srmapp.sizing.estimates import active_length
+from srmapp.thermal import HOT_SPOT_ABOVE, NO_STROKE
+from srmapp.study import (OUTPUT, RunKey, binding, design_line, RunHashMismatch, StudyLocked, StudySpec, check_cache_dir, check_run_hashes,
                           lock_folder, read_lines, requirements_for, run_all, run_hash, run_keys, settings_for)
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -166,3 +172,41 @@ def test_margin_below_feasibility_is_refused():
 def test_bad_materials_and_pole_sets_are_validation_errors(bad, margin):
     with pytest.raises(ValidationError):
         StudySpec(**{**SWEEP, "margin": margin, "settings": {"stack_solve": True, **bad}})
+
+
+LIM = Requirements(peak_power_w=1000.0, peak_torque_nm=10.0, base_speed_rpm=1000.0, max_speed_rpm=9000.0, max_outer_diameter_m=0.2, max_length_m=0.18, max_mass_kg=None)
+BASE_LINE = dict(feasible=True, status="ok", failed_limits=[], not_run_limits=[], torque_ratio=1.5, power_ratio=1.5,
+                 od_m=0.1, length_m=0.1, mass_kg=5.0, kind="design", thermal_reason="", thermal_rpm=None,
+                 thermal_headroom_k=None)
+
+
+@pytest.mark.parametrize("over, want", [
+    ({"feasible": False, "failed_limits": ["rotor_stress"], "status": "no_winding"}, "rotor_stress"),
+    ({"feasible": False, "status": "no_winding"}, "no winding"),
+    ({"feasible": False, "thermal_reason": NO_STROKE, "thermal_rpm": 19890.4}, "no stroke at 19890 r/min"),
+    ({"feasible": False, "thermal_reason": HOT_SPOT_ABOVE, "thermal_rpm": 6630.0}, "hot spot at 6630 r/min"),
+    ({"feasible": False, "torque_ratio": 1.01, "power_ratio": 1.2}, "torque"),
+    ({"feasible": False, "length_m": 0.19}, "length"),
+    ({"feasible": True, "torque_ratio": 1.30, "power_ratio": 1.10, "od_m": 0.15}, "power"),
+    ({"feasible": True, "torque_ratio": 1.30, "power_ratio": 1.30, "od_m": 0.199}, "OD"),
+    ({"feasible": True, "kind": "rated", "thermal_headroom_k": 1.0}, "thermal"),
+])
+def test_binding_rule(over, want):
+    assert binding({**BASE_LINE, **over}, LIM, 1.05) == want
+
+
+@pytest.fixture
+def ev_ok():
+    z = np.zeros(3)
+    env = Envelope(REQ_8.base_speed_rpm * np.array([1.0, 2.0, 3.0]), np.array([5.0, 4.0, 2.0]), np.array([500.0, 1200.0, 1900.0]),
+                   *([z] * 7), None, *([z] * 3))
+    return Evaluation("x", Design(machine=make_8_6(), mesh=MeshSettings(preset="screening")), "ok", "", 5.0, None, 1.2, 1.1, 5500.0, 1.0, 0.9, True, env, None)
+
+
+def test_design_line_new_fields(ev_ok):
+    d = design_line(ev_ok, RunKey(8.0, "jacket", 0), "h", 1.0, req=REQ_8, margin=1.05)
+    assert d["torque_nm"] == ev_ok.envelope.torque[0] and d["power_w"] == ev_ok.envelope.power[-1]
+    assert d["length_m"] == pytest.approx(active_length(ev_ok.design.machine))
+    assert d["binding"] in ("torque", "power", "OD", "length", "mass")
+    assert design_line(dataclasses.replace(ev_ok, envelope=None), RunKey(8.0, "jacket", 0), "h", 1.0,
+                       req=REQ_8, margin=1.05)["torque_nm"] is None

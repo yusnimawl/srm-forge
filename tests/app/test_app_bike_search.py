@@ -54,6 +54,9 @@ def spec(**kw):
     return BikeSpec(**d).to_study("t")
 
 
+_LINE_REQ = requirements_for(spec(), 8.0, "jacket")
+
+
 def test_requirements_for_matches_bound_share_bike():
     got = requirements_for(spec(), 12.0, "jacket")
     assert got.model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
@@ -100,7 +103,7 @@ def test_design_line_round_trip(srm_8_6):
     check = RequirementCheck(True, None, (), (), ())
     ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None,
                     nominal_check=check)
-    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5)
+    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5, req=_LINE_REQ, margin=1.05)
     json.dumps(line, allow_nan=False)
     assert line["rated_continuous_kw_per_kg"] is None and line["winding"] is None
     d = DesignLine.from_dict(line)
@@ -282,7 +285,7 @@ def test_winner_rule_equals_search_result():
                  ((True, 2.0, 1.0, None), (False, 1.0, nan, True))]:
         res = _evs(*rows)
         key = RunKey(8.0, "jacket", 0)
-        lines = [design_line(e, key, "h", 0.0) for e in res.evaluations]
+        lines = [design_line(e, key, "h", 0.0, req=_LINE_REQ, margin=1.05) for e in res.evaluations]
         w = winners(lines)[(8.0, "jacket")]
         assert (w.winner.data["id"] if w.winner else None) == (res.recommendation.id if res.recommendation else None)
         assert [d.data["id"] for d in w.margin_sensitive] == [e.id for e in res.margin_sensitive()]
@@ -619,7 +622,7 @@ def test_design_line_carries_the_worst_case(srm_8_6):
     worst = RequirementCheck(False, 9000.0, (), (), (), reason="HOT_SPOT_ABOVE", headroom_k=-2.5)
     ev = Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None,
                     thermal_check=stack, worst_check=worst, worst_continuous_kw_per_kg=2.0, worst_peak_kw_per_kg=3.0)
-    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5)
+    line = design_line(ev, RunKey(8.0, "jacket", 0), "abc", 1.5, req=_LINE_REQ, margin=1.05)
     json.dumps(line, allow_nan=False)
     assert (line["worst_continuous_kw_per_kg"], line["worst_peak_kw_per_kg"]) == (2.0, 3.0)
     assert line["worst_holds"] is False and line["thermal_headroom_k"] == 4.0 and line["worst_headroom_k"] == -2.5
