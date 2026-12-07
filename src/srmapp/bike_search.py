@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import http.cookiejar
 import json
 import os
@@ -89,6 +90,7 @@ class BikeSpec(BaseModel):
 DEFAULT_URL = os.environ.get("SRMWEB_URL") or (
     f"http://{os.environ.get('SRMWEB_HOST') or '127.0.0.1'}:{os.environ.get('SRMWEB_PORT') or '8000'}")
 TOKEN_FILE = Path.home() / ".srmweb_token"
+TIMEOUT_S = 60    # the server sends a keep-alive every 15 s, so a silent minute is a dead connection
 
 
 class Client:
@@ -105,7 +107,7 @@ class Client:
         req = urllib.request.Request(self.url + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"} if data else {})
         try:
-            return self._opener.open(req)
+            return self._opener.open(req, timeout=TIMEOUT_S)
         except urllib.error.HTTPError as e:
             try:
                 detail = json.loads(e.read()).get("detail", "")
@@ -171,6 +173,10 @@ def _run(c: Client, args) -> None:
                 return
     except KeyboardInterrupt:
         print("stopped following; the study keeps running")
+        return
+    except (http.client.HTTPException, OSError):
+        pass
+    raise SystemExit(f"event stream closed before the study ended; it may still be running: {sid}")
 
 
 def _export(c: Client, args) -> None:

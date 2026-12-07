@@ -57,7 +57,9 @@ def server(tmp_path, monkeypatch):
             mock.patch("srmapp.study.evaluate_design", side_effect=rate), \
             mock.patch("srmapp.study.disk_low", lambda c: None):
         thread.start()
+        deadline = time.monotonic() + 30
         while not srv.started:
+            assert thread.is_alive() and time.monotonic() < deadline, "the test server did not start"
             time.sleep(0.02)
         yield Server(f"http://127.0.0.1:{port}")
         srv.should_exit = True
@@ -116,3 +118,16 @@ def test_full_spec_is_a_clean_exit(server, spec_file):
     spec_file.write_text(json.dumps(d))
     with pytest.raises(SystemExit, match="loss-only"):
         main(["run", str(spec_file), "--url", server.url])
+
+
+@pytest.mark.parametrize("ending", ["closed", "reset"])
+def test_dropped_stream_is_not_success(spec_file, monkeypatch, ending):
+    def events(self, path):
+        yield "progress", {}
+        if ending == "reset":
+            raise ConnectionResetError
+    monkeypatch.setattr(Client, "__init__", lambda self, url, token_file=None: None)
+    monkeypatch.setattr(Client, "post", lambda self, path, body: {"study_id": "s1"})
+    monkeypatch.setattr(Client, "events", events)
+    with pytest.raises(SystemExit, match="may still be running: s1"):
+        main(["run", str(spec_file)])
