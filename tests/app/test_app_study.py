@@ -227,3 +227,16 @@ def test_import_check():
                 [base, {**base, "srmapp_version": "b"}]):
         with pytest.raises(ValueError, match="line"):
             import_check(bad)
+
+
+@pytest.mark.parametrize("key,value", [("bus_voltage_v", "abc"), ("phase_current_a", True), ("max_length_m", float("nan"))])
+def test_study_spec_refuses_a_requirement_that_is_no_number(key, value):
+    with pytest.raises(ValidationError, match=f"requirements.{key}"):
+        StudySpec(**{**SWEEP, "requirements": {**REQ, key: value}})
+
+
+@pytest.mark.parametrize("key,value", [("n_candidates", "200"), ("shortlist", 12.5), ("per_pole_set", True), ("preset", 3),
+                                       ("stack_solve", "yes"), ("rated_allowance", "x")])
+def test_study_spec_refuses_a_setting_of_the_wrong_type(key, value):
+    with pytest.raises(ValidationError, match=f"settings.{key}"):
+        StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), key: value}})

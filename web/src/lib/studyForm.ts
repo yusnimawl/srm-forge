@@ -105,28 +105,41 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
   }
 }
 
-/** The form field a server issue belongs to, by the longest matching start of its `loc` (without the leading "body"). */
+/** The form field a server issue belongs to (the server checks `requirements` and `settings` as a whole, so those messages go to the bar), by the longest matching start of its `loc` (without the leading "body"). */
 const FIELD_OF: [string, keyof StudyFormValues][] = [
   ["name", "name"], ["margin", "margin"], ["seeds", "seeds"], ["finalists", "finalists"], ["coolings", "jacket"],
-  ["requirements.peak_power_w", "peakKw"], ["requirements.continuous_power_w", "contKw"], ["requirements.bus_voltage_v", "busV"],
-  ["requirements.max_bus_voltage_v", "maxBusV"], ["requirements.phase_current_a", "phaseA"],
-  ["requirements.max_outer_diameter_m", "odMm"], ["requirements.max_length_m", "lengthMm"],
-  ["requirements.base_speed_rpm", "baseRpm"], ["requirements.max_speed_rpm", "topRpm"],
   ["speed.wheel_rpm", "wheelRpm"], ["speed.base_share", "baseShare"], ["speed.ratios", "ratios"],
-  ["settings.n_candidates", "designs"], ["settings.shortlist", "shortlist"], ["settings.per_pole_set", "perPoleSet"],
-  ["settings.preset", "mesh"], ["settings.pole_sets", "poleSets"], ["settings.materials", "material"],
 ]
 /** Fields inside the folded Budget section. */
 export const BUDGET_FIELDS: (keyof StudyFormValues)[] = ["designs", "seeds", "shortlist", "perPoleSet", "mesh", "finalists"]
 
+export type Errors = Partial<Record<keyof StudyFormValues | "", string>>
+
 /** Messages by form field; an issue no field owns is under "". */
-export function issuesByField(issues: ValidationIssue[]): Partial<Record<keyof StudyFormValues | "", string>> {
-  const out: Partial<Record<keyof StudyFormValues | "", string>> = {}
+export function issuesByField(issues: ValidationIssue[]): Errors {
+  const out: Errors = {}
   for (const i of issues) {
     const loc = i.loc.filter((p, n) => !(n === 0 && p === "body")).join(".")
     const field = FIELD_OF.find(([k]) => loc === k || loc.startsWith(`${k}.`))?.[1] ?? ""
     const msg = i.msg.replace(/^Value error, /, "")
     out[field] = out[field] ? `${out[field]}; ${msg}` : msg
   }
+  return out
+}
+
+const isNum = (t: string) => typeof num(t) === "number"
+const isInt = (t: string) => isNum(t) && Number.isInteger(num(t))
+const isList = (t: string, whole: boolean) => t.trim() !== "" && t.split(",").every((x) => (whole ? isInt(x) : isNum(x)))
+
+/** The checks run before the request: every number the form shows must be filled in and be a number. */
+export function checkForm(v: StudyFormValues): Errors {
+  const out: Errors = {}
+  const need = (keys: (keyof StudyFormValues)[], ok: (t: string) => boolean, msg: string) => {
+    for (const k of keys) if (!ok(String(v[k]))) out[k] = msg
+  }
+  need(["peakKw", "contKw", "busV", "maxBusV", "phaseA", "odMm", "lengthMm", ...(v.speedMode === "sweep" ? (["wheelRpm", "baseShare"] as const) : (["baseRpm", "topRpm"] as const))], isNum, "Enter a number.")
+  need(["designs", "shortlist", "perPoleSet", "finalists"], isInt, "Enter a whole number.")
+  need(["seeds"], (t) => isList(t, true), "Enter whole numbers separated by commas.")
+  if (v.speedMode === "sweep") need(["ratios"], (t) => isList(t, false), "Enter numbers separated by commas.")
   return out
 }

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react"
-import { api, type JobOut } from "./client"
+import { api, ApiError, type JobOut } from "./client"
 import type { Line } from "@/lib/study"
 
 const RETRY_MS = 2000
 
 /** The design lines of a study, live. It loads the lines first, then follows the event stream from the last line it holds;
- *  a dropped stream is reopened after 2 s from the line it holds, and `end` closes it. */
+ *  a dropped stream is reopened after 2 s from the line it holds (not when the study is gone, a 404), and `end` closes it. */
 export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean } {
   const [lines, setLines] = useState<Line[]>([])
   const [job, setJob] = useState<JobOut | null>(null)
@@ -39,7 +39,11 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
       src.onerror = () => {
         setConnected(false)
         src.close()
-        if (!stopped) timer = setTimeout(open, RETRY_MS)
+        if (stopped) return
+        // a deleted study ends its stream with no `end` event: look before reopening, and stop on a 404
+        timer = setTimeout(() => {
+          api<unknown>(`/api/studies/${id}`).then(open, (err) => { if (!(err instanceof ApiError && err.status === 404)) open() })
+        }, RETRY_MS)
       }
     }
 

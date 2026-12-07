@@ -162,4 +162,48 @@ describe("StudyForm", () => {
     await setValue($("peak-kw"), "abc")
     expect(button("Generate").disabled).toBe(false)
   })
+
+  it("checks the numbers before it posts: an empty or non-numeric field gets an error and focus", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    await setValue($("bus-v"), "abc")
+    await setValue($("od-mm"), "")
+    await submit()
+    expect(post()).toBeUndefined()
+    const bus = $("bus-v")
+    expect(bus.getAttribute("aria-invalid")).toBe("true")
+    expect(document.getElementById(bus.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a number.")
+    expect($("od-mm").getAttribute("aria-invalid")).toBe("true")
+    expect(document.activeElement).toBe(bus)
+    await setValue(bus, "300")
+    expect(bus.getAttribute("aria-invalid")).toBeNull()
+  })
+
+  it("checks the budget numbers and opens the section", async () => {
+    await mount()
+    await click(button("200 designs"))
+    await setValue($("shortlist"), "twelve")
+    await click(button("200 designs"))   // fold it again
+    await submit()
+    expect(post()).toBeUndefined()
+    expect($("shortlist").getAttribute("aria-invalid")).toBe("true")
+    expect(document.activeElement).toBe($("shortlist"))
+  })
+
+  it("links a margin error to the slider", async () => {
+    routes["POST /api/studies"] = () => json(422, { detail: [{ loc: ["body", "margin"], msg: "Value error, margin 1.060 is below the feasibility margin 1.050", type: "value_error" }] })
+    await mount()
+    await submit()
+    const s = slider()
+    const err = document.getElementById(s.getAttribute("aria-describedby")!)!
+    expect(err.textContent).toContain("below the feasibility margin")
+    expect(document.activeElement).toBe(s)
+  })
+
+  it("shows a message no field owns in the action bar", async () => {
+    routes["POST /api/studies"] = () => json(422, { detail: [{ loc: ["body"], msg: "Value error, requirements.bus_voltage_v must be a finite number", type: "value_error" }] })
+    await mount()
+    await submit()
+    expect(document.body.textContent).toContain("requirements.bus_voltage_v must be a finite number")
+  })
 })

@@ -18,13 +18,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { errorMessage } from "@/lib/errorMessage"
 import { estimateText } from "@/lib/study"
 import {
-  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, formToSpec, issuesByField, specToForm,
-  type StudyFormValues,
+  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, checkForm, formToSpec, issuesByField, specToForm,
+  type Errors, type StudyFormValues,
 } from "@/lib/studyForm"
 
 export const GENERATE_TITLE_ID = "generate-title"
 
-type Errors = Partial<Record<keyof StudyFormValues | "", string>>
 type SetField = <K extends keyof StudyFormValues>(k: K, value: StudyFormValues[K]) => void
 
 const INPUT = "min-h-11 text-base md:text-sm"   // 16 px below md, so a phone does not zoom on focus
@@ -102,22 +101,34 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
     setErrors({})
   }
 
-  // After a failed request the first invalid control takes focus; a margin error has no input of its own, so its slider does.
+  // After a failed check or request the first invalid control takes focus.
   useEffect(() => {
-    if (focusTick > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid] input[type="range"]')?.focus()
+    if (focusTick === 0) return
+    // the first control that takes focus: a field's input, else the slider or the chosen radio of an invalid group
+    const found = formRef.current?.querySelectorAll<HTMLElement>('[aria-invalid="true"], [data-invalid] input[type="range"], [data-invalid] [role="radio"][aria-checked="true"]')
+    for (const el of Array.from(found ?? [])) {
+      el.focus()
+      if (document.activeElement === el) break
+    }
   }, [focusTick])
+
+  function fail(found: Errors) {
+    setErrors(found)
+    if (BUDGET_FIELDS.some((k) => found[k])) setBudgetOpen(true)
+    setFocusTick((t) => t + 1)
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    const invalid = checkForm(v)
+    if (Object.keys(invalid).length > 0) return fail(invalid)
     setBusy(true)
     try {
       const { study_id } = await createStudy(formToSpec(v, base, preset.stack_target))
       navigate(`/studies/${study_id}`)
     } catch (err) {
       const found = err instanceof ApiError && Array.isArray(err.detail) ? issuesByField(err.detail) : { "": errorMessage(err) }
-      setErrors(found)
-      if (BUDGET_FIELDS.some((k) => found[k])) setBudgetOpen(true)
-      setFocusTick((t) => t + 1)
+      fail(found)
     } finally {
       setBusy(false)
     }
@@ -242,8 +253,9 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
 
           <Section title="Margin and budget" wide>
             <Field data-invalid={e("margin") ? true : undefined}>
-              <MarginSlider value={v.margin} onChange={(m) => set("margin", m)} stackTarget={preset.stack_target} min={preset.resolved_margin} />
-              {e("margin") && <FieldError>{e("margin")}</FieldError>}
+              <MarginSlider value={v.margin} onChange={(m) => set("margin", m)} stackTarget={preset.stack_target} min={preset.resolved_margin}
+                errorId={e("margin") ? "margin-error" : undefined} />
+              {e("margin") && <FieldError id="margin-error">{e("margin")}</FieldError>}
             </Field>
             <Collapsible open={budgetOpen} onOpenChange={setBudgetOpen}>
               <CollapsibleTrigger render={<Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left" />}>
@@ -258,7 +270,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
                   <Entry name="finalists" label="Rate top" value={v.finalists} error={e("finalists")} onChange={(x) => set("finalists", x)} />
                   <FieldSet data-invalid={e("mesh") ? true : undefined}>
                     <FieldLegend variant="label">Mesh</FieldLegend>
-                    <RadioGroup aria-label="Mesh" value={v.mesh} onValueChange={(m) => set("mesh", m as StudyFormValues["mesh"])} className="flex gap-x-5">
+                    <RadioGroup aria-label="Mesh" aria-invalid={e("mesh") ? true : undefined} aria-describedby={e("mesh") ? "mesh-error" : undefined} value={v.mesh} onValueChange={(m) => set("mesh", m as StudyFormValues["mesh"])} className="flex gap-x-5">
                       {(["screening", "full"] as const).map((m) => (
                         <Field key={m} orientation="horizontal" className="w-auto min-h-11 items-center">
                           <RadioGroupItem id={`mesh-${m}`} value={m} />
@@ -266,7 +278,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
                         </Field>
                       ))}
                     </RadioGroup>
-                    {e("mesh") && <FieldError>{e("mesh")}</FieldError>}
+                    {e("mesh") && <FieldError id="mesh-error">{e("mesh")}</FieldError>}
                   </FieldSet>
                 </FieldGroup>
               </CollapsibleContent>

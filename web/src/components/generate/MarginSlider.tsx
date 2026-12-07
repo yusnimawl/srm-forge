@@ -8,8 +8,8 @@ import { marginWarning } from "@/lib/study"
 
 /** The torque margin each stack is sized for. `min` is the lowest margin the preset allows (its feasibility margin);
  *  a tick marks `stackTarget`. */
-export function MarginSlider({ value, onChange, stackTarget, min }: {
-  value: number; onChange: (v: number) => void; stackTarget: number; min: number
+export function MarginSlider({ value, onChange, stackTarget, min, errorId }: {
+  value: number; onChange: (v: number) => void; stackTarget: number; min: number; errorId?: string
 }) {
   const label = useId()
   const target = stackTarget.toFixed(3)
@@ -32,6 +32,7 @@ export function MarginSlider({ value, onChange, stackTarget, min }: {
       <Slider
         value={[value]} min={min} max={MARGIN_MAX} step={0.01} largeStep={0.05}
         format={{ minimumFractionDigits: 3, maximumFractionDigits: 3 }} aria-labelledby={label}
+        thumbProps={{ "aria-describedby": errorId }}
         onValueChange={(v) => onChange(Array.isArray(v) ? v[0] : v)}
       />
       <div aria-hidden className="relative h-5 text-xs text-muted-foreground">
