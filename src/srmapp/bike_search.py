@@ -170,7 +170,10 @@ def _run(c: Client, args) -> None:
             if event == "design" and (text := _line_text(data)):
                 print(text, flush=True)
             elif event == "end":
-                return
+                if data.get("status") == "done":
+                    return
+                raise SystemExit(f"study {sid} ended {data.get('status', 'without a job')}"
+                                 + (f": {data['error']}" if data.get("error") else ""))
     except KeyboardInterrupt:
         print("stopped following; the study keeps running")
         return

@@ -131,3 +131,28 @@ def test_dropped_stream_is_not_success(spec_file, monkeypatch, ending):
     monkeypatch.setattr(Client, "events", events)
     with pytest.raises(SystemExit, match="may still be running: s1"):
         main(["run", str(spec_file)])
+
+
+@pytest.mark.parametrize("end, ok", [({"status": "done"}, True), ({"status": "failed", "error": "boom"}, False),
+                                     ({"status": "cancelled"}, False), ({}, False)])
+def test_run_exit_follows_job_status(spec_file, monkeypatch, end, ok):
+    monkeypatch.setattr(Client, "__init__", lambda self, url, token_file=None: None)
+    monkeypatch.setattr(Client, "post", lambda self, path, body: {"study_id": "s1"})
+    monkeypatch.setattr(Client, "events", lambda self, path: iter([("end", end)]))
+    if ok:
+        main(["run", str(spec_file)])
+        return
+    with pytest.raises(SystemExit, match="study s1 ended") as e:
+        main(["run", str(spec_file)])
+    assert "boom" in str(e.value) or end.get("status") != "failed"
+
+
+def test_ctrl_c_stops_following_cleanly(spec_file, monkeypatch, capsys):
+    def events(self, path):
+        raise KeyboardInterrupt
+        yield
+    monkeypatch.setattr(Client, "__init__", lambda self, url, token_file=None: None)
+    monkeypatch.setattr(Client, "post", lambda self, path, body: {"study_id": "s1"})
+    monkeypatch.setattr(Client, "events", events)
+    main(["run", str(spec_file)])
+    assert "keeps running" in capsys.readouterr().out
