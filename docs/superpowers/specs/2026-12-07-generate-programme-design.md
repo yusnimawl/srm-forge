@@ -174,10 +174,12 @@ Studies list, `/studies`: name, status, origin (run or import), designs, feasibl
 | `speed` | `None` (one speed set from `requirements`) or `{wheel_rpm, base_share, ratios}` |
 | `coolings` | name → `CoolingSetup`, at least one |
 | `seeds` | at least one |
-| `settings` | the `SETTING_KEYS` of today's `BikeSpec` plus `margin` |
-| `margin` | 1.00 to 1.30, default 1.232 (section 6.2.1) |
+| `settings` | the `SETTING_KEYS` of today's `BikeSpec` plus `pole_sets` and `materials` (the form has both). A key left out keeps its `SearchSettings` default, so the run hash of today's specs does not change. |
+| `margin` | `None` (default) or 1.00 to 1.30, and only with `stack_solve`. `None` means today's formula: 1.232 for 10JNEX900 (grade B), another value for another grade. It is never a setting and never reaches `SearchSettings.margin`, which is the feasibility margin (section 6.2.1). |
 | `finalists` | 1 to 10, default 5, rated per (ratio, cooling); chosen by the rule in section 6.2.2 from stage 2 on |
 | `preset_name` | `"bike"` or `None`, for display only |
+
+Every study is a loss-only search with rated finalists, as both example bike specs are now, so `StudySpec` has no `loss_only` field and a `BikeSpec` without `loss_only` does not convert. A one-speed study (`speed` None) uses ratio 1.0 in its run keys and design ids.
 
 `BikeSpec` stays as a loader for the example JSON files. It converts to `StudySpec` with `speed` set (builder's call B2). `run_keys`, `requirements_for`, `settings_for` and `run_hash` move to `srmapp.study` unchanged, so a study's run hash equals the bike search's for the same inputs.
 
@@ -223,7 +225,7 @@ Keeping the JSON-lines format means one writer, one reader (`read_lines`, `winne
 | `length_m` | Stack plus both end windings |
 | `binding` | One short text: the limit closest to failing for a feasible design, or the first failure for an infeasible one (rule below) |
 
-Binding rule (builder's call B4). For an infeasible design, the first of: a failed hard limit, a stage-1 reason, the thermal reason with its speed, the worse ratio below the margin. For a feasible design, the smallest headroom among the torque ratio over the margin, the power ratio over the margin, OD over its limit, length over its limit, mass over its limit, and the thermal headroom over 20 K when rated. The comparison uses each headroom as a fraction of its limit.
+Binding rule (builder's call B4). For an infeasible design, the first of: a failed hard limit, a stage-1 reason, the thermal reason with its speed, the worse ratio below `resolved_margin`. For a feasible design, the smallest headroom among the torque ratio over `resolved_margin`, the power ratio over `resolved_margin`, OD over its limit, length over its limit, mass over its limit, and, when rated, the thermal headroom in K divided by 20 K. The comparison uses each headroom as a fraction of its limit.
 
 **Study cache.** All studies share one cache directory, `SRMWEB_STUDY_CACHE` (default `<SRMWEB_CACHE_DIR>-studies`), never the web app's cache (builder's call B5). Only one study runs at a time, so pruning is safe. Maps are reused across studies. The 60 GB free-disk check and the `/tmp` refusal stay. The cache page shows this directory's size separately and does not clear it while a study runs.
 
@@ -248,7 +250,9 @@ Routes (under `/api`, cookie auth as now):
 | `POST /studies/{id}/resume` | New `study` job. 409 while one is active. |
 | `POST /studies/{id}/cancel` | Cancels the active job |
 | `DELETE /studies/{id}` | Removes record and folder. 409 while active. Never touches the cache. |
-| `POST /studies/import` | Body `{path, name}`. Reads `search.jsonl` from a folder on the server, loopback host only (403 otherwise). Copies the folder into the study dir and checks every line parses. Rebuilds the spec from the lines where it can and stores `spec: null` otherwise. |
+| `POST /studies/import` | Body `{path, name, spec?}`. Reads `search.jsonl` from a folder on the server. Only a request from the server's own machine is accepted: client address loopback or equal to `SRMWEB_HOST`, which is the Tailscale address on the LattePanda (403 otherwise). Copies the folder into the study dir and checks every line parses. The lines alone cannot rebuild a spec, so the body may carry one; without it the study has `spec: null`, and its setup, case and resume routes answer 409. The recorded run hashes and versions go into `provenance.json` in the study folder (B19). An imported study cannot be resumed. |
+| `GET /studies/presets/bike` | The Bike preset for the form, with the margin formula's value |
+| `DELETE /settings/study-cache` | Clears the study cache. 409 while a study runs. |
 | `GET /studies/{id}/designs/{design}/outline.svg` | Thumbnail from `srmweb.geometry` |
 | `GET /studies/{id}/designs/{design}/setup` | Setup file (`setup_document` of `finalist_inputs`) |
 | `GET /studies/{id}/designs/{design}/dxf` | DXF (`topology.dxf_io.write_dxf`) |
@@ -265,6 +269,9 @@ The `design` id in a route is the line's `id` plus its run key, because one cand
 | `run SPEC OUT_DIR --cache-dir DIR` | Runs in the process | `run SPEC [--url URL]`: POST `/api/studies`, then follow the SSE stream and print one line per design, as now. Ctrl-C stops following and leaves the study running. |
 | `report OUT_DIR` | Reads the file | `report STUDY_ID`: reads `/api/studies/{id}`, prints the same table (`format_report`) |
 | `export SPEC OUT_DIR` | Writes setups | `export STUDY_ID OUT_DIR`: downloads the finalist and winner setup files |
+| (none) | | `import DIR NAME [--spec SPEC]`: calls `POST /api/studies/import` |
+
+The server URL comes from `--url`, else `SRMWEB_URL`, else `http://{SRMWEB_HOST or 127.0.0.1}:{SRMWEB_PORT or 8000}`. On the LattePanda `srm-web.service` binds the Tailscale address, so `127.0.0.1` does not connect there.
 
 The client logs in with `POST /api/login` and the token in `~/.srmweb_token`, then keeps the session cookie (builder's call B9: no new bearer-token header, so `srmweb.auth` stays unchanged). It uses `urllib.request` and `http.cookiejar` only. The default URL is `http://127.0.0.1:8000`. `docs/bike-search.md` is rewritten for this. The systemd service line for the bike search goes away, because `srm-web.service` now runs studies.
 
