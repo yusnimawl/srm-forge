@@ -184,9 +184,9 @@ class StudySpec(BaseModel):
                 raise ValueError(f"settings.materials names unknown materials: {unknown}")
         if "pole_sets" in v:
             p = v["pole_sets"]
-            if not isinstance(p, (list, tuple)) or not all(
+            if not isinstance(p, (list, tuple)) or not p or not all(
                     isinstance(t, (list, tuple)) and len(t) == 3 and all(type(n) is int for n in t) for t in p):
-                raise ValueError("settings.pole_sets must be a list of [stator poles, rotor poles, phases]")
+                raise ValueError("settings.pole_sets must be a non-empty list of [stator poles, rotor poles, phases]")
         return v
 
     @field_validator("margin")

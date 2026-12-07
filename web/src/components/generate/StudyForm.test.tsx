@@ -223,6 +223,19 @@ describe("StudyForm", () => {
     expect(document.getElementById($("phase-a").getAttribute("aria-describedby")!.split(" ")[0])!.textContent).toBe("Enter a number or leave it empty.")
   })
 
+  it("needs at least one pole set", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    for (const n of [0, 1, 2, 3]) await click($(`pole-${n}`))
+    await submit()
+    expect(post()).toBeUndefined()
+    expect(document.querySelectorAll('[role="checkbox"][aria-invalid="true"][aria-describedby="pole-sets-error"]').length).toBe(4)
+    expect(document.getElementById("pole-sets-error")!.textContent).toBe("Tick at least one pole set.")
+    await click($("pole-1"))
+    await submit()
+    expect(post()!.body.settings.pole_sets).toEqual([[8, 6, 4]])
+  })
+
   it("still needs the peak power", async () => {
     await mount()
     await setValue($("peak-kw"), "")

@@ -173,7 +173,7 @@ def test_margin_below_feasibility_is_refused():
 
 
 @pytest.mark.parametrize("bad", [dict(materials={"stator": "nope", "rotor": "nope"}), dict(materials=[1]),
-                                 dict(pole_sets=5), dict(pole_sets=[[8, 6]])])
+                                 dict(pole_sets=5), dict(pole_sets=[[8, 6]]), dict(pole_sets=[])])
 @pytest.mark.parametrize("margin", [None, 1.2])
 def test_bad_materials_and_pole_sets_are_validation_errors(bad, margin):
     with pytest.raises(ValidationError):

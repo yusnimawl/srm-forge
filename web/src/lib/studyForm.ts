@@ -144,5 +144,6 @@ export function checkForm(v: StudyFormValues): Errors {
   need(["perPoleSet"], blankOk(isInt), "Enter a whole number or leave it empty.")
   need(["seeds"], (t) => isList(t, true), "Enter whole numbers separated by commas.")
   if (v.speedMode === "sweep") need(["ratios"], (t) => isList(t, false), "Enter numbers separated by commas.")
+  if (v.poleSets.length === 0) out.poleSets = "Tick at least one pole set."
   return out
 }
