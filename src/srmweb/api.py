@@ -37,7 +37,7 @@ from srmapp.report import findings
 from srmapp.sizing.estimates import active_mass
 from srmapp.thermal_fields import KINDS as THERMAL_KINDS, read_fields
 from srmapp.sizing.generator import REFERENCE_TURNS
-from srmapp.study import (NO_FINALISTS, FINALISTS_PENDING, OUTPUT, check_cache_dir, check_run_hashes, design_key, import_check, run_keys,
+from srmapp.study import (MIN_FREE_BYTES, NO_FINALISTS, FINALISTS_PENDING, OUTPUT, check_cache_dir, check_run_hashes, design_key, import_check, run_keys,
                           finalist_inputs, format_report, read_lines, settings_for, winners)
 from srmapp.references import REFERENCES
 from srmcore.materials.library import available_materials, load_material
@@ -53,13 +53,13 @@ from srmsil.hil.transport import Transport
 from srmweb.auth import Sessions, auth_router, require_auth
 from srmweb.cases import RATING_BUDGET_S, check_case, estimate as estimate_case, losses_estimate, resolved_margin
 from srmweb.config import Settings, is_loopback
-from srmweb import thermal_files
+from srmweb import monitor, thermal_files
 from srmweb.frames import FieldContext, b_task, frame_task, mesh_task, pack
 from srmweb.geometry import outline_svg
 from srmweb.hil import POLL_S as HIL_POLL_S, HilManager, check_loopback, serial_transports, sil_t0
 from srmweb.jobs import CUSTOM_REFUSED, KINDS, JobRunner, QueueFull, _numbers, lane_of
 from srmweb.quick import LaneTimeout
-from srmweb.results import (BWaveformOut, CaseOut, DxfImportOut, CaseSummaryOut, FindingOut, LossesOut,
+from srmweb.results import (LaneOut, MonitorOut, BWaveformOut, CaseOut, DxfImportOut, CaseSummaryOut, FindingOut, LossesOut,
                             MaterialOut, ReferenceOut, ReportOut, SearchResultOut, DesignLineOut, StudyOut,
                             StudyPresetOut, StudySummaryOut, WinnerOut)
 from srmweb.schemas import (AnimateIn, AnimateRequest, CandidateCase, CasePatch, CompareOut, ControlIn, ControlRequest,
@@ -208,6 +208,21 @@ def create_app(settings: Settings,
         if job.kind != "search":
             raise HTTPException(422, "submit through /api/cases/{id}/evaluate or /validate")
         return _submit(runner, job.kind, job.payload.model_dump(mode="json"))
+
+    @router.get("/monitor", response_model=MonitorOut)
+    def get_monitor():
+        lanes = []
+        for lane, (job_id, queued) in runner.lane_states().items():
+            job = store.get_job(job_id) if job_id else None
+            study_id = job["request"].get("study_id") if job and job["kind"] == "study" else None
+            lanes.append(LaneOut(lane=lane, job=None if job is None else _job_out(job, runner),
+                                 queued=queued, study_id=study_id))
+        return MonitorOut(
+            sampled_at=time.monotonic(), units=monitor.read_units(monitor.ROOT),
+            machine=monitor.read_machine(monitor.ROOT),
+            disks=monitor.read_disks({"map cache": settings.cache_dir, "study cache": settings.study_cache_path()},
+                                     {"study cache": MIN_FREE_BYTES}),
+            lanes=lanes)
 
     @router.get("/jobs", response_model=list[JobOut])
     def list_jobs():

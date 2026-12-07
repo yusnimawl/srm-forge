@@ -2251,6 +2251,52 @@
         "title": "DesignLineOut",
         "type": "object"
       },
+      "DiskOut": {
+        "properties": {
+          "free_bytes": {
+            "title": "Free Bytes",
+            "type": "integer"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "stop_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Bytes"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "labels",
+          "paths",
+          "free_bytes",
+          "total_bytes",
+          "stop_bytes"
+        ],
+        "title": "DiskOut",
+        "type": "object"
+      },
       "DriveSection": {
         "additionalProperties": false,
         "properties": {
@@ -4434,6 +4480,52 @@
         "title": "KeyNumbersOut",
         "type": "object"
       },
+      "LaneOut": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lane": {
+            "enum": [
+              "main",
+              "quick",
+              "study"
+            ],
+            "title": "Lane",
+            "type": "string"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id"
+          }
+        },
+        "required": [
+          "lane",
+          "job",
+          "queued",
+          "study_id"
+        ],
+        "title": "LaneOut",
+        "type": "object"
+      },
       "LimitOut": {
         "properties": {
           "limit": {
@@ -4749,6 +4841,54 @@
           "notes"
         ],
         "title": "LossesOut",
+        "type": "object"
+      },
+      "MachineOut": {
+        "properties": {
+          "cpus": {
+            "title": "Cpus",
+            "type": "integer"
+          },
+          "load_15m": {
+            "title": "Load 15M",
+            "type": "number"
+          },
+          "load_1m": {
+            "title": "Load 1M",
+            "type": "number"
+          },
+          "load_5m": {
+            "title": "Load 5M",
+            "type": "number"
+          },
+          "memory_available_bytes": {
+            "title": "Memory Available Bytes",
+            "type": "integer"
+          },
+          "memory_total_bytes": {
+            "title": "Memory Total Bytes",
+            "type": "integer"
+          },
+          "swap_free_bytes": {
+            "title": "Swap Free Bytes",
+            "type": "integer"
+          },
+          "swap_total_bytes": {
+            "title": "Swap Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "memory_total_bytes",
+          "memory_available_bytes",
+          "swap_total_bytes",
+          "swap_free_bytes",
+          "load_1m",
+          "load_5m",
+          "load_15m",
+          "cpus"
+        ],
+        "title": "MachineOut",
         "type": "object"
       },
       "MapArraysOut": {
@@ -5099,6 +5239,47 @@
           }
         },
         "title": "MeshSettings",
+        "type": "object"
+      },
+      "MonitorOut": {
+        "properties": {
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskOut"
+            },
+            "title": "Disks",
+            "type": "array"
+          },
+          "lanes": {
+            "items": {
+              "$ref": "#/components/schemas/LaneOut"
+            },
+            "title": "Lanes",
+            "type": "array"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineOut"
+          },
+          "sampled_at": {
+            "title": "Sampled At",
+            "type": "number"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitOut"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sampled_at",
+          "units",
+          "machine",
+          "disks",
+          "lanes"
+        ],
+        "title": "MonitorOut",
         "type": "object"
       },
       "OperatingLossOut": {
@@ -7956,6 +8137,137 @@
         "title": "ThermalSummaryOut",
         "type": "object"
       },
+      "UnitOut": {
+        "properties": {
+          "cpu_usage_usec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Usage Usec"
+          },
+          "hard_hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hard Hits"
+          },
+          "memory_bytes": {
+            "title": "Memory Bytes",
+            "type": "integer"
+          },
+          "memory_high_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory High Bytes"
+          },
+          "memory_max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Max Bytes"
+          },
+          "memory_peak_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Peak Bytes"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "oom_kills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oom Kills"
+          },
+          "own": {
+            "title": "Own",
+            "type": "boolean"
+          },
+          "soft_hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soft Hits"
+          },
+          "swap_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swap Bytes"
+          },
+          "swap_max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swap Max Bytes"
+          }
+        },
+        "required": [
+          "name",
+          "own",
+          "memory_bytes",
+          "memory_peak_bytes",
+          "memory_high_bytes",
+          "memory_max_bytes",
+          "soft_hits",
+          "hard_hits",
+          "oom_kills",
+          "swap_bytes",
+          "swap_max_bytes",
+          "cpu_usage_usec"
+        ],
+        "title": "UnitOut",
+        "type": "object"
+      },
       "ValidateIn": {
         "additionalProperties": false,
         "properties": {
@@ -10545,6 +10857,24 @@
           }
         },
         "summary": "Materials"
+      }
+    },
+    "/api/monitor": {
+      "get": {
+        "operationId": "get_monitor_api_monitor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Monitor"
       }
     },
     "/api/references": {

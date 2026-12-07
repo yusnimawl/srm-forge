@@ -210,6 +210,11 @@ class JobRunner:
                     return True
         return False
 
+    def lane_states(self) -> dict[str, tuple[str | None, int]]:
+        with self._cond:
+            return {lane: (self._running[lane][0] if self._running[lane] else None, len(self._queue[lane]))
+                    for lane in LANES}
+
     def busy(self, lane: str = "main") -> bool:
         with self._cond:
             return self._running[lane] is not None

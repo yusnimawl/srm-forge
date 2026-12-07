@@ -443,3 +443,13 @@ def test_study_eta_rules():
     assert jobs.study_eta([10], [50, 70], 2, 0, 0) == 120
     assert jobs.study_eta([], [], 2, 100, 1) is None
     assert jobs.study_eta([], ["x", None, True, float("nan"), 60], 2, 0, 0) == 120   # non-numbers are ignored
+
+
+def test_lane_states(make):
+    gate = threading.Event()
+    store, runner = make(lambda kind, req, rep, ctx: (gate.wait(5), {})[1])
+    s = runner.submit("study", {"study_id": "a"})
+    e1, e2 = runner.submit("evaluate", {"case_id": "c"}), runner.submit("evaluate", {"case_id": "d"})
+    _wait(store, s, ("running",)); _wait(store, e1, ("running",))
+    assert runner.lane_states() == {"main": (e1, 1), "quick": (None, 0), "study": (s, 0)}
+    gate.set()

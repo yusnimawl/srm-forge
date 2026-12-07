@@ -564,3 +564,52 @@ class StudyPresetOut(_Out):
     resolved_margin: float
     design_seconds: F
     rating_seconds: float
+
+
+class UnitOut(_Out):
+    name: str
+    own: bool
+    memory_bytes: int
+    memory_peak_bytes: int | None
+    memory_high_bytes: int | None
+    memory_max_bytes: int | None
+    soft_hits: int | None
+    hard_hits: int | None
+    oom_kills: int | None
+    swap_bytes: int | None
+    swap_max_bytes: int | None
+    cpu_usage_usec: int | None
+
+
+class MachineOut(_Out):
+    memory_total_bytes: int
+    memory_available_bytes: int
+    swap_total_bytes: int
+    swap_free_bytes: int
+    load_1m: float
+    load_5m: float
+    load_15m: float
+    cpus: int
+
+
+class DiskOut(_Out):
+    labels: list[str]
+    paths: list[str]
+    free_bytes: int
+    total_bytes: int
+    stop_bytes: int | None
+
+
+class LaneOut(_Out):
+    lane: Literal["main", "quick", "study"]
+    job: JobOut | None
+    queued: int
+    study_id: str | None
+
+
+class MonitorOut(_Out):
+    sampled_at: float
+    units: list[UnitOut]
+    machine: MachineOut
+    disks: list[DiskOut]
+    lanes: list[LaneOut]

@@ -11,6 +11,7 @@ import { RunPage } from "@/pages/RunPage"
 import { RunsPage } from "@/pages/RunsPage"
 import { CasePage } from "@/pages/CasePage"
 import { CasesPage } from "@/pages/CasesPage"
+import { ServerPage } from "@/pages/ServerPage"
 
 const queryClient = new QueryClient()
 
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: "/runs/:jobId/candidates/:candidateId", element: <CandidatePage /> },
       { path: "/cases", element: <CasesPage /> },
       { path: "/cases/:caseId", element: <CasePage /> },
+      { path: "/server", element: <ServerPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],
   },

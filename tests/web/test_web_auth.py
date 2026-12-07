@@ -39,7 +39,7 @@ def test_auth_off_everything_open(open_client):
 
 
 def test_protected_routes_need_login(locked):
-    for path in ("/api/jobs", "/api/health", "/api/jobs/x", "/api/jobs/x/events"):
+    for path in ("/api/jobs", "/api/health", "/api/jobs/x", "/api/jobs/x/events", "/api/monitor"):
         assert locked.get(path).status_code == 401
     assert locked.post("/api/jobs", json={}).status_code == 401
     assert locked.delete("/api/jobs/x").status_code == 401

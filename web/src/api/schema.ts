@@ -796,6 +796,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monitor */
+        get: operations["get_monitor_api_monitor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/references": {
         parameters: {
             query?: never;
@@ -1765,6 +1782,19 @@ export interface components {
             /** Worst Peak Kw Per Kg */
             worst_peak_kw_per_kg?: number | null;
         };
+        /** DiskOut */
+        DiskOut: {
+            /** Free Bytes */
+            free_bytes: number;
+            /** Labels */
+            labels: string[];
+            /** Paths */
+            paths: string[];
+            /** Stop Bytes */
+            stop_bytes: number | null;
+            /** Total Bytes */
+            total_bytes: number;
+        };
         /** DriveSection */
         DriveSection: {
             /** Bus Voltage V */
@@ -2488,6 +2518,19 @@ export interface components {
             /** Unaligned Angle */
             unaligned_angle: number | null;
         };
+        /** LaneOut */
+        LaneOut: {
+            job: components["schemas"]["JobOut"] | null;
+            /**
+             * Lane
+             * @enum {string}
+             */
+            lane: "main" | "quick" | "study";
+            /** Queued */
+            queued: number;
+            /** Study Id */
+            study_id: string | null;
+        };
         /** LimitOut */
         LimitOut: {
             /** Limit */
@@ -2589,6 +2632,25 @@ export interface components {
             /** Winding Temperature C */
             winding_temperature_c: number | null;
         };
+        /** MachineOut */
+        MachineOut: {
+            /** Cpus */
+            cpus: number;
+            /** Load 15M */
+            load_15m: number;
+            /** Load 1M */
+            load_1m: number;
+            /** Load 5M */
+            load_5m: number;
+            /** Memory Available Bytes */
+            memory_available_bytes: number;
+            /** Memory Total Bytes */
+            memory_total_bytes: number;
+            /** Swap Free Bytes */
+            swap_free_bytes: number;
+            /** Swap Total Bytes */
+            swap_total_bytes: number;
+        };
         /** MapArraysOut */
         MapArraysOut: {
             /** Angles */
@@ -2682,6 +2744,18 @@ export interface components {
             scale: number;
             /** Skin Depth Layers */
             skin_depth_layers?: number | null;
+        };
+        /** MonitorOut */
+        MonitorOut: {
+            /** Disks */
+            disks: components["schemas"]["DiskOut"][];
+            /** Lanes */
+            lanes: components["schemas"]["LaneOut"][];
+            machine: components["schemas"]["MachineOut"];
+            /** Sampled At */
+            sampled_at: number;
+            /** Units */
+            units: components["schemas"]["UnitOut"][];
         };
         /** OperatingLossOut */
         OperatingLossOut: {
@@ -3760,6 +3834,33 @@ export interface components {
             speeds: components["schemas"]["ThermalSpeedOut"][];
             verdict: components["schemas"]["VerdictOut"];
             worst?: components["schemas"]["VerdictOut"] | null;
+        };
+        /** UnitOut */
+        UnitOut: {
+            /** Cpu Usage Usec */
+            cpu_usage_usec: number | null;
+            /** Hard Hits */
+            hard_hits: number | null;
+            /** Memory Bytes */
+            memory_bytes: number;
+            /** Memory High Bytes */
+            memory_high_bytes: number | null;
+            /** Memory Max Bytes */
+            memory_max_bytes: number | null;
+            /** Memory Peak Bytes */
+            memory_peak_bytes: number | null;
+            /** Name */
+            name: string;
+            /** Oom Kills */
+            oom_kills: number | null;
+            /** Own */
+            own: boolean;
+            /** Soft Hits */
+            soft_hits: number | null;
+            /** Swap Bytes */
+            swap_bytes: number | null;
+            /** Swap Max Bytes */
+            swap_max_bytes: number | null;
         };
         /** ValidateIn */
         ValidateIn: {
@@ -5499,6 +5600,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MaterialOut"][];
+                };
+            };
+        };
+    };
+    get_monitor_api_monitor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorOut"];
                 };
             };
         };
