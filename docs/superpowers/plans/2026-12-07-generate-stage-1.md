@@ -16,7 +16,7 @@
 - Layering (`tests/app/test_app_layering.py`): `srmcore` never imports `srmapp`; `srmapp` never imports `srmweb`; `srmweb` never imports gmsh, ngsolve, netgen or skfem. The CLI client uses `urllib.request` and `http.cookiejar` only.
 - `web/src/api/schema.ts` is generated, never hand-edited: `python -m srmweb.openapi web/openapi.json; cd web; npm run gen:api`.
 - Store migration v3 to v4 adds the `studies` table and its index only (as `_V2_TO_V3` did). A v2 file migrates through v3 to v4.
-- Versions: srmapp 0.18.1 to 0.19.0, srmweb 0.12.5 to 0.13.0, `web/` 0.12.1 to 0.13.0. srmcore stays 0.8.0. Do the bumps in Task 10, after the code that writes lines is final.
+- Versions: srmapp 0.18.1 to 0.19.0, srmweb 0.12.5 to 0.13.0, `web/` 0.12.1 to 0.13.0. srmcore stays 0.8.0. Do the bumps in Task 11, after the code that writes lines is final.
 - A default study must keep today's run hash: `run_hash(req, settings)` of a converted `BikeSpec` equals the old bike search's for the same srmapp version.
 - No accuracy-for-speed trade: a study uses the same presets, grids, winding scan, limits and rating as a case evaluation.
 - Web: dark Graphite theme only; no blue colour literal or Tailwind blue/sky/indigo/cyan class (`web/src/lib/noBlue.test.ts`); colour scales use `INFERNO_SCALE` (`web/src/lib/inferno.ts`), series use `LINE_COLORS`, every Plotly plot uses `plotTheme` (`web/src/components/PlotlyPlot.tsx`).
@@ -33,7 +33,7 @@
 1. A study folder whose `search.jsonl` ends in a torn line (the service was killed mid-write): the designs route and SSE must serve every whole line and no error, and a resume must repair the tail and skip finished designs. Test in Task 6 (`test_designs_route_ignores_torn_tail`) and Task 5 (`test_study_job_repairs_tail_and_resumes`).
 2. An SSE reconnect with `after=N` while the job appends lines: no line twice, none missing. Test in Task 6 (`test_events_after_resends_nothing_seen`).
 3. An imported study with `spec: null`: the setup, case and resume routes answer 409 with a reason, never 500; outline, DXF and the gallery still work. Test in Task 7 (`test_null_spec_routes_refuse_cleanly`).
-4. Old design lines without the stage-1 fields (all 79 lines of `runs/bike-full`): the API serves them with nulls and every card shows "–". Tests in Task 6 (`test_design_line_out_accepts_old_line`) and Task 9 (`study.test.ts` "old line").
+4. Old design lines without the stage-1 fields (all 79 lines of `runs/bike-full`): the API serves them with nulls and every card shows "–". Tests in Task 6 (`test_design_line_out_accepts_old_line`) and Task 10 (`study.test.ts` "old line").
 5. A study and an Evaluate running together: the study uses `SRMWEB_STUDY_CACHE`, never `SRMWEB_CACHE_DIR`, so stroke pruning cannot delete Evaluate's strokes. Test in Task 5 (`test_study_job_uses_study_cache`).
 
 ---
@@ -384,7 +384,7 @@ def test_study_job_refuses_changed_hash(tmp_path, fake_search):
     - `GET /studies/{id}/designs/{key}/setup`: `setup_document(finalist_inputs(spec, line))` as an attachment `<key>.srm-setup.json`; 409 when `spec` is None.
     - `GET /studies/{id}/designs/{key}/dxf`: `write_dxf(machine)` as `<key>.dxf`.
     - `POST /studies/{id}/designs/{key}/case` (201, `CaseOut`): stale draft case, origin `"study"`, label `f"{name} · {key}"`, inputs `finalist_inputs(...)`; 409 when `spec` is None.
-    - `GET /studies/presets/bike` → `StudyPresetOut {spec: StudySpec, stack_target: float, design_seconds: float | None, rating_seconds: float}`: `BikeSpec` from `examples/bike_search.json` (path `Path(srmweb.__file__).parents[2] / "examples"`), `to_study(f"bike {date}")`; `stack_target` is `SearchSettings(**settings, stack_solve=True).stack_target` with no override; `design_seconds` the mean of `recent_design_seconds(preset)` (None when empty); `rating_seconds` as in Task 5.
+    - `GET /studies/presets/bike` → `StudyPresetOut {spec: StudySpec, stack_target: float, resolved_margin: float, design_seconds: float | None, rating_seconds: float}`: `BikeSpec` from `examples/bike_search.json` (path `Path(srmweb.__file__).parents[2] / "examples"`), `to_study(f"bike {date}")`; `stack_target` is `SearchSettings(**settings, stack_solve=True).stack_target` with no override; `design_seconds` the mean of `recent_design_seconds(preset)` (None when empty); `rating_seconds` as in Task 5.
     - `GET /settings/cache` gains `study: {path, files, bytes}` for `study_cache_path()`; `DELETE /settings/study-cache` (204) clears it, 409 while the `study` lane is busy. The existing `DELETE /settings/cache` never touches the study cache.
 
 - [ ] **Step 1: Write the failing tests** (app from `create_app` with a `runner_factory` whose `run_fn` writes canned lines into the study folder; reuse the client helpers of `tests/web/test_web_api.py`)
@@ -504,14 +504,173 @@ def test_import_subcommand(server, tmp_path): # fixture folder of Task 7 -> prin
 
 ---
 
-### Task 9: Web: study library, Generate page and navigation
+### Task 9: Server monitor
 
-Load the `shadcn` and `modern-web-guidance` skills first (Global Constraints).
+Load the `shadcn` and `modern-web-guidance` skills before Step 6 (Global Constraints). Design, sketches and thresholds: `docs/research/web-ui-generate-stage-1.md` section a) (Option C: a status chip and a Server page) and "Monitor API contract and tests". The monitor is read-only: it reads files and `statvfs` only, and starts no subprocess and no `systemctl`.
+
+**Files:**
+- Create: `src/srmweb/monitor.py`, `tests/web/test_web_monitor.py`, `web/src/api/monitor.ts`, `web/src/lib/monitor.ts`, `web/src/lib/monitor.test.ts`, `web/src/components/monitor/LimitMeter.tsx`, `web/src/components/monitor/ServerChip.tsx`, `web/src/components/monitor/ServerChip.test.tsx`, `web/src/pages/ServerPage.tsx`, `web/src/pages/ServerPage.test.tsx`
+- Modify: `src/srmweb/jobs.py` (`JobRunner.lane_states`), `src/srmweb/results.py` (monitor models), `src/srmweb/api.py` (route), `web/openapi.json`, `web/src/api/schema.ts` (regenerated), `web/src/App.tsx` (route `/server`), `web/src/components/layout/AppShell.tsx` (the chip under the brand in the sidebar and at the right of the phone header, no nav item), `tests/web/test_web_jobs.py`, `tests/web/test_web_auth.py` (`/api/monitor` joins the paths of `test_protected_routes_need_login`)
+
+**Interfaces:**
+- Produces (in `srmweb.monitor`, pure readers. Every `/proc` and `/sys` path is under `root`, so tests pass a fake tree):
+  - `ROOT = Path("/")`. The route passes `monitor.ROOT` at call time, so a test monkeypatches it.
+  - `own_cgroup(root: Path) -> Path | None`: `root / "sys/fs/cgroup" / <path>` from the `0::<path>` line of `root/proc/self/cgroup`. None without that line or when the directory is missing.
+  - `read_unit(path: Path) -> dict | None`: `name` (directory name), `memory_bytes` (`memory.current`), `memory_peak_bytes` (`memory.peak`), `memory_high_bytes` (`memory.high`), `memory_max_bytes` (`memory.max`), `soft_hits`, `hard_hits`, `oom_kills` (`memory.events` `high`, `max`, `oom_kill`), `swap_bytes` (`memory.swap.current`), `swap_max_bytes` (`memory.swap.max`), `cpu_usage_usec` (`cpu.stat` `usage_usec`). The text `max` and a missing optional file read as None. None when `memory.current` is missing (the unit ended between listing and reading).
+  - `read_units(root: Path) -> list[dict]`: the own unit first with `own=True`, then the sibling `*.service` and `*.scope` directories whose `memory.high` or `memory.max` is not `max`, sorted by name, with `own=False`. `[]` when `own_cgroup` gives None. No unit name is written in the code.
+  - `read_machine(root: Path) -> dict`: `memory_total_bytes`, `memory_available_bytes`, `swap_total_bytes`, `swap_free_bytes` (`/proc/meminfo` kB × 1024), `load_1m`, `load_5m`, `load_15m` (`/proc/loadavg`), `cpus` (the `cpuN` lines of `/proc/stat`).
+  - `read_disks(paths: dict[str, Path], stops: dict[str, int]) -> list[dict]`: one entry per filesystem (`st_dev` of each path, or of its nearest existing parent), in the order of `paths`: `labels`, `paths` (str), `free_bytes` (`f_bavail × f_frsize`, the number `shutil.disk_usage(...).free` gives the search), `total_bytes`, `stop_bytes` (the largest `stops` value among its labels, else None).
+- `JobRunner.lane_states() -> dict[str, tuple[str | None, int]]`: for each lane of `LANES`, the running job id (None when idle) and the number of queued jobs.
+- Response models in `srmweb.results` (byte counts `int`, None where the reader gives None): `UnitOut` (the `read_unit` keys plus `own: bool`), `MachineOut`, `DiskOut`, `LaneOut {lane: Literal["main", "quick", "study"], job: JobOut | None, queued: int, study_id: str | None}`, `MonitorOut {sampled_at: float, units: list[UnitOut], machine: MachineOut, disks: list[DiskOut], lanes: list[LaneOut]}`. Units: bytes, microseconds (`cpu_usage_usec`, cumulative), seconds (`sampled_at` = `time.monotonic()`, only differences mean anything).
+- Route `GET /api/monitor` → `MonitorOut` (cookie auth, as every `/api` route): `read_units(monitor.ROOT)`, `read_machine(monitor.ROOT)`, `read_disks({"map cache": settings.cache_dir, "study cache": settings.study_cache_path()}, {"study cache": MIN_FREE_BYTES})` (`MIN_FREE_BYTES` from `srmapp.study`), and one `LaneOut` per lane from `runner.lane_states()` with `_job_out(store.get_job(job_id), runner)` and `study_id` from a `study` job's request.
+- Frontend:
+  - `api/monitor.ts`: `type Monitor = components["schemas"]["MonitorOut"]` (and `UnitOut`, `MachineOut`, `DiskOut`, `LaneOut`). `useMonitor(intervalMs: number, paused = false)`: TanStack Query, key `["monitor"]`, `refetchInterval: paused ? false : intervalMs`. TanStack's default stops the interval in a hidden tab and refetches on focus.
+  - `lib/monitor.ts`: `PAGE_INTERVAL_MS = 5000`, `CHIP_INTERVAL_MS = 30000`, `NEAR_SHARE = 0.8`, `DISK_MARGIN_BYTES = 40 * 2 ** 30`, `MACHINE_LOW_SHARE = 0.1`. `type Level = "ok" | "warn" | "critical"`, `type Verdict = { level: Level; word: string }`. `unitVerdict(u: UnitOut, prev?: UnitOut): Verdict`: critical "hard limit hit" when `hard_hits` or `oom_kills` is above 0. Warn "slowed" when `memory_bytes` reaches `memory_high_bytes` or `soft_hits` rose since `prev`. Warn "near limit" from `NEAR_SHARE` × the soft limit. Warn "using swap" when `swap_bytes` is above 0. Ok "no limit" without limits, else ok "OK". `diskVerdict(d: DiskOut): Verdict`: critical "search stops" below `stop_bytes`, warn "near stop line" below `stop_bytes + DISK_MARGIN_BYTES`, else ok "OK" (also without `stop_bytes`). `machineVerdict(m: MachineOut): Verdict`: warn "low memory" below `MACHINE_LOW_SHARE` available. `worst(vs: Verdict[]): Verdict` (critical over warn over ok, the first of a level wins). `cpuPercent(prevUsec: number, nowUsec: number, seconds: number, cpus: number): number | null` = `100 * (nowUsec - prevUsec) / (seconds * 1e6 * cpus)`, null when `seconds <= 0` or `nowUsec < prevUsec` (the unit restarted). `gib(bytes: number | null | undefined): string` (`"19.6 GiB"`, `"–"` for null).
+  - `components/monitor/LimitMeter.tsx`: `LimitMeter({ label, value, max, ticks, level, valueText }: { label: string; value: number; max: number; ticks: { at: number; label: string }[]; level: Level; valueText: string })`. Base UI `Meter` from `@base-ui/react/meter` (shadcn has no meter): `Meter.Root` with `getAriaValueText={() => valueText}`, `Meter.Label`, `Meter.Track`, `Meter.Indicator` (fill `bg-primary`, `bg-warn` or `bg-destructive` by level, width easing only under `motion-safe:`). Ticks in `--foreground`, taller than the bar. `valueText` also shows as visible text.
+  - `components/monitor/ServerChip.tsx`: `ServerChip({ className }: { className?: string })`. A `Button variant="ghost"` with `render={<Link to="/server" />}`, a lucide icon (`CircleCheck`, `TriangleAlert`, `OctagonX`, `aria-hidden`) and the text `Server: <word>` of `worst(...)` over units, machine and disks. `Server` alone while loading, `Server: no data` after an error. `min-h-11`. `useMonitor(CHIP_INTERVAL_MS)`.
+  - `pages/ServerPage.tsx`: `<title>Server · SRM designer</title>` and `h1` "Server". "updated HH:MM:SS" from `dataUpdatedAt` (it does not tick). After an error: "Not updated since HH:MM:SS. The server did not answer." with a warning icon. A Pause updates / Resume updates `Button` that freezes the shown snapshot (no `aria-pressed`). One `Card` per unit, the own unit first with its lane rows (a running job links to `jobHref(job)`, a study job to `/studies/<study_id>`). A Machine card (memory used, swap used, load on `cpus` cores) and one Disk card per filesystem (a free-space meter with the stop-line tick). CPU % per unit from the previous snapshot of the same unit name. One visually hidden `role="status"` line that speaks a verdict change only. Each unit is a `section` with an `h2`.
+
+- [ ] **Step 1: Write the failing backend tests** in `tests/web/test_web_monitor.py`
+
+```python
+APP = "sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"
+UNIT = {"memory.current": "5883170816\n", "memory.peak": "21477134336\n", "memory.high": "21474836480\n",
+        "memory.max": "25769803776\n", "memory.swap.current": "0\n", "memory.swap.max": "4294967296\n",
+        "memory.events": "low 0\nhigh 7297\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+        "cpu.stat": "usage_usec 1072942896478\nuser_usec 1\nsystem_usec 1\n"}
+FREE = {**UNIT, "memory.high": "max\n", "memory.max": "max\n"}
+
+def tree(root, units, own="srm-web.service"):
+    (root / "proc/self").mkdir(parents=True)
+    (root / "proc/self/cgroup").write_text(f"0::/{APP.removeprefix('sys/fs/cgroup/')}/{own}\n")
+    for name, files in units.items():
+        (root / APP / name).mkdir(parents=True)
+        for f, text in files.items():
+            (root / APP / name / f).write_text(text)
+    (root / "proc/meminfo").write_text("MemTotal: 32057912 kB\nMemFree: 1 kB\nMemAvailable: 24449668 kB\n"
+                                       "SwapTotal: 34603004 kB\nSwapFree: 29598088 kB\n")
+    (root / "proc/loadavg").write_text("6.45 6.88 6.75 3/1081 2420275\n")
+    (root / "proc/stat").write_text("cpu  1 2 3\ncpu0 1 2 3\ncpu1 1 2 3\nintr 5\n")
+
+def test_own_unit_first_then_limited_siblings(tmp_path):
+    tree(tmp_path, {"srm-web.service": UNIT, "bike-full.service": UNIT,
+                    "claude-rc.service": FREE, "tmux-spawn-1.scope": FREE})
+    units = read_units(tmp_path)
+    assert [(u["name"], u["own"]) for u in units] == [("srm-web.service", True), ("bike-full.service", False)]
+    b = units[1]
+    assert (b["memory_high_bytes"], b["memory_max_bytes"]) == (20 * 2**30, 24 * 2**30)
+    assert (b["soft_hits"], b["hard_hits"], b["oom_kills"], b["cpu_usage_usec"]) == (7297, 0, 0, 1072942896478)
+
+def test_max_and_missing_files_read_as_none(tmp_path):
+    tree(tmp_path, {"srm-web.service": {k: v for k, v in FREE.items() if not k.startswith(("memory.peak", "memory.swap"))}})
+    (u,) = read_units(tmp_path)
+    assert u["memory_high_bytes"] is None and u["memory_peak_bytes"] is None and u["swap_bytes"] is None
+
+def test_unit_that_ended_is_skipped(tmp_path):
+    tree(tmp_path, {"srm-web.service": UNIT, "gone.service": {"memory.high": "21474836480\n"}})
+    assert [u["name"] for u in read_units(tmp_path)] == ["srm-web.service"]
+
+def test_no_cgroup_v2_line_gives_no_units(tmp_path):
+    (tmp_path / "proc/self").mkdir(parents=True)
+    (tmp_path / "proc/self/cgroup").write_text("4:memory:/user.slice\n")
+    assert read_units(tmp_path) == []
+
+def test_machine(tmp_path):
+    tree(tmp_path, {})
+    m = read_machine(tmp_path)
+    assert m["memory_available_bytes"] == 24449668 * 1024 and m["load_1m"] == 6.45 and m["cpus"] == 2
+
+def test_disks_one_entry_per_filesystem(tmp_path):
+    rows = read_disks({"map cache": tmp_path / "cache", "study cache": tmp_path / "cache-studies"},
+                      {"study cache": 60 * 2**30})   # neither folder exists, both resolve to tmp_path
+    assert len(rows) == 1 and rows[0]["labels"] == ["map cache", "study cache"]
+    assert rows[0]["stop_bytes"] == 60 * 2**30 and 0 <= rows[0]["free_bytes"] <= rows[0]["total_bytes"]
+
+def test_monitor_route_reads_files_only(tmp_path, monkeypatch):
+    tree(tmp_path / "root", {"srm-web.service": UNIT})
+    monkeypatch.setattr("srmweb.monitor.ROOT", tmp_path / "root")
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: pytest.fail("the monitor started a process"))
+    s = Settings("127.0.0.1", 8000, tmp_path / "a.db", tmp_path / "cache", 1, None, 10, tmp_path)
+    with TestClient(create_app(s)) as client:
+        body = client.get("/api/monitor").json()
+    assert [lane["lane"] for lane in body["lanes"]] == ["main", "quick", "study"]
+    assert body["units"][0]["own"] is True and body["machine"]["cpus"] == 2
+```
+
+In `tests/web/test_web_jobs.py`:
+
+```python
+def test_lane_states(make):
+    gate = threading.Event()
+    store, runner = make(lambda kind, req, rep, ctx: (gate.wait(5), {})[1])
+    s = runner.submit("study", {"study_id": "a"})
+    e1, e2 = runner.submit("evaluate", {"case_id": "c"}), runner.submit("evaluate", {"case_id": "d"})
+    _wait(store, s, ("running",)); _wait(store, e1, ("running",))
+    assert runner.lane_states() == {"main": (e1, 1), "quick": (None, 0), "study": (s, 0)}
+    gate.set()
+```
+
+- [ ] **Step 2: Run** `python -m pytest tests/web/test_web_monitor.py tests/web/test_web_jobs.py -k "monitor or own_unit or none or ended or cgroup or machine or disks or lane_states" -v` — Expected: FAIL (`ModuleNotFoundError: No module named 'srmweb.monitor'`).
+- [ ] **Step 3: Implement** `srmweb/monitor.py`, `JobRunner.lane_states`, the models and the route. Add `/api/monitor` to the path loop of `test_protected_routes_need_login`.
+- [ ] **Step 4: Run** `python -m pytest tests/web/test_web_monitor.py tests/web/test_web_jobs.py tests/web/test_web_auth.py tests/app/test_app_layering.py -q` — Expected: PASS.
+- [ ] **Step 5: Regenerate the API types:** `python -m srmweb.openapi web/openapi.json; cd web; npm run gen:api; npx tsc -b --noEmit` — Expected: `schema.ts` has `MonitorOut`, `UnitOut`, `LaneOut`. Type check passes.
+- [ ] **Step 6: Write the failing frontend tests.** Load the skills first. Use the repo's `createRoot`/`act` helpers (`QueuePanel.test.tsx`), a `QueryClientProvider` and a `MemoryRouter`, and a `fetch` stub that returns `SAMPLE` (as `HilPanel.test.tsx` stubs it). Testing Library is not installed and is not added.
+
+```ts
+// lib/monitor.test.ts
+const GiB = 2 ** 30
+const U = { name: "bike-full.service", own: false, memory_bytes: 4.5 * GiB, memory_peak_bytes: 20 * GiB,
+  memory_high_bytes: 20 * GiB, memory_max_bytes: 24 * GiB, soft_hits: 7297, hard_hits: 0, oom_kills: 0,
+  swap_bytes: 0, swap_max_bytes: 4 * GiB, cpu_usage_usec: 0 } as UnitOut
+test("unit verdicts", () => {
+  expect(unitVerdict(U)).toEqual({ level: "ok", word: "OK" })
+  expect(unitVerdict({ ...U, memory_bytes: 16 * GiB }).word).toBe("near limit")
+  expect(unitVerdict({ ...U, memory_bytes: 20 * GiB }).word).toBe("slowed")
+  expect(unitVerdict(U, { ...U, soft_hits: 7290 }).word).toBe("slowed")   // hits rose since the last read
+  expect(unitVerdict({ ...U, swap_bytes: 4096 }).word).toBe("using swap")
+  expect(unitVerdict({ ...U, oom_kills: 1 })).toEqual({ level: "critical", word: "hard limit hit" })
+  expect(unitVerdict({ ...U, memory_high_bytes: null, memory_max_bytes: null }).word).toBe("no limit")
+})
+test("disk and machine verdicts", () => {
+  const d = { labels: ["map cache"], paths: [], free_bytes: 254 * GiB, total_bytes: 336 * GiB, stop_bytes: 60 * GiB } as DiskOut
+  expect(diskVerdict(d).word).toBe("OK")
+  expect(diskVerdict({ ...d, free_bytes: 90 * GiB }).word).toBe("near stop line")
+  expect(diskVerdict({ ...d, free_bytes: 59 * GiB })).toEqual({ level: "critical", word: "search stops" })
+  expect(machineVerdict({ memory_total_bytes: 30 * GiB, memory_available_bytes: 2 * GiB } as MachineOut).word).toBe("low memory")
+  expect(worst([{ level: "ok", word: "OK" }, { level: "warn", word: "slowed" }]).word).toBe("slowed")
+})
+test("cpu percent from two reads", () => {
+  expect(cpuPercent(0, 8_000_000, 1, 16)).toBe(50)
+  expect(cpuPercent(9, 8, 5, 16)).toBeNull()
+  expect(cpuPercent(0, 8, 0, 16)).toBeNull()
+})
+test("gib", () => { expect(gib(20 * GiB)).toBe("20.0 GiB"); expect(gib(null)).toBe("–") })
+```
+
+`ServerChip.test.tsx`: with a sample that has bike-full at 20 GiB, the chip is one link with `href="/server"` and text `Server: slowed`, and its `svg` has `aria-hidden="true"`.
+
+`ServerPage.test.tsx`:
+- Meters: at least 4 elements with `role="meter"`. The bike-full meter has `aria-valuetext` `"4.5 GiB of 20.0 GiB soft limit, hard limit 24.0 GiB"`, and the same numbers are in the page text.
+- Lanes: the srm-web card lists `main`, `quick` and `study`, and the study row links to `/studies/<study_id>`.
+- The `role="status"` line is empty after the first read and after a read with other numbers but the same verdicts (`queryClient.setQueryData(["monitor"], …)`). It reads `bike-full.service: slowed` after a read that changes that verdict.
+- Pause updates: the button reads `Resume updates` after a click, has no `aria-pressed`, and a new read does not change the shown numbers.
+- The page renders no element with an `animate-` class.
+
+- [ ] **Step 7: Run** `cd web; npx vitest run src/lib/monitor.test.ts src/components/monitor src/pages/ServerPage.test.tsx` — Expected: FAIL.
+- [ ] **Step 8: Implement** the hook, library, meter, chip, page, route and shell change. Run `cd web; npx vitest run; npm run build` — Expected: all PASS (including `noBlue.test.ts`). Build OK.
+- [ ] **Step 9: Browser check:** `srmweb` on a test port from the worktree (its own process sits in a terminal scope, so the page lists that scope as "no limit" and `srm-web.service` and `bike-full.service` as limited siblings). At 1280 px and at 375 px: the chip under the brand and in the phone header, the meters and lanes, Pause, no sideways scroll, no console errors. Record what was checked for the step report.
+- [ ] **Step 10: Commit** `feat(srmweb): server monitor route, status chip and Server page`
+
+---
+
+### Task 10: Web: study library, Generate page and navigation
+
+Load the `shadcn` and `modern-web-guidance` skills first (Global Constraints). Layout, components, accessibility and motion rules: `docs/research/web-ui-generate-stage-1.md` section b), Option B.
 
 **Files:**
 - Create: `web/src/lib/study.ts`, `web/src/lib/study.test.ts`, `web/src/api/studies.ts`, `web/src/api/useStudyEvents.ts`, `web/src/pages/GeneratePage.tsx`, `web/src/components/generate/StudyForm.tsx`, `web/src/components/generate/MarginSlider.tsx`, `web/src/components/generate/StudyForm.test.tsx`
-- Modify: `web/src/App.tsx` (routes `/generate`, `/studies`, `/studies/:id`; `/` redirects to `/generate`; `/search` stays), `web/src/components/layout/AppShell.tsx` (`{ label: "Generate", to: "/generate", icon: Sparkles }` first), `web/src/lib/steps.ts` (`study` labels: Queued, Designs, Rating finalists, Saved; a `designs` detail "`d` / `t` designs · rated `r` / `R`"), `web/src/components/run/QueuePanel.tsx` (`LANE_LABEL.study = "study lane"`, lane order main, study, quick)
-- Add with the CLI: `npx shadcn@latest add slider checkbox toggle-group field radio-group`
+- Modify: `web/src/App.tsx` (routes `/generate`, `/studies`, `/studies/:id`; `/` redirects to `/generate`; `/search` stays), `web/src/components/layout/AppShell.tsx` (`{ label: "Generate", to: "/generate", icon: Sparkles }` first), `web/src/lib/steps.ts` (`study` labels: Queued, Designs, Rating finalists, Saved; a `designs` detail "`d` / `t` designs · rated `r` / `R`"; `fmtAbout` gives hours from 60 min, `"about 3 h 10 min"`), `web/src/lib/steps.test.ts` (one hours case), `web/src/components/run/QueuePanel.tsx` (`LANE_LABEL.study = "study lane"`, lane order main, study, quick; `jobHref` sends a `study` job to `/studies`, because `JobOut` carries no study id), `web/src/components/run/QueuePanel.test.tsx` (one `jobHref` case)
+- Add with the CLI, in `web/`: `npx shadcn@latest add slider checkbox toggle-group field radio-group input-group`
 
 **Interfaces:**
 - Consumes: `schema.ts` types `StudySpec`, `StudyOut`, `StudySummaryOut`, `DesignLineOut`, `StudyPresetOut`, `StudyCreated`, `JobOut`.
@@ -520,7 +679,9 @@ Load the `shadcn` and `modern-web-guidance` skills first (Global Constraints).
   - `api/studies.ts`: `useBikePreset()`, `useStudies()`, `useStudy(id)`, `createStudy(spec)`, `resumeStudy(id)`, `cancelStudy(id)`, `deleteStudy(id)`, `openAsCase(id, key)` (TanStack Query, `api()` from `client.ts`).
   - `api/useStudyEvents.ts`: `useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean }`. Loads `GET designs` first, then opens `EventSource(/api/studies/{id}/events?after=<last n>)`; on error it closes, waits 2 s and reopens with the last `n` it holds; `design` appends (skip `n` already held), `progress` sets job, `end` closes.
   - `StudyForm`: fields of the sketch in spec section 6.1 (Preset select with "Bike"; Name; Load: peak power kW, continuous kW, bus V, max bus V, phase current A; Box: OD mm, total length mm, pole sets as checkboxes over 6/4, 8/6, 12/8, 16/12, material select from `/api/materials`; Speed: RadioGroup one speed (base, top r/min) or ratio sweep (wheel r/min, base/top share, ratios as comma text); Cooling: jacket checkbox, end spray disabled with "refused: no oil data"; Margin; Budget: designs per run, seeds, shortlist, per pole set, preset `screening`/`full`, rate top). Inputs show kW, mm and r/min; the body is SI (`lib/units.ts`). The margin is sent as null when it equals the preset's `stack_target` to 3 decimals. A 422 shows each message under its field by `loc` (as `lib/caseForm.ts` does). "Import setup" reads a local JSON file: a bike spec (has `wheel_rpm`) or a study spec, into the form. Generate posts and navigates to `/studies/:id`.
-  - `MarginSlider`: shadcn Slider, 1.00 to 1.30, step 0.01, keyboard steps of 0.01, value shown to 3 decimals, the warning below it.
+  - `StudyForm` layout (research doc Option B): `<form aria-labelledby>` pointing at the page `h1`, and `<title>Generate · SRM designer</title>`. Section `Card`s in `grid gap-4 md:grid-cols-2`, in the order Load, Box, Speed, Cooling, then Margin and Budget across both columns (`md:col-span-2`). Each section is a `FieldSet` with a `FieldLegend`, each control a `Field` with `FieldLabel`, `FieldDescription` and `FieldError` (the shadcn `Field`, never the case form's `Field` in the same file). Numbers with a unit use `InputGroup` + `InputGroupInput` + `InputGroupAddon`, and the label carries the unit as visually hidden text ("in kW"). Inputs use `inputMode="decimal"` and 16 px text below `md`. Speed mode and the Budget preset are `RadioGroup`s. The Budget preset is labelled "Mesh" (screening, full), so "Preset" keeps one meaning. Pole sets are `Checkbox`es in a `FieldSet` legend "Pole sets". End spray is a disabled `Checkbox` with its reason as visible `FieldDescription` text. Budget shows one summary line ("200 designs per run, seeds 0 and 1, screening, rate top 5") on a `Button` with `aria-expanded` that opens the fields (research doc open choice 3. All fields show if the owner answers no). A sticky bar at the bottom, clear of the phone nav, holds the estimate text, Import setup and Generate.
+  - Errors and submit: a 422 sets `data-invalid` on the `Field`, `aria-invalid` on the control and links the `FieldError` by `aria-describedby`. Focus moves to the first invalid field. An error clears when its field is edited. Generate is a submit button that stays enabled for invalid input and is disabled only while its request runs.
+  - `MarginSlider({ value, onChange, stackTarget }: { value: number; onChange: (v: number) => void; stackTarget: number })`: shadcn `Slider` with `value={[value]}` (a one-element array: the base wrapper counts thumbs from the array and draws two for a plain number), `min={1}`, `max={1.3}`, `step={0.01}`, `largeStep={0.05}`, `format={{ minimumFractionDigits: 3, maximumFractionDigits: 3 }}` (the thumb's `aria-valuetext`), `aria-labelledby` the visible "Margin" label. The value shows as text to 3 decimals. A tick under the track marks `stackTarget`. A `Button` "Reset margin to <stackTarget>" (for 10JNEX900 "Reset margin to 1.232") shows while the value differs from `stackTarget` (a 0.01 pointer step cannot land on 1.232 again). `marginWarning` text sits in an always-present `role="status"` line below. It warns only: Generate stays available. The description reads "Sets the torque each stack is sized for. Feasibility does not change."
 
 - [ ] **Step 1: Write the failing tests** (`study.test.ts`, `StudyForm.test.tsx`)
 
@@ -540,58 +701,86 @@ test("estimate text", () => { expect(estimateText(72, 12, 768, 15, 9334)).toMatc
 test("margin warning", () => { expect(marginWarning(1.20, 1.232)).toMatch(/1\.232/); expect(marginWarning(1.232, 1.232)).toBeNull() })
 ```
 
-`StudyForm.test.tsx`: the Bike preset fills peak power 30 kW and ratios "8, 12, 15"; moving the slider below 1.232 shows the warning; a 422 with `loc ["body", "seeds"]` shows under Seeds; the margin is sent as null at the preset value (mock `fetch`).
+`StudyForm.test.tsx` uses the repo's `createRoot`/`act` helpers and the `setValue` helper and `fetch` stub of `HilPanel.test.tsx` (Testing Library is not installed and is not added). It checks: the Bike preset fills peak power 30 kW and ratios "8, 12, 15"; moving the slider below 1.232 shows the warning; a 422 with `loc ["body", "seeds"]` shows under Seeds; the margin is sent as null at the preset value (mock `fetch`). Accessibility checks in the same file:
+- Every `input` in the form has a label (`input.labels.length > 0` or `aria-labelledby`), and the peak power label text contains "kW".
+- After the 422, the Seeds input has `aria-invalid="true"`, its `aria-describedby` names an element whose text is the error, and `document.activeElement` is that input.
+- The slider's range input is named "Margin" through `aria-labelledby` and has `aria-valuetext` `"1.232"`. Below 1.232 the warning is inside the `role="status"` element. The Reset button shows, and a click on it brings the value text back to `1.232`.
 
-- [ ] **Step 2: Run** `cd web; npx vitest run src/lib/study.test.ts src/components/generate` — Expected: FAIL.
+`steps.test.ts`: `fmtAbout(11400)` is `"about 3 h 10 min"`, and `fmtAbout(540)` stays `"about 9 min"`. `QueuePanel.test.tsx`: `jobHref` of a `study` job is `/studies`.
+
+- [ ] **Step 2: Run** `cd web; npx vitest run src/lib/study.test.ts src/lib/steps.test.ts src/components/run/QueuePanel.test.tsx src/components/generate` — Expected: FAIL.
 - [ ] **Step 3: Implement** the library, hooks, form, page, routes and nav.
 - [ ] **Step 4: Run** `cd web; npx vitest run; npm run build` — Expected: all PASS (including `noBlue.test.ts`, `steps.test.ts`, `QueuePanel.test.tsx`); build OK.
 - [ ] **Step 5: Commit** `feat(web): Generate page with the study form and margin slider`
 
 ---
 
-### Task 10: Web: study page gallery, studies list, settings, versions
+### Task 11: Web: study page gallery, studies list, settings, versions
 
-Load the `shadcn` and `modern-web-guidance` skills first.
+Load the `shadcn` and `modern-web-guidance` skills first. Layout, components, accessibility and motion rules: `docs/research/web-ui-generate-stage-1.md` sections c) and d), Option A of each.
 
 **Files:**
-- Create: `web/src/pages/StudyPage.tsx`, `web/src/pages/StudiesPage.tsx`, `web/src/components/generate/{ProgressStrip,DesignCard,GalleryPlots,CompareTable,DesignSheet}.tsx`, `web/src/components/generate/{DesignCard,ProgressStrip}.test.tsx`
-- Modify: `web/src/pages/SettingsPage.tsx` (study cache size and its own Clear button), versions: `src/srmapp/__init__.py` 0.19.0, `src/srmweb/__init__.py` 0.13.0, `web/package.json` (and lock) 0.13.0; regenerate `schema.ts` if the version shows in it.
+- Create: `web/src/pages/StudyPage.tsx`, `web/src/pages/StudiesPage.tsx`, `web/src/components/generate/{ProgressStrip,DesignCard,GalleryPlots,CompareTable,DesignSheet}.tsx`, `web/src/components/generate/{DesignCard,ProgressStrip,GalleryPlots}.test.tsx`, `web/src/pages/StudiesPage.test.tsx`
+- Modify: `web/src/pages/SettingsPage.tsx` (study cache size and its own Clear button), `web/src/components/candidate/MotorDiagram.tsx` (`compact?: boolean`: 64 px, no legend, no axis line, for the strip), versions: `src/srmapp/__init__.py` 0.19.0, `src/srmweb/__init__.py` 0.13.0, `web/package.json` (and lock) 0.13.0; regenerate `schema.ts` if the version shows in it.
+- Add with the CLI, in `web/`: `npx shadcn@latest add alert-dialog`
 
 **Interfaces:**
-- Consumes: Task 9 `lib/study.ts`, `api/studies.ts`, `useStudyEvents`; `MotorDiagram` (`components/candidate/MotorDiagram.tsx`, `{ machine }`); `PlotlyPlot` with `plotTheme`; `INFERNO_SCALE`.
+- Consumes: Task 10 `lib/study.ts`, `api/studies.ts`, `useStudyEvents`; `MotorDiagram` (`components/candidate/MotorDiagram.tsx`, `{ machine }`); `PlotlyPlot` with `plotTheme`; `INFERNO_SCALE`.
 - Produces:
-  - `ProgressStrip({ job, studyName })`: status, run key ("ratio 12 · jacket · seed 1"), "designs d/t · rated r/R", a Progress bar on designs, ETA from `job.progress.eta_s` (`fmtAbout`), and "now mapping:" with `MotorDiagram` of `progress.current_design.machine` (a still outline; no animation under `prefers-reduced-motion`). Buttons: Cancel while active; Resume when the job is interrupted, cancelled or failed; on a 409 whose detail names `run_hash`, a "Copy as new study" button that posts the same spec with " (copy)" added to the name.
-  - `DesignCard({ line, selected, onSelect, onOpen })`: `<img loading="lazy" src=outline.svg alt="<pole set> lamination">`, pole set × ratio, "OD×stack mm", mass, torque, power, ripple, rated or "unrated", a feasibility chip (Badge), `bindingText`, a compare Checkbox with an accessible label. New cards fade in (none under `prefers-reduced-motion`).
-  - `GalleryPlots({ lines, x, y, colour, mode, onBrush })`: scatter (feasible filled `circle`, infeasible `circle-open`, colour on `INFERNO_SCALE`) or `parcoords` over the goals that have at least one finite value; parcoords `constraintrange` changes call `onBrush(ranges)`, which feeds `Filters.ranges`. Under it, the one-line note: "Close designs compare better than absolute values: EM is 15 to 19 % off measured motors, above the 10 to 15 % target."
-  - `CompareTable({ lines })`: up to 6 selected, one column each, rows = the card numbers plus binding.
-  - `DesignSheet({ line, open, onOpenChange })`: shadcn Sheet with SheetTitle = key; notes (`error`), failed and not-run limits, loss points table, winding.
-  - `StudyPage`: strip, filters (feasible, rated, pole set, ratio), sort, plot axis selects and scatter/parallel ToggleGroup, plots, card grid (`latestByKey` then filters and sort), selection bar: Compare (opens CompareTable in a Dialog), Open as cases (one `openAsCase` per selected, then navigate to `/cases`), Export setup and Export DXF (enabled with exactly one selected; download via `apiBlob`). Setup, Open as cases are disabled with a tooltip when the study has no spec.
-  - `StudiesPage`: table of name, status, origin, designs, feasible, rated, created; row links to `/studies/:id`; Delete with a confirm Dialog (409 shown as a toast).
+  - `lib/study.ts` gains `designName(l: Line): string` = `"<pole_set>, ratio <ratio>, <cooling>, seed <seed>"` ("8/6, ratio 12, jacket, seed 1"), the plain name of the card button, the Compare checkbox, the sheet title and the compare column heads. The key (`l.key`) shows only in brackets.
+  - `ProgressStrip({ job, studyName })`: status as a `Badge` word, run key ("ratio 12 · jacket · seed 1"), "designs d/t · rated r/R" in an `aria-live="polite"` line, a `Progress` bar on designs named "Designs done" with the value text "7 of 12", ETA from `job.progress.eta_s` (`fmtAbout`, "about 3 h 10 min left"), and "Now mapping: 8/6" with `MotorDiagram compact` of `progress.current_design.machine` (`aria-hidden`, a still outline) and the existing `SrmSpinner` (it holds still under `prefers-reduced-motion`). Buttons: Cancel while active; Resume when the job is interrupted, cancelled or failed; on a 409 whose detail names `run_hash`, a "Copy as new study" button that posts the same spec with " (copy)" added to the name. The strip sticks to the top from `md` up (`md:sticky md:top-0`), not on a phone.
+  - `DesignCard({ line, selected, onSelect, onOpen })`: an `li` of the gallery `ul` holding a shadcn `Card`. `CardHeader`: `<img loading="lazy" decoding="async" width height src=outline.svg alt="<pole set> lamination">` and an `h3` with a `button` named in plain words ("8/6, ratio 12, jacket, seed 1") that calls `onOpen`. Its hit area stretches over the card (`::after`), and the Compare checkbox sits above it. `CardContent`: a `dl` of "OD×stack mm", mass, torque, power, ripple, rated or "unrated". The feasibility chip is a `Badge` with an icon and the word "Feasible" or "Infeasible", then `bindingText`. `CardFooter`: a compare `Checkbox` named "Compare <plain name>". Selection shows as the checked box plus a border colour, with no change of size. The card is a size container: wide cards put the outline beside the numbers, narrow cards stack them. `content-visibility: auto` with an intrinsic size keeps a long gallery fast. A new card fades in (opacity, 150 ms, no movement) only under `motion-safe:`.
+  - `GalleryPlots({ lines, x, y, colour, mode, selected, onBrush, onPick })`: a `figure` whose `figcaption` names the axes and the colour goal. Scatter: feasible filled, infeasible `-open`, one marker shape per pole set with a legend, colour on `INFERNO_SCALE` with a titled colour bar, markers of at least 8 px with a 1 px outline (as `ParetoPlot`), a heavier `--primary` outline on selected designs, `hovermode: "closest"`. A click on a point calls `onPick(key)`, which opens the sheet. Or `parcoords` over the goals that have at least one finite value, its label, tick and range fonts in theme colours. Its `constraintrange` changes call `onBrush(ranges)`, which feeds `Filters.ranges`. No Plotly `transition` in any layout. Under it, the accuracy note as two sentences: "EM numbers are 15 to 19 % off measured motors, above the 10 to 15 % target. Close designs compare better than these absolute values."
+  - `CompareTable({ lines })`: up to 6 selected, one column each, rows = the card numbers plus binding. A `table` with a `caption`, `th scope="col"` per design and `th scope="row"` per number, the first column sticky. The wrapper has `role="region"`, `tabIndex={0}` and `aria-labelledby` the caption, and scrolls sideways on a phone. The accuracy note follows it. It opens in a `Dialog` with `DialogTitle` "Compare designs".
+  - `DesignSheet({ line, open, onOpenChange })`: shadcn `Sheet` with `SheetContent side="right"` (full width on a phone, `sm:max-w-lg`), `SheetTitle` in plain words with the key in brackets, `SheetDescription` with feasibility and binding. Then come a larger outline, every number, failed and not-run limits, notes (`error`), loss points table, winding, and the accuracy note in `SheetFooter`. Export setup and Export DXF live here (research doc open choice 2), with Open as case. Focus returns to the card's button when the sheet closes.
+  - `StudyPage`: `<title>{name} · Study · SRM designer</title>`, the study name as `h1`, strip, then a filter row in a `<search>` element (feasible, rated, pole set, ratio, sort with a direction button, and a Ranges `Popover` with a labelled min and max input per goal: the keyboard and touch path for the parcoords brushes, writing the same `Filters.ranges`), a polite count "31 of 79 shown", plot axis selects and a scatter/parallel `ToggleGroup` (an empty value is ignored, so one view stays on), plots, a Pause updates `Button` (it holds new lines and reads "Show N new designs" while held, the strip keeps updating, and it has no `aria-pressed`), card grid (`latestByKey` then filters and sort, in 1 column, 2 from `sm`, 3 from `lg`, 4 from `xl`), and a selection bar, sticky at the bottom and clear of the phone nav: a `role="group"` named "Selected designs" with a polite count, Compare (opens CompareTable in a Dialog), Open as cases (one `openAsCase` per selected, then navigate to `/cases`) and Clear. If the owner answers no to open choice 2, Export setup and Export DXF stay in the bar, enabled with exactly one selected, and download via `apiBlob`. A button disabled for an imported study without a spec shows the reason as visible text ("This imported study has no spec"), never as a tooltip on a disabled button.
+  - `StudiesPage`: `<title>Studies · SRM designer</title>`. It follows the Runs page pattern: a `Table` from `md` with a visually hidden `TableCaption` "Studies", a card list below `md`. Columns name, status (`JobStatusBadge`), origin ("Generated" or "Imported"), designs, feasible, rated, created. The name links to `/studies/:id`. Delete carries the study name as visually hidden text and opens the shadcn `AlertDialog` (first focus on Cancel, and a 409 shows as a toast). An empty list shows one line and a Generate button, as the Runs page does.
 - Checked at desktop width and at 375 px (spec 6.5).
 
 - [ ] **Step 1: Write the failing tests**
 
+The tests use the repo's `createRoot`/`act` helpers (`render` below is the local helper of `QueuePanel.test.tsx` that returns the container) and a `nameOf(el)` helper (`aria-label`, else the text of `aria-labelledby`, else the text of the element's `label`). Testing Library is not installed and is not added.
+
 ```tsx
 test("card shows dashes and unrated for an old line", () => {
-  render(<DesignCard line={OLD_LINE} selected={false} onSelect={() => {}} onOpen={() => {}} />)
-  expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(3)
-  expect(screen.getByText("unrated")).toBeInTheDocument()
-  expect(screen.getByRole("checkbox", { name: /compare/i })).toBeInTheDocument()
+  // OLD_LINE: key "8-jacket-0-c1", pole_set "8/6", ratio 8, cooling "jacket", seed 0, feasible, mass only
+  const host = render(<DesignCard line={OLD_LINE} selected={false} onSelect={() => {}} onOpen={() => {}} />)
+  expect(host.textContent!.split("–").length - 1).toBeGreaterThanOrEqual(3)
+  expect(host.textContent).toContain("unrated")
+  expect(nameOf(host.querySelector('[role="checkbox"]')!)).toBe("Compare 8/6, ratio 8, jacket, seed 0")
 })
-test("card shows rated numbers and binding", () => { /* "0.91/1.58", "binds: power", chip "feasible" */ })
-test("strip shows run key, counts and ETA", () => { /* job.progress {run_key, designs_done 7, designs_total 12, rated 0/5, eta_s 11400} -> "ratio 12 · jacket · seed 1", "7/12", "about 190 min" */ })
+test("card shows rated numbers, binding and feasibility in words", () => {
+  /* "0.91/1.58", "binds: power", the Badge text "Feasible"; the img alt is "8/6 lamination"; the h3 button's name is the plain design name */
+})
+test("card entry motion is opt-in", () => {
+  /* the card root's classes contain "motion-safe:" for its fade and no bare "animate-" or "transition" class */
+})
+test("strip shows run key, counts and ETA", () => {
+  /* job.progress {run_key, designs_done 7, designs_total 12, rated 0/5, eta_s 11400} -> "ratio 12 · jacket · seed 1", "7/12", "about 3 h 10 min"; the progressbar is named "Designs done" */
+})
 test("strip offers resume for an interrupted study", () => { /* status interrupted -> button "Resume" */ })
 ```
 
-- [ ] **Step 2: Run** `cd web; npx vitest run src/components/generate` — Expected: FAIL.
+`GalleryPlots.test.tsx` mocks `@/components/PlotlyPlot` as `ThermalTab.test.tsx` does and reads the `data` and `layout` it receives:
+- Infeasible traces use symbols that end in `-open`, and `marker.colorscale` is `INFERNO_SCALE`.
+- No layout has a `transition`.
+- The parcoords dimensions leave out ripple when every ripple is null.
+- The accuracy note text is present, and the `figcaption` names both axes.
+
+`StudiesPage.test.tsx` (fetch stub):
+- The table has the caption "Studies".
+- Each Delete button's name includes its study name.
+- A click on Delete opens an element with `role="alertdialog"` whose focused element is the Cancel button.
+
+- [ ] **Step 2: Run** `cd web; npx vitest run src/components/generate src/pages/StudiesPage.test.tsx` — Expected: FAIL.
 - [ ] **Step 3: Implement** the components, pages, settings change and version bumps.
-- [ ] **Step 4: Run** `cd web; npx vitest run; npm run build`, then `python -m pytest -m "not slow" -q` — Expected: all PASS.
-- [ ] **Step 5: Browser check:** `srmweb` on a test port with a copy of the Task 7 fixture imported; open `/generate`, `/studies`, `/studies/:id` at desktop width and at 375 px; check the gallery, plots, sheet, compare and both exports render without console errors. Record what was checked for the step report.
+- [ ] **Step 4: Run** `cd web; npx vitest run; npm run build`, then (while `bike-full` runs) `python -m pytest tests/web tests/app/test_app_study.py tests/app/test_app_bike_client.py tests/app/test_app_layering.py -m "not slow" -q`; the whole fast suite runs on CI (PR #58) — Expected: all PASS.
+- [ ] **Step 5: Browser check:** `srmweb` on a test port with a copy of the Task 7 fixture imported; open `/generate`, `/studies`, `/studies/:id` and `/server` at desktop width (1280 px) and at 375 px; check the gallery, plots, sheet, compare and both exports render without console errors. At 375 px also check: no page scrolls sideways (only the compare table region does); the bottom nav shows 5 items and covers neither the Generate bar nor the selection bar; the cards are one column with the outline beside the numbers; the sheet fills the screen and closes with its close button and Esc, and focus returns to the card; the margin slider thumb can be dragged with a finger (if its touch area is under 44 px, enlarge the control's block size in `ui/slider.tsx`); inputs do not zoom the page on focus. With the keyboard alone: Tab reaches every control in visual order, each focus ring shows, the slider moves with the arrow keys and Page Up and Page Down. With reduced motion turned on in the browser's rendering settings: new cards appear without a fade and nothing moves. Record what was checked for the step report.
 - [ ] **Step 6: Commit** `feat(web): study gallery with plots, compare, exports and the studies list; srmapp 0.19.0, srmweb and web 0.13.0`
 
 ---
 
-### Task 11: Real smoke study on the LattePanda (manual, before merge)
+### Task 12: Real smoke study on the LattePanda (manual, before merge)
 
 No code. Runs on the branch, deployed to `srm-web.service` (the owner's always-on web app), so the owner sees progress. Start only after `bike-full` has finished: the LattePanda has 30 GB, `bike-full` may use up to 24 GB, and a study plus an Evaluate beside it would not fit.
 
@@ -601,11 +790,11 @@ No code. Runs on the branch, deployed to `srm-web.service` (the owner's always-o
 - [ ] **Step 3: Smoke study from the Generate page:** load the Bike preset, change it to `examples/bike_search_smoke.json`'s values (or Import setup with that file), press Generate. While it maps its first design, start an Evaluate of an existing case from the web. Record the peak memory of the service cgroup: `cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/srm-web.service/memory.peak` (reset it before with `echo 0 >` the same file if the kernel allows; otherwise record the value before and after).
 - [ ] **Step 4: Smoke study from the CLI:** `python -m srmapp.bike_search run examples/bike_search_smoke.json --name "smoke cli"`; it queues behind the first study. Check `report` and `export` against it once it ends.
 - [ ] **Step 5:** Check that the web cache (`SRMWEB_CACHE_DIR`) lost no stroke files during the study (count before and after) and that `<cache>-studies` was used.
-- [ ] **Step 6:** Write the numbers (design times, memory peak of the pair, both ETAs against the real time) into the PR description and the Tracker row's Status note. They go into the step report in Task 12.
+- [ ] **Step 6:** Write the numbers (design times, memory peak of the pair, both ETAs against the real time) into the PR description and the Tracker row's Status note. They go into the step report in Task 13.
 
 ---
 
-### Task 12: Docs, step report, project doc and tracker (after merge)
+### Task 13: Docs, step report, project doc and tracker (after merge)
 
 Do this in the session that merges, after CI is green on main. Follow `docs/writing-plan.md`.
 
@@ -623,9 +812,10 @@ Do this in the session that merges, after CI is green on main. Follow `docs/writ
 ## Open questions and calls this plan made
 
 Controller rulings (2026-12-07, after the plan check):
+- Ruling: `StudySpec` refuses a margin below the feasibility margin of its materials (field error on margin, built in Task 2). The margin slider's minimum is `StudyPresetOut.resolved_margin` (1.05 for 10JNEX900), not 1.00. Why: a stack target below the feasibility margin gives no feasible design.
 - Ruling: the import route accepts a request only from the server's own machine (`request.client.host` loopback or equal to `SRMWEB_HOST`). This settles the server-host item below, so the owner does not need to answer it. Why: it reads a server path, as the custom controller folder does, and that folder is loopback-only too. Cost if wrong: the owner cannot import from a phone. A later change can widen it.
 - Ruling: no merge or code pull into the main checkout while `bike-full` runs (Global Constraints). Why: spawn workers import from that checkout. Cost if wrong: the merge waits up to about one day.
-- Ruling: Task 11 runs after `bike-full` ends, and Step 0 backs up `srmweb.db` first. Why: memory (30 GB machine), and the v4 migration is one-way. Cost if wrong: the smoke check is a few hours later.
+- Ruling: Task 12 runs after `bike-full` ends, and Step 0 backs up `srmweb.db` first. Why: memory (30 GB machine), and the v4 migration is one-way. Cost if wrong: the smoke check is a few hours later.
 
 - Server host: `srm-web.service` binds `100.95.108.15`, so a server-host loopback check would refuse every import and a `127.0.0.1` CLI default cannot connect. This plan allows an import from the server's own machine (`request.client.host` loopback or equal to `SRMWEB_HOST`) and takes the CLI default URL from `SRMWEB_URL`/`SRMWEB_HOST`. Owner to confirm.
 - `StudySpec.margin` is `None` by default (the formula value), not a fixed 1.232: the formula depends on the material grade, and None keeps default hashes equal for every material. The form shows the formula value from `GET /studies/presets/bike`.
@@ -638,3 +828,25 @@ Controller rulings (2026-12-07, after the plan check):
 - Added routes not in the spec table: `GET /studies/presets/bike`, `DELETE /settings/study-cache`; added CLI subcommand `import`.
 - Binding: "thermal headroom over 20 K" is read as `thermal_headroom_k / 20`. OD, length and mass over limit come after the spec's four infeasible branches.
 - Report file name: spec 6.8 says `docs/reports/generate-1.md`; the request said `generate-stage-1.md`. This plan uses the spec's name.
+
+Web UI research calls (2026-12-07, `docs/research/web-ui-generate-stage-1.md`):
+- Owner choices pending there (each recommended yes, and the tasks follow the recommendation unless the owner says no): 1 the status chip and Server page, 2 exports in the design sheet, 3 Budget folded under a summary line, 4 the warning thresholds.
+- Task 9 added: a read-only server monitor (`GET /api/monitor`, a status chip, the `/server` page), inserted before the web tasks. The old Tasks 9 to 12 are now 10 to 13.
+- The monitor shows numbers per cgroup unit only. A study runs inside srm-web, so it is not split from an Evaluate. The lane rows show what each lane runs.
+- The monitor lists its own unit and every sibling unit with a memory limit (today `bike-full.service`). No unit name is written in the code.
+- CPU % is computed in the browser from two reads (`sampled_at`, `cpu_usage_usec`), so the server keeps no state and two browsers each get a correct value.
+- Sizes show in GiB, as systemd's `20G` and the search's 60 × 2^30 stop line count them.
+- Thresholds: "near limit" from 80 % of the soft limit, disk warning below the stop line plus 40 GiB (about one finalist's strokes), machine warning below 10 % available memory (owner choice 4).
+- shadcn has no meter component, so `LimitMeter` wraps Base UI `Meter` in `components/monitor/`, outside `components/ui/`.
+- The chip sits under the brand at the top of the sidebar, because the sidebar does not stick and a chip at its foot would leave the screen. The monitor gets no nav item, so the phone nav stays at 5 items.
+- New web tests use the repo's `createRoot`/`act` helpers. Testing Library is not installed and is not added, so the old test sketches with `render` and `screen` were rewritten.
+- `MarginSlider` passes `value={[margin]}`: the shadcn base `Slider` counts thumbs from an array and draws two for a plain number. A Reset button returns to 1.232, which a 0.01 pointer step cannot reach again.
+- The Budget field "preset" is labelled "Mesh", so "Preset" keeps one meaning on the Generate page (Bike).
+- A disabled button shows its reason as visible text, never as a tooltip: a tooltip on a disabled button is out of reach for keyboard and touch users.
+- The study page and the Server page each have a Pause updates button (WCAG 2.2.2 for content that updates by itself).
+- The Ranges popover (a min and a max input per goal) is the keyboard and touch path for the parcoords brushes. Both write `Filters.ranges`.
+- `fmtAbout` gives hours from 60 min ("about 3 h 10 min", as the approved sketch shows the ETA). Times under 60 min read as before.
+- `jobHref` sends a `study` job to `/studies`, because `JobOut` carries no study id. The monitor's `LaneOut.study_id` links a running study to its own page.
+- `MotorDiagram` gains `compact` for the progress strip (64 px, no legend, no axis line).
+- `lib/study.ts` gains `designName` for the plain design name. The key shows only in brackets (owner-facing text rule).
+- The accuracy note is two sentences ("EM numbers are 15 to 19 % off measured motors, above the 10 to 15 % target. Close designs compare better than these absolute values."), shown under the plot, in the Compare dialog and in the design sheet, the three places that show model numbers.

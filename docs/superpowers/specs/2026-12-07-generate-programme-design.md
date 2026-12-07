@@ -163,6 +163,8 @@ The scatter plots any two goals with the third as colour (inferno). Feasible des
 
 Studies list, `/studies`: name, status, origin (run or import), designs, feasible, rated, created. The runs list `/runs` is unchanged.
 
+Server monitor, `/server`: memory of srm-web and of every other user unit with a memory limit against its 20 GiB soft and 24 GiB hard limits (with soft-limit hits and kills), swap, CPU, free disk against the 60 GiB stop line, and what each job lane runs. A status chip under the brand in the sidebar (in the header on a phone) links to it. The page reads `GET /api/monitor`, which reads cgroup, `/proc` and `statvfs` data only (plan Task 9, design in `docs/research/web-ui-generate-stage-1.md`).
+
 ### 6.2 Data model
 
 **Study spec** (`srmapp.study.StudySpec`, frozen Pydantic, `extra="forbid"`). It generalises `BikeSpec`:
