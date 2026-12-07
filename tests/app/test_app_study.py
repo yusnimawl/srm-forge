@@ -68,16 +68,17 @@ def test_one_speed_study_has_ratio_one():
     assert requirements_for(s, 1.0, "jacket").peak_torque_nm == pytest.approx(30_000 / (3000 * 2 * math.pi / 60))
 
 
-def test_settings_for_takes_materials_pole_sets_and_margin():
-    s = StudySpec(**{**SWEEP, "margin": 1.2, "settings": {"pole_sets": [[8, 6, 4]], "materials": {"stator": "10JNEX900", "rotor": "10JNEX900"}}})
+def test_settings_for_takes_materials_and_pole_sets():
+    s = StudySpec(**{**SWEEP, "settings": {"pole_sets": [[8, 6, 4]], "materials": {"stator": "10JNEX900", "rotor": "10JNEX900"}}})
     got = settings_for(s, 3)
-    assert got.pole_sets == ((8, 6, 4),) and got.materials.stator == "10JNEX900" and got.margin == 1.2
+    assert got.pole_sets == ((8, 6, 4),) and got.materials.stator == "10JNEX900"
     assert got.thermal is False and got.loss_only is True and got.seed == 3
 
 
 @pytest.fixture
 def fake_search():
     def stage2(candidate, req, stage, **kw):
+        kw["progress"](1, 4)
         env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
         return Evaluation(candidate.id, candidate.design, "ok", "", stage.mass.total, None, 1.2, 1.1, 5500.0,
                           5.5 / stage.mass.total, 0.9, True, env, None, em_peak_kw_per_kg=5.5 / stage.mass.total)
@@ -93,11 +94,13 @@ def fake_search():
 
 
 def test_run_all_reports_lines_and_current(tmp_path, fake_search):
-    lines, current = [], []
+    lines, current, points = [], [], []
     assert run_all(STUDY, tmp_path, cache_dir=tmp_path / "c", workers=1, stop=lambda: False,
-                   on_line=lines.append, on_current=lambda d, i, n: current.append(d))
+                   on_line=lines.append,
+                   on_current=lambda d, i, n: (current.append(d), points.append((i, n)) if d and n == 4 else None))
     assert [d["kind"] for d in lines] == [d["kind"] for d in read_lines(tmp_path / OUTPUT)]
     assert any(d is not None for d in current) and current[-1] is None
+    assert points and all(i == 1 and n == 4 for i, n in points)
 
 
 def test_run_all_raises_run_hash_mismatch(tmp_path, fake_search):

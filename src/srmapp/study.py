@@ -204,8 +204,6 @@ def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
         extra["materials"] = RegionMaterials(**spec.settings["materials"])
     if "pole_sets" in spec.settings:
         extra["pole_sets"] = tuple(tuple(p) for p in spec.settings["pole_sets"])
-    if spec.margin is not None:
-        extra["margin"] = spec.margin
     return SearchSettings(**{**spec.settings, **extra, "thermal": False, "loss_only": True, "seed": seed})
 
 
