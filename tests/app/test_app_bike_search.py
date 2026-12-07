@@ -1,12 +1,10 @@
 import dataclasses
-import fcntl
 import inspect
 import json
 import math
 import os
 import shutil
 import srmapp.study
-import signal
 import sys
 from unittest import mock
 from pathlib import Path
@@ -15,7 +13,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import BikeSpec, main
+from srmapp.bike_search import BikeSpec
 from srmapp.study import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files, MAX_RATING_ATTEMPTS, export_setups, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, RunHashMismatch, format_report, winners, append_line, design_line, read_lines, repair_tail,
                           requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
@@ -230,43 +228,6 @@ def test_changed_spec_is_refused(tmp_path):
     assert "1.0" in str(e.value)
 
 
-def _spec_file(tmp_path):
-    p = tmp_path / "spec.json"
-    p.write_text(_bike().model_dump_json())
-    return str(p)
-
-
-def test_lock_refuses_second_process(tmp_path, monkeypatch):
-    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
-    out = tmp_path / "out"
-    out.mkdir()
-    with open(out / "lock", "w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        with pytest.raises(SystemExit, match="another bike search"):
-            main(["run", _spec_file(tmp_path), str(out)])
-
-
-def test_tmp_cache_dir_refused(tmp_path):
-    with pytest.raises(SystemExit, match="/tmp"):
-        main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--cache-dir", "/tmp/x"])
-
-
-def test_sigterm_writes_no_line_for_the_design_in_flight(tmp_path, monkeypatch):
-    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
-    def hook(n):
-        if n == 2:
-            os.kill(os.getpid(), signal.SIGTERM)
-            return "WorkerCrashed"
-    before = (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT))
-    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook)):
-        with pytest.raises(SystemExit) as e:
-            main(["run", _spec_file(tmp_path), str(tmp_path / "out"), "--workers", "1"])
-    assert e.value.code == 128 + signal.SIGTERM
-    assert (signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGINT)) == before
-    lines = [json.loads(x) for x in (tmp_path / "out" / "search.jsonl").read_text().splitlines()]
-    assert [x["kind"] for x in lines] == ["design"]
-
-
 def _dl(i, ratio, cooling, seed, mass, cont=1.0, feasible=True, nominal=False):
     return dict(kind="design", ratio=ratio, cooling=cooling, seed=seed, id=i, pole_set="8/6", od_m=0.15, stack_m=0.05,
                 mass_kg=mass, feasible=feasible, rated_continuous_kw_per_kg=cont, rated_peak_kw_per_kg=cont,
@@ -369,17 +330,6 @@ def test_report_lists_ratios_side_by_side():
     assert text.count(PEAK_BAND_NOTE) == 1
     none_only = format_report(winners([_dl("x", 8, "jacket", 0, 1.0, cont=NAN, feasible=False)]))
     assert "none" in none_only
-
-
-def test_report_ignores_torn_tail(tmp_path, capsys):
-    p = tmp_path / "search.jsonl"
-    append_line(p, _dl("a", 8, "jacket", 0, 2.0))
-    with open(p, "ab") as fh:
-        fh.write(b'{"kind": "des')
-    before = p.read_bytes()
-    main(["report", str(tmp_path)])
-    assert "8 / jacket" in capsys.readouterr().out
-    assert p.read_bytes() == before and not (tmp_path / "lock").exists()
 
 
 def test_example_specs_load():
@@ -495,20 +445,6 @@ def test_export_without_winner_writes_no_winner_file(tmp_path):
     assert export_setups(_bspec(), tmp_path) == []
 
 
-def test_export_command_matches_run(tmp_path):
-    spec_file = tmp_path / "spec.json"
-    spec_file.write_text(_bike(finalists=2, coolings={"jacket": CoolingSetup()}).model_dump_json())
-    out = tmp_path / "out"
-    out.mkdir()
-    _run_loss(out, _lspec(), FakeRate())
-    before = {p.name: p.read_bytes() for p in (out / "setups").glob("*")}
-    assert before
-    for p in (out / "setups").glob("*"):
-        p.unlink()
-    main(["export", str(spec_file), str(out)])
-    assert {p.name: p.read_bytes() for p in (out / "setups").glob("*")} == before
-
-
 def test_raising_finalist_is_written_failed_and_not_retried(tmp_path):
     class Boom(FakeRate):
         def __call__(self, inputs, *, case_id, **kw):
@@ -613,7 +549,6 @@ def test_interrupted_line_leaves_report_and_export_working(tmp_path):
     (w,) = winners(_lines(tmp_path), spec.finalists).values()
     assert w.pending and w.rated_of == (1, 2)
     export_setups(spec, tmp_path)
-    main(["report", str(tmp_path)])
 
 
 def test_design_line_carries_the_worst_case(srm_8_6):
@@ -734,14 +669,6 @@ def test_search_strokes_pruned_after_the_run_summary(tmp_path):
 
     assert _run(tmp_path, _bspec(), Fake(hook))
     assert _names(s) == ["old.npz"]
-
-
-def test_cli_low_disk_message(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
-    monkeypatch.setattr("srmapp.study.disk_low", lambda c: 5 * 2**30)
-    with pytest.raises(SystemExit) as e:
-        main(["run", str(_spec_file(tmp_path)), str(tmp_path / "out"), "--cache-dir", str(tmp_path / "c")])
-    assert "5 GB free" in str(e.value) and "below 60 GB" in str(e.value)
 
 
 def test_stopped_finalist_strokes_are_pruned_after_the_retry(tmp_path):

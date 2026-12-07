@@ -1,0 +1,118 @@
+"""bike_search as a client of the web API: a real server on a free port with the fake search engine."""
+import json
+import socket
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pytest
+
+pytest.importorskip("uvicorn")
+pytest.importorskip("fastapi")
+import uvicorn  # noqa: E402
+
+from srmapp import bike_search  # noqa: E402
+from srmapp.bike_search import Client, main  # noqa: E402
+from srmapp.drive.envelope import Envelope  # noqa: E402
+from srmapp.evaluate import Evaluation  # noqa: E402
+from srmweb.api import create_app  # noqa: E402
+from srmweb.config import Settings  # noqa: E402
+
+SMOKE = Path(__file__).resolve().parents[2] / "examples" / "bike_search_smoke.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "web" / "fixtures" / "study_import"
+
+
+@dataclass
+class Server:
+    url: str
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    def stage2(candidate, req, stage, **kw):
+        kw["progress"](1, 4)
+        env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
+        return Evaluation(candidate.id, candidate.design, "ok", "", stage.mass.total, None, 1.2, 1.1, 5500.0,
+                          5.5 / stage.mass.total, 0.9, True, env, None, em_peak_kw_per_kg=5.5 / stage.mass.total)
+
+    def rate(inputs, *, case_id, **kw):
+        kw["progress"] and kw["progress"](1, 2)
+        return Evaluation(case_id, inputs.design, "ok", "", 5.0, None, 1.2, 1.1, 5500.0, 1.0, 0.9, True, None, None)
+
+    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
+    tok = tmp_path / "tok"
+    tok.write_text("t\n")
+    monkeypatch.setattr(bike_search, "TOKEN_FILE", tok)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    settings = Settings("127.0.0.1", port, tmp_path / "a.db", tmp_path / "cache", 1, "t", 10, tmp_path / "nostatic",
+                        tmp_path / "studies")
+    srv = uvicorn.Server(uvicorn.Config(create_app(settings), host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=srv.run, daemon=True)
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=stage2), \
+            mock.patch("srmapp.study.evaluate_design", side_effect=rate), \
+            mock.patch("srmapp.study.disk_low", lambda c: None):
+        thread.start()
+        while not srv.started:
+            time.sleep(0.02)
+        yield Server(f"http://127.0.0.1:{port}")
+        srv.should_exit = True
+        thread.join(10)
+
+
+@pytest.fixture
+def spec_file(tmp_path):
+    d = json.loads(SMOKE.read_text())
+    d.update(wheel_rpm=9000.0, requirements=dict(peak_power_w=630.0), ratios=[1.0], seeds=[1],
+             settings=dict(n_candidates=12, shortlist=3))
+    p = tmp_path / "smoke.json"
+    p.write_text(json.dumps(d))
+    return p
+
+
+def test_client_logs_in_from_token_file(server, tmp_path):
+    (tmp_path / "tok2").write_text("t\n")
+    assert Client(server.url, tmp_path / "tok2").get("/api/studies") == []
+    with pytest.raises(SystemExit, match="401"):
+        Client(server.url, tmp_path / "none").get("/api/studies")
+
+
+def test_run_report_export(server, spec_file, tmp_path, capsys):
+    main(["run", str(spec_file), "--url", server.url])
+    out = capsys.readouterr().out
+    assert "feasible=" in out and "rated" in out
+    sid = out.splitlines()[0].split()[-1]
+    main(["report", sid, "--url", server.url])
+    assert "winner" in capsys.readouterr().out
+    main(["export", sid, str(tmp_path / "x"), "--url", server.url])
+    names = sorted(p.name for p in (tmp_path / "x").iterdir())
+    assert len(names) == 2 and names[0].startswith("r1-jacket-1-") and names[1].startswith("r1-jacket-2-")
+
+
+def test_export_names_finalists_and_winner(tmp_path, monkeypatch):
+    study = {"winners": [{"ratio": 8.0, "cooling": "jacket", "winner": "8-jacket-0-ab12",
+                          "finalists": [{"key": "8-jacket-0-ab12", "rank": 1}]}]}
+    monkeypatch.setattr(Client, "__init__", lambda self, url, token_file=None: None)
+    monkeypatch.setattr(Client, "get", lambda self, path: study)
+    monkeypatch.setattr(Client, "download", lambda self, path: path.encode())
+    main(["export", "sid", str(tmp_path)])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["r8-jacket-1-ab12.srm-setup.json",
+                                                          "r8-jacket-winner.srm-setup.json"]
+
+
+def test_import_subcommand(server, capsys):
+    main(["import", str(FIXTURE), "old run", "--url", server.url])
+    sid = capsys.readouterr().out.split()[-1]
+    assert Client(server.url, bike_search.TOKEN_FILE).get(f"/api/studies/{sid}")["origin"] == "import"
+
+
+def test_full_spec_is_a_clean_exit(server, spec_file):
+    d = json.loads(spec_file.read_text())
+    d["loss_only"] = False
+    spec_file.write_text(json.dumps(d))
+    with pytest.raises(SystemExit, match="loss-only"):
+        main(["run", str(spec_file), "--url", server.url])

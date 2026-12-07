@@ -2,18 +2,19 @@
 from __future__ import annotations
 
 import argparse
-import logging
-import signal
+import http.cookiejar
+import json
+import os
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from srmapp import study
 from srmapp.cooling import CoolingSetup
 from srmapp.requirements import Requirements
-from srmapp.study import (DERIVED, LOW_DISK, MIN_FREE_BYTES, OUTPUT, SETTING_KEYS, SpeedSweep, StudyLocked, StudySpec,
-                          check_cache_dir, export_setups, format_report, lock_folder, read_lines, repair_tail,
-                          run_all, winners)
+from srmapp.study import DERIVED, SETTING_KEYS, SpeedSweep, StudySpec
 
 
 class BikeSpec(BaseModel):
@@ -85,67 +86,133 @@ class BikeSpec(BaseModel):
                          finalists=self.finalists, preset_name="bike")
 
 
-def _run(args) -> None:
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        cache_dir = check_cache_dir(Path(args.cache_dir) if args.cache_dir else out_dir / "cache")
-    except ValueError as e:
-        raise SystemExit(str(e)) from None
-    spec = BikeSpec.model_validate_json(Path(args.spec).read_text()).to_study(out_dir.name or "bike")
-    got: list[int] = []
+DEFAULT_URL = os.environ.get("SRMWEB_URL") or (
+    f"http://{os.environ.get('SRMWEB_HOST') or '127.0.0.1'}:{os.environ.get('SRMWEB_PORT') or '8000'}")
+TOKEN_FILE = Path.home() / ".srmweb_token"
 
-    def handler(signum, frame):
-        got.append(signum)
 
-    try:
-        with lock_folder(out_dir):
-            repair_tail(out_dir / OUTPUT)
-            old = {s: signal.signal(s, handler) for s in (signal.SIGTERM, signal.SIGINT)}
+class Client:
+    """The web API over urllib: a cookie jar, and a login with the token file when it exists."""
+
+    def __init__(self, url: str, token_file: Path = TOKEN_FILE):
+        self.url = url.rstrip("/")
+        self._opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        if token_file.exists():
+            self._open("POST", "/api/login", {"token": token_file.read_text().strip()})
+
+    def _open(self, method: str, path: str, body: object = None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.url + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"} if data else {})
+        try:
+            return self._opener.open(req)
+        except urllib.error.HTTPError as e:
             try:
-                finished = run_all(spec, out_dir, cache_dir=cache_dir, workers=args.workers, stop=lambda: bool(got),
-                                   keep_strokes=args.keep_strokes)
-            finally:
-                for s, h in old.items():
-                    signal.signal(s, h)
-    except StudyLocked:
-        raise SystemExit(f"another bike search holds {out_dir / 'lock'}") from None
-    except study.RunHashMismatch as e:
-        raise SystemExit(str(e)) from None
-    if LOW_DISK:
-        raise SystemExit(f"stopped: {LOW_DISK[0] // 2**30} GB free on {cache_dir}, below {MIN_FREE_BYTES // 2**30} GB; "
-                         "free space and run again to resume") from None
-    if not finished:
-        raise SystemExit(128 + got[0])
+                detail = json.loads(e.read()).get("detail", "")
+            except (ValueError, AttributeError):
+                detail = ""
+            raise SystemExit(f"HTTP {e.code} {method} {path}: {detail}") from None
+        except urllib.error.URLError as e:
+            raise SystemExit(f"cannot reach {self.url}: {e.reason}") from None
+
+    def get(self, path: str) -> object:
+        with self._open("GET", path) as r:
+            return json.load(r)
+
+    def post(self, path: str, body: object) -> object:
+        with self._open("POST", path, body) as r:
+            return json.load(r)
+
+    def download(self, path: str) -> bytes:
+        with self._open("GET", path) as r:
+            return r.read()
+
+    def events(self, path: str) -> Iterator[tuple[str, dict]]:
+        """(event, data) pairs of a server-sent event stream; comment lines are skipped."""
+        with self._open("GET", path) as r:
+            name = None
+            for raw in r:
+                line = raw.decode().rstrip("\r\n")
+                if line.startswith("event:"):
+                    name = line[6:].strip()
+                elif line.startswith("data:") and name:
+                    yield name, json.loads(line[5:])
+                    name = None
 
 
-def _report(args) -> None:
-    lines = read_lines(Path(args.out_dir) / OUTPUT)
-    spec = BikeSpec.model_validate_json(Path(args.spec).read_text()) if args.spec else None
-    print(format_report(winners(lines, spec and spec.finalists)))
+def _line_text(d: dict) -> str | None:
+    if d["kind"] == "design":
+        return (f"ratio {d['ratio']:g} {d['cooling']} seed {d['seed']}: {d['id']} {d['status']} "
+                f"feasible={d['feasible']} {d['seconds']:.0f} s")
+    if d["kind"] == "rated":
+        return (f"ratio {d['ratio']:g} {d['cooling']}: rated {d['id']} rank {d['rank']} {d['status']} "
+                f"feasible={d['feasible']}")
+    return None
+
+
+def _study_body(path: str) -> dict:
+    try:
+        return BikeSpec.model_validate_json(Path(path).read_text()).to_study(Path(path).stem).model_dump(mode="json")
+    except ValueError as e:
+        raise SystemExit(f"{path}: {e}") from None
+
+
+def _run(c: Client, args) -> None:
+    body = _study_body(args.spec)
+    if args.name:
+        body["name"] = args.name
+    sid = c.post("/api/studies", body)["study_id"]
+    print(f"study {sid}", flush=True)
+    try:
+        for event, data in c.events(f"/api/studies/{sid}/events"):
+            if event == "design" and (text := _line_text(data)):
+                print(text, flush=True)
+            elif event == "end":
+                return
+    except KeyboardInterrupt:
+        print("stopped following; the study keeps running")
+
+
+def _export(c: Client, args) -> None:
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for w in c.get(f"/api/studies/{args.study_id}")["winners"]:
+        base = f"r{w['ratio']:g}-{w['cooling']}"
+        files = [(f"{base}-{f['rank']}-{f['key'].rsplit('-', 1)[1]}", f["key"]) for f in w["finalists"]]
+        if w["winner"]:
+            files.append((f"{base}-winner", w["winner"]))
+        for stem, key in files:
+            (out / f"{stem}.srm-setup.json").write_bytes(c.download(f"/api/studies/{args.study_id}/designs/{key}/setup"))
+
+
+def _import(c: Client, args) -> None:
+    body = {"path": str(Path(args.path).resolve()), "name": args.name}
+    if args.spec:
+        body["spec"] = _study_body(args.spec)
+    print(f"study {c.post('/api/studies/import', body)['study_id']}")
 
 
 def main(argv: list[str] | None = None) -> None:
-    logging.basicConfig(level=logging.INFO)
-    ap = argparse.ArgumentParser(prog="bike_search")
+    ap = argparse.ArgumentParser(prog="bike_search", description="a client of the web API; the studies show in the web app")
     sub = ap.add_subparsers(dest="command", required=True)
-    r = sub.add_parser("run", help="run every ratio, seed and cooling of a spec file")
-    r.add_argument("spec")
-    r.add_argument("out_dir")
-    r.add_argument("--cache-dir")
-    r.add_argument("--workers", type=int)
-    r.add_argument("--keep-strokes", action="store_true", help="keep the stroke field files (default: delete each run's; use a cache directory no other search or the web app uses)")
-    p = sub.add_parser("report", help="print each ratio's winner side by side (read-only)")
-    p.add_argument("out_dir")
-    p.add_argument("--spec", help="the spec file; with it a loss-only column with fewer rated lines than finalists is pending")
-    e = sub.add_parser("export", help="write the finalists and winners as setup files to OUT_DIR/setups (read-only on search.jsonl)")
-    e.add_argument("spec")
-    e.add_argument("out_dir")
+
+    def command(name: str, help: str, *positional: str):
+        p = sub.add_parser(name, help=help)
+        for a in positional:
+            p.add_argument(a)
+        p.add_argument("--url", default=DEFAULT_URL)
+        return p
+
+    command("run", "start a study from a spec file and follow it", "spec").add_argument("--name")
+    command("report", "print each ratio's winner side by side", "study_id")
+    command("export", "write the finalists and winners as setup files to OUT_DIR", "study_id", "out_dir")
+    command("import", "import a finished bike search folder as a study", "path", "name").add_argument("--spec")
     args = ap.parse_args(argv)
-    if args.command == "export":
-        export_setups(BikeSpec.model_validate_json(Path(args.spec).read_text()).to_study("bike"), Path(args.out_dir))
+    c = Client(args.url, TOKEN_FILE)
+    if args.command == "report":
+        print(c.get(f"/api/studies/{args.study_id}")["report"])
     else:
-        (_run if args.command == "run" else _report)(args)
+        {"run": _run, "export": _export, "import": _import}[args.command](c, args)
 
 
 if __name__ == "__main__":
