@@ -153,11 +153,18 @@ class StudySpec(BaseModel):
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
         return v
 
-    @model_validator(mode="after")
-    def _margin_needs_stack_solve(self):
-        if self.margin is not None and not self.settings.get("stack_solve"):
+    @field_validator("margin")
+    @classmethod
+    def _margin(cls, v, info):
+        if v is None or "settings" not in info.data:
+            return v
+        settings = info.data["settings"]
+        if not settings.get("stack_solve"):
             raise ValueError("margin needs settings.stack_solve")
-        return self
+        resolved = _search_settings(settings, 0).resolved_margin
+        if v < resolved - 1e-9:
+            raise ValueError(f"margin {v:.3f} is below the feasibility margin {resolved:.3f}")
+        return v
 
     @field_validator("seeds")
     @classmethod
@@ -204,13 +211,17 @@ def requirements_for(spec: StudySpec, ratio: float, cooling: str) -> Requirement
                            "cooling": spec.coolings[cooling]})
 
 
-def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
+def _search_settings(settings: dict, seed: int) -> SearchSettings:
     extra = {}
-    if "materials" in spec.settings:
-        extra["materials"] = RegionMaterials(**spec.settings["materials"])
-    if "pole_sets" in spec.settings:
-        extra["pole_sets"] = tuple(tuple(p) for p in spec.settings["pole_sets"])
-    st = SearchSettings(**{**spec.settings, **extra, "thermal": False, "loss_only": True, "seed": seed})
+    if "materials" in settings:
+        extra["materials"] = RegionMaterials(**settings["materials"])
+    if "pole_sets" in settings:
+        extra["pole_sets"] = tuple(tuple(p) for p in settings["pole_sets"])
+    return SearchSettings(**{**settings, **extra, "thermal": False, "loss_only": True, "seed": seed})
+
+
+def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
+    st = _search_settings(spec.settings, seed)
     # the margin sets the stack target only; a value equal to the default target leaves the settings (and the hash) as they were
     if spec.margin is not None and abs(spec.margin - st.stack_target) > 1e-9:
         st = replace(st, stack_target_override=spec.margin)

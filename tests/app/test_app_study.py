@@ -149,5 +149,12 @@ def test_override_is_ignored_without_stack_solve():
 
 
 def test_margin_needs_stack_solve():
-    with pytest.raises(ValidationError, match="margin"):
+    with pytest.raises(ValidationError, match="margin") as exc:
         StudySpec(**{**SWEEP, "margin": 1.2, "settings": {"preset": "screening"}})
+    assert exc.value.errors()[0]["loc"] == ("margin",)
+
+
+def test_margin_below_feasibility_is_refused():
+    with pytest.raises(ValidationError, match="1.050") as exc:
+        StudySpec(**{**SWEEP, "margin": 1.02, "settings": {"preset": "screening", "stack_solve": True}})
+    assert exc.value.errors()[0]["loc"] == ("margin",)
