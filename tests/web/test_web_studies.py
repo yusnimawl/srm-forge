@@ -370,3 +370,34 @@ def test_null_spec_routes_refuse_cleanly(local):
     assert local.post(f"/api/studies/{sid}/resume").status_code == 409
     assert local.get(f"/api/studies/{sid}/designs/{key}/outline.svg").status_code == 200
     assert local.get(f"/api/studies/{sid}/designs/{key}/dxf").status_code == 200
+
+
+def test_import_symlinked_output_is_422(local, tmp_path):
+    d = tmp_path / "run"
+    d.mkdir()
+    (d / OUTPUT).symlink_to(FIXTURE / OUTPUT)
+    assert _post(local, d).status_code == 422
+
+
+def test_import_copy_failure_leaves_no_study(local, tmp_path, monkeypatch):
+    def boom(self, data):
+        raise OSError("disk full")
+    monkeypatch.setattr(Path, "write_bytes", boom)
+    with pytest.raises(OSError):
+        _post(local, FIXTURE)
+    assert local.get("/api/studies").json() == []
+
+
+def test_import_stores_exactly_the_checked_bytes(local, tmp_path):
+    d = _folder(tmp_path)
+    with open(d / OUTPUT, "ab") as f:
+        f.write(b'{"kind": "des')
+    sid = _post(local, d).json()["study_id"]
+    assert (Path(_study(local, sid)["dir"]) / OUTPUT).read_bytes() == (FIXTURE / OUTPUT).read_bytes()
+
+
+def test_import_without_client_is_403(make, tmp_path):
+    from starlette.testclient import TestClient
+    c = make()
+    c.app.state.settings = c.app.state.settings
+    assert TestClient(c.app, client=("", 0)).post("/api/studies/import", json={"path": str(FIXTURE), "name": "n"}).status_code == 403

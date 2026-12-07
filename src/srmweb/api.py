@@ -919,18 +919,25 @@ def create_app(settings: Settings,
     @router.post("/studies/import", status_code=201, response_model=StudyCreated)
     def import_study(body: StudyImportIn, request: Request):
         host = request.client.host if request.client else ""
-        if not is_loopback(host) and host != settings.host:
+        if not host or (not is_loopback(host) and host != settings.host):
             raise HTTPException(403, "a study folder can only be imported from the server's own machine")
 
         def bad(msg):
             return HTTPException(422, [{"loc": ["body", "path"], "msg": msg, "type": "value_error"}])
         src = Path(body.path)
-        if not src.is_dir() or not (src / OUTPUT).is_file():
+        if not src.is_dir() or (src / OUTPUT).is_symlink() or not (src / OUTPUT).is_file():
             raise bad(f"{body.path} is not a folder with {OUTPUT}")
+        # the bytes are read once and cut after the last newline (a live run may be appending), so the file that is
+        # checked is the file that is stored
+        data = (src / OUTPUT).read_bytes()
+        data = data[:data.rfind(b"\n") + 1]
         try:
-            lines = read_lines(src / OUTPUT)
-            prov = import_check(lines)
+            lines = [json.loads(raw) for raw in data.split(b"\n")[:-1]]
         except ValueError as exc:
+            raise bad(f"bad JSON line: {exc}") from exc
+        try:
+            prov = import_check(lines)
+        except (ValueError, TypeError, AttributeError) as exc:
             raise bad(str(exc)) from exc
         if body.spec is not None:
             allowed = {tuple(k) for k in run_keys(body.spec)}
@@ -940,14 +947,18 @@ def create_app(settings: Settings,
         study = store.create_study(name=body.name, origin="import",
                                    spec=None if body.spec is None else body.spec.model_dump(mode="json"),
                                    root=settings.studies_path())
-        dest = Path(study["dir"])
-        shutil.copyfile(src / OUTPUT, dest / OUTPUT)
-        if (src / "setups").is_dir() and not (src / "setups").is_symlink():
-            (dest / "setups").mkdir()
-            for f in (src / "setups").iterdir():
-                if f.is_file() and not f.is_symlink():
-                    shutil.copyfile(f, dest / "setups" / f.name)
-        (dest / "provenance.json").write_text(json.dumps(prov))
+        try:
+            dest = Path(study["dir"])
+            (dest / OUTPUT).write_bytes(data)
+            if (src / "setups").is_dir() and not (src / "setups").is_symlink():
+                (dest / "setups").mkdir()
+                for f in (src / "setups").iterdir():
+                    if f.is_file() and not f.is_symlink():
+                        shutil.copyfile(f, dest / "setups" / f.name)
+            (dest / "provenance.json").write_text(json.dumps(prov))
+        except BaseException:
+            store.delete_study(study["id"], settings.studies_path())
+            raise
         return {"study_id": study["id"], "job_id": None}
 
     @router.get("/studies/presets/bike", response_model=StudyPresetOut)
