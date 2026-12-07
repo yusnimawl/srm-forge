@@ -11,14 +11,15 @@ vi.mock("@/components/PlotlyPlot", () => ({
   plotTheme: () => ({}),
 }))
 
-import { GalleryPlots, NOTE } from "./GalleryPlots"
+import { GalleryPlots, NOTE, type Ranges } from "./GalleryPlots"
 import { OLD_LINE, RATED_LINE, cleanup, render } from "./testKit"
 
 cleanup()
 const lines = [RATED_LINE, { ...OLD_LINE, n: 2, key: "k2", feasible: false, torque_nm: 100 } as Line, { ...OLD_LINE, n: 3, key: "k3", pole_set: "6/4" } as Line]
+let ranges: Ranges = { mass: null, torque: null, power: null, ripple: null }
 const plots = (mode: "scatter" | "parallel") => {
   seen.length = 0
-  return render(<GalleryPlots lines={lines} x="mass" y="torque" colour="power" mode={mode} selected={new Set()} onBrush={() => {}} onPick={() => {}} />)
+  return render(<GalleryPlots lines={lines} ranges={ranges} x="mass" y="torque" colour="power" mode={mode} selected={new Set()} onBrush={() => {}} onPick={() => {}} />)
 }
 
 describe("GalleryPlots", () => {
@@ -38,5 +39,15 @@ describe("GalleryPlots", () => {
     const dims = (seen.at(-1)!.data[0] as { dimensions: { label: string }[] }).dimensions.map((d) => d.label)
     expect(dims).not.toContain("Ripple")
     expect(dims).toContain("Mass")
+  })
+  it("draws a filter range as the axis brush, in display units", () => {
+    ranges = { mass: [10, 20], torque: null, power: [1000, Infinity], ripple: null }
+    plots("parallel")
+    const dims = (seen.at(-1)!.data[0] as { dimensions: { label: string; constraintrange?: number[]; values: number[] }[] }).dimensions
+    expect(dims.find((d) => d.label === "Mass")!.constraintrange).toEqual([10, 20])
+    expect(dims.find((d) => d.label === "Torque")!.constraintrange).toBeUndefined()
+    const power = dims.find((d) => d.label === "Power")!
+    expect(power.constraintrange).toEqual([1, Math.max(...power.values)])
+    ranges = { mass: null, torque: null, power: null, ripple: null }
   })
 })

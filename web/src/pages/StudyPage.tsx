@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { errorMessage } from "@/lib/errorMessage"
-import { GOALS, GOAL_INFO, applyFilters, latestByKey, sortLines, type Filters, type Goal, type SortKey } from "@/lib/study"
+import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, type Filters, type Goal, type SortKey } from "@/lib/study"
 
 const NO_RANGES = Object.fromEntries(GOALS.map((g) => [g, null])) as Ranges
 const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
@@ -87,8 +87,10 @@ export function StudyPage() {
   const [compare, setCompare] = useState(false)
 
   const all = useMemo(() => latestByKey(held ?? ev.lines), [held, ev.lines])
-  const newCount = held ? latestByKey(ev.lines).length - all.length : 0
+  const newCount = held ? ev.lines.length - held.length : 0   // lines only append, so this counts new and re-rated lines
   const shown = useMemo(() => sortLines(applyFilters(all, filters), sort, asc), [all, filters, sort, asc])
+  // the parallel plot keeps every line the other filters pass, so a brush greys nothing out and the axes keep their scale
+  const unranged = useMemo(() => applyFilters(all, { ...filters, ranges: NO_RANGES }), [all, filters])
   const goals = useMemo(() => goalsWithValues(all), [all])
   const poleSets = [...new Set(all.map((l) => l.pole_set).filter((p): p is string => !!p))].sort()
   const ratios = [...new Set(all.map((l) => l.ratio).filter((r): r is number => r != null))].sort((a, b) => a - b)
@@ -102,9 +104,13 @@ export function StudyPage() {
     setSelected((s) => (on ? [...s, key] : s.filter((k) => k !== key)))
   }
   const cases = useMutation({
-    mutationFn: async () => { for (const l of chosen) await openAsCase(id, l.key) },
-    onSuccess: () => navigate("/cases"),
-    onError: (e) => toast.error(errorMessage(e)),
+    mutationFn: () => openEach(chosen, (k) => openAsCase(id, k), errorMessage),
+    onSuccess: (r) => {
+      const text = openSummary(chosen.length, r)
+      if (r.failed.length) toast.error(text)
+      else toast.success(text)
+      if (r.opened > 0) navigate("/cases")
+    },
   })
   const brush = (changed: Partial<Ranges>) => setFilters((f) => ({ ...f, ranges: { ...f.ranges, ...changed } }))
   const goalOptions = GOALS.map((g) => [g, GOAL_INFO[g].label] as [string, string])
@@ -122,7 +128,7 @@ export function StudyPage() {
         <Pick id="f-pole" label="Pole set" value={filters.poleSet} options={[[ALL, "All"], ...poleSets.map((p) => [p, p] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, poleSet: v }))} />
         <Pick id="f-ratio" label="Ratio" value={String(filters.ratio)} options={[[ALL, "All"], ...ratios.map((r) => [String(r), String(r)] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, ratio: v === ALL ? ALL : Number(v) }))} />
         <Pick id="f-sort" label="Sort" value={sort} options={SORTS} onChange={(v) => setSort(v as SortKey)} />
-        <Button variant="outline" className="min-h-11" onClick={() => setAsc((a) => !a)} aria-label={asc ? "Ascending, switch to descending" : "Descending, switch to ascending"}>
+        <Button variant="outline" className="min-h-11" onClick={() => setAsc((a) => !a)}>
           {asc ? <ArrowUpNarrowWide data-icon="inline-start" /> : <ArrowDownNarrowWide data-icon="inline-start" />}{asc ? "Low first" : "High first"}
         </Button>
         <RangesPopover goals={goals} ranges={filters.ranges} onChange={(g, r) => brush({ [g]: r })} />
@@ -138,7 +144,7 @@ export function StudyPage() {
           <ToggleGroupItem value="parallel" className="min-h-11">Parallel</ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <GalleryPlots lines={shown} {...axes} mode={mode} selected={new Set(selected)} onBrush={brush} onPick={openSheet} />
+      <GalleryPlots lines={mode === "parallel" ? sortLines(unranged, sort, asc) : shown} ranges={filters.ranges} {...axes} mode={mode} selected={new Set(selected)} onBrush={brush} onPick={openSheet} />
 
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Designs</h2>

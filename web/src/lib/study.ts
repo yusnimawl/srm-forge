@@ -108,3 +108,16 @@ export function marginWarning(margin: number, stackTarget: number): string | nul
     ? `below ${stackTarget.toFixed(3)} the 12 % loss-torque allowance is not covered`
     : null
 }
+
+/** Opens each design in turn; one failure does not stop the rest. */
+export async function openEach(lines: Line[], open: (key: string) => Promise<unknown>, reason: (e: unknown) => string) {
+  let opened = 0
+  const failed: string[] = []
+  for (const l of lines) {
+    try { await open(l.key); opened++ } catch (e) { failed.push(`${designName(l)}: ${reason(e)}`) }
+  }
+  return { opened, failed }
+}
+
+export const openSummary = (total: number, r: { opened: number; failed: string[] }): string =>
+  r.failed.length ? `${r.opened} of ${total} opened; failed: ${r.failed.join("; ")}` : `${r.opened} of ${total} opened`

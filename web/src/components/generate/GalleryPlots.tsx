@@ -17,8 +17,8 @@ const title = (g: Goal) => (GOAL_INFO[g].unit ? `${GOAL_INFO[g].label} (${GOAL_I
 /** The goals with at least one finite value among the lines. */
 export const goalsWithValues = (lines: Line[]): Goal[] => GOALS.filter((g) => lines.some((l) => disp(l, g) != null))
 
-export function GalleryPlots({ lines, x, y, colour, mode, selected, onBrush, onPick }: {
-  lines: Line[]; x: Goal; y: Goal; colour: Goal; mode: "scatter" | "parallel"; selected: ReadonlySet<string>
+export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBrush, onPick }: {
+  lines: Line[]; ranges: Ranges; x: Goal; y: Goal; colour: Goal; mode: "scatter" | "parallel"; selected: ReadonlySet<string>
   onBrush: (changed: Partial<Ranges>) => void; onPick: (key: string) => void
 }) {
   const c = useColors()
@@ -70,13 +70,20 @@ export function GalleryPlots({ lines, x, y, colour, mode, selected, onBrush, onP
       type: "parcoords",
       line: { color: rows.map((l) => disp(l, colour) ?? 0), colorscale: INFERNO_SCALE, showscale: true, colorbar: { title: { text: title(colour) }, tickfont: { color: c.muted } } },
       labelfont: { color: c.fg, size: 12 }, tickfont: { color: c.muted, size: 11 }, rangefont: { color: c.muted, size: 11 },
-      dimensions: goals.map((g) => ({ label: GOAL_INFO[g].label, values: rows.map((l) => disp(l, g)) })),
+      dimensions: goals.map((g) => {
+        const values = rows.map((l) => disp(l, g) as number)
+        const r = ranges[g]
+        const sc = GOAL_INFO[g].scale
+        // the brush mirrors the filter range, so the popover and the plot share one source; an open side takes the data edge
+        const range = r && values.length ? [Number.isFinite(r[0]) ? r[0] * sc : Math.min(...values), Number.isFinite(r[1]) ? r[1] * sc : Math.max(...values)] : undefined
+        return { label: GOAL_INFO[g].label, values, ...(range ? { constraintrange: range } : {}) }
+      }),
     }]
-  }, [lines, goals, colour, c])
+  }, [lines, goals, colour, ranges, c])
 
   const axis = (g: Goal) => ({ ...theme.xaxis, title: { text: title(g) } })
   const layout = {
-    ...theme, autosize: true, height: 420, uirevision: "keep",
+    ...theme, autosize: true, height: 420, uirevision: JSON.stringify(ranges),
     margin: mode === "scatter" ? { l: 60, r: 10, t: 10, b: 50 } : { l: 50, r: 30, t: 40, b: 20 },
     ...(mode === "scatter" ? { xaxis: axis(x), yaxis: { ...theme.yaxis, title: { text: title(y) } }, legend: { orientation: "h", y: -0.2 }, hovermode: "closest" } : {}),
   } as Partial<Layout>

@@ -59,6 +59,7 @@ export function ProgressStrip({ job, studyId, studyName, spec }: { job: JobOut |
           {offerCopy && spec && <Button className="min-h-11" disabled={copy.isPending} onClick={() => copy.mutate()}>Copy as new study</Button>}
         </div>
       </div>
+      {offerCopy && <p role="status" className="text-sm text-muted-foreground">This study cannot continue: its spec or the program version changed since the first designs were made. Copy it as a new study to run it again.</p>}
       <p aria-live="polite" className="num text-sm">{`designs ${dd}/${dt} · rated ${Number(p.rated_done ?? 0)}/${Number(p.rated_total ?? 0)}`}</p>
       <Progress value={dt > 0 ? dd : null} max={Math.max(dt, 1)} aria-label="Designs done" getAriaValueText={() => `${dd} of ${dt}`}>
         <ProgressValue>{() => `${dd} of ${dt}`}</ProgressValue>

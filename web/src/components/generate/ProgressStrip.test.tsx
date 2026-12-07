@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router"
-import { describe, expect, it } from "vitest"
+import { act } from "react"
+import { describe, expect, it, vi } from "vitest"
 import type { JobOut } from "@/api/client"
 import { ProgressStrip } from "./ProgressStrip"
 import { cleanup, nameOf, render } from "./testKit"
@@ -23,5 +24,14 @@ describe("ProgressStrip", () => {
   it("offers resume for an interrupted study", () => {
     const labels = Array.from(strip(job("interrupted", null)).querySelectorAll("button")).map((b) => b.textContent)
     expect(labels).toContain("Resume")
+  })
+  it("says why on a run_hash conflict and offers a copy", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "run_hash differs: spec changed" }), { status: 409, headers: { "Content-Type": "application/json" } }))))
+    const host = render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ProgressStrip job={job("failed", null)} studyId="s1" studyName="bike" spec={{ name: "bike" } as never} /></MemoryRouter></QueryClientProvider>)
+    await act(async () => { Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Resume")!.click() })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(host.textContent).toContain("spec or the program version changed")
+    expect(Array.from(host.querySelectorAll("button")).map((b) => b.textContent)).toContain("Copy as new study")
+    vi.unstubAllGlobals()
   })
 })
