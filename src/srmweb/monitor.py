@@ -95,13 +95,21 @@ def read_disks(paths: dict[str, Path], stops: dict[str, int]) -> list[dict]:
     groups: dict[int, dict] = {}
     for label, path in paths.items():
         probe = path
-        while not probe.exists() and probe != probe.parent:
-            probe = probe.parent
-        dev = os.stat(probe).st_dev
-        if dev not in groups:
-            vfs = os.statvfs(probe)
-            groups[dev] = {"labels": [], "paths": [], "free_bytes": vfs.f_bavail * vfs.f_frsize,
-                           "total_bytes": vfs.f_blocks * vfs.f_frsize, "stop_bytes": None}
+        try:
+            while True:
+                try:
+                    dev = os.stat(probe).st_dev
+                    break
+                except FileNotFoundError:
+                    if probe == probe.parent:
+                        raise
+                    probe = probe.parent
+            if dev not in groups:
+                vfs = os.statvfs(probe)
+                groups[dev] = {"labels": [], "paths": [], "free_bytes": vfs.f_bavail * vfs.f_frsize,
+                               "total_bytes": vfs.f_blocks * vfs.f_frsize, "stop_bytes": None}
+        except OSError:
+            continue  # an unreadable path (permissions) drops that label rather than failing the route
         g = groups[dev]
         g["labels"].append(label)
         g["paths"].append(str(path))

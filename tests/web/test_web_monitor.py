@@ -78,3 +78,22 @@ def test_monitor_route_reads_files_only(tmp_path, monkeypatch):
         body = client.get("/api/monitor").json()
     assert [lane["lane"] for lane in body["lanes"]] == ["main", "quick", "study"]
     assert body["units"][0]["own"] is True and body["machine"]["cpus"] == 2
+
+
+def test_unreadable_disk_path_is_skipped_and_route_answers(tmp_path, monkeypatch):
+    import os
+    real = os.stat
+
+    def stat(p, *a, **k):
+        if "locked" in str(p):
+            raise PermissionError(13, "denied")
+        return real(p, *a, **k)
+
+    monkeypatch.setattr("os.stat", stat)
+    rows = read_disks({"map cache": tmp_path / "locked" / "cache", "study cache": tmp_path}, {})
+    assert [r["labels"] for r in rows] == [["study cache"]]
+    tree(tmp_path / "root", {"srm-web.service": UNIT})
+    monkeypatch.setattr("srmweb.monitor.ROOT", tmp_path / "root")
+    s = Settings("127.0.0.1", 8000, tmp_path / "a.db", tmp_path / "locked" / "cache", 1, None, 10, tmp_path)
+    with TestClient(create_app(s)) as client:
+        assert client.get("/api/monitor").status_code == 200
