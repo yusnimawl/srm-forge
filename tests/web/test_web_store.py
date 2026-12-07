@@ -287,8 +287,8 @@ def test_study_record_and_folder(tmp_path):
     store.set_study_job(s["id"], "j1")
     assert store.get_study(s["id"])["job_id"] == "j1"
     assert [x["id"] for x in store.list_studies()] == [s["id"]]
-    assert store.delete_study(s["id"]) and not Path(s["dir"]).exists()
-    assert not store.delete_study(s["id"]) and store.get_study(s["id"]) is None
+    assert store.delete_study(s["id"], tmp_path / "studies") and not Path(s["dir"]).exists()
+    assert not store.delete_study(s["id"], tmp_path / "studies") and store.get_study(s["id"]) is None
     with pytest.raises(ValueError, match="origin"):
         store.create_study(name="x", origin="bogus", spec=None, root=tmp_path / "studies")
 
@@ -308,3 +308,26 @@ def test_recent_design_seconds_by_preset(tmp_path):
     assert store.recent_design_seconds("screening", 2) == [30.0, 20.0]
     assert store.recent_design_seconds("screening", 5) == [30.0, 20.0, 10.0]
     assert store.recent_design_seconds("full") == [500.0]
+
+
+def test_recent_design_seconds_skips_broken_file(tmp_path):
+    store = Store(tmp_path / "a.db")
+    root = tmp_path / "studies"
+    spec = {"settings": {"preset": "screening"}}
+    good = store.create_study(name="g", origin="run", spec=spec, root=root)
+    (Path(good["dir"]) / "search.jsonl").write_text('{"kind": "design", "seconds": 4.0}\n')
+    bad = store.create_study(name="b", origin="import", spec=spec, root=root)
+    (Path(bad["dir"]) / "search.jsonl").write_text('{"kind": "design", "seconds": 1.0}\nnot json\n[1]\n')
+    assert store.recent_design_seconds("screening") == [4.0]
+
+
+def test_delete_study_keeps_folder_outside_root(tmp_path):
+    store = Store(tmp_path / "a.db")
+    s = store.create_study(name="x", origin="run", spec=None, root=tmp_path / "studies")
+    outside = tmp_path / "precious"
+    outside.mkdir()
+    with closing(sqlite3.connect(store.path)) as con:
+        con.execute("UPDATE studies SET dir = ?", (str(outside),))
+        con.commit()
+    assert store.delete_study(s["id"], tmp_path / "studies")
+    assert outside.is_dir() and store.get_study(s["id"]) is None

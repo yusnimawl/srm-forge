@@ -352,14 +352,16 @@ class Store:
         with self._db() as con:
             con.execute("UPDATE studies SET job_id = ? WHERE id = ?", (job_id, study_id))
 
-    def delete_study(self, study_id: str) -> bool:
-        """Remove the record and its folder; the map cache is not touched."""
+    def delete_study(self, study_id: str, root: Path) -> bool:
+        """Remove the record, and its folder only when that is `root / study_id`; the map cache is not touched."""
         study = self.get_study(study_id)
         if study is None:
             return False
         with self._db() as con:
             con.execute("DELETE FROM studies WHERE id = ?", (study_id,))
-        shutil.rmtree(study["dir"], ignore_errors=True)
+        folder = Path(study["dir"]).resolve()
+        if folder.name == study_id and folder.parent == Path(root).resolve():
+            shutil.rmtree(folder, ignore_errors=True)
         return True
 
     def recent_design_seconds(self, preset: str, n: int = 20) -> list[float]:
@@ -369,8 +371,12 @@ class Store:
         for study in self.list_studies():
             if ((study["spec"] or {}).get("settings") or {}).get("preset") != preset:
                 continue
-            lines = read_lines(Path(study["dir"]) / "search.jsonl")
-            out += [d["seconds"] for d in lines if d.get("kind") == "design" and "seconds" in d][::-1]
+            try:
+                lines = read_lines(Path(study["dir"]) / "search.jsonl")
+            except (ValueError, OSError):
+                continue    # an unreadable imported file does not spoil the estimate
+            out += [d["seconds"] for d in lines
+                    if isinstance(d, dict) and d.get("kind") == "design" and "seconds" in d][::-1]
             if len(out) >= n:
                 break
         return out[:n]
