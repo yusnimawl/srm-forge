@@ -136,6 +136,18 @@ Side step before R3 (2026-10-18): UI polish — SRM logo and favicon, motor-shap
 - [ ] Live search view while the search runs (owner, 2026-11-06): the options graph filling in map by map with the front redrawn, the design being mapped (outline and its map grid filling in), the stage-1 funnel counts, where the optimiser looks next, and a ticker of finished designs with their binding limit. Only data the job already makes; a still view under `prefers-reduced-motion`
 - Done when: requirements in → ranked recommendations with reasons out, on a stated compute budget.
 
+**R7 rescoped as the "Generate" programme (owner, 2026-12-06 and 2026-12-07; research `reports/SRM multi objective optimisation.md`; design doc to follow in `docs/superpowers/specs/`).** The owner wants an Autodesk-style generative design workflow before ordering: set the box, goals and margin, press Generate, browse a gallery of finished designs. Decisions:
+- Four separate goals: lower weight, higher torque, higher power, lower ripple (weight and torque not merged, so the optimiser chooses the stack length).
+- Ripple: peak-to-peak over mean shaft torque over one stroke of the simulated drive, at base speed with the required peak torque and at top speed with the required peak power; the design's ripple is the larger.
+- The required torque and power are a hard minimum (the "load"); a margin slider 1.00 to 1.30, default 1.232, plays the part of Autodesk's safety factor.
+- A generic study (any requirements, the car later) with an optional ratio sweep (ratios x coolings x seeds); a "Bike" preset fills in today's bike spec.
+- Everything runs from the web: long studies get their own queue (one study at a time; Evaluate keeps working); `python -m srmapp.bike_search` becomes a thin client of the web API (token `~/.srmweb_token`), no direct-run path; the 2026-12-05 full search finishes as is and is imported as a finished study.
+- Gallery: card per design (lamination thumbnail, pole set, OD x stack, mass, torque, power, ripple, rated kW/kg when rated, feasibility chip, binding limit); scatter of any two goals coloured by a third, parallel coordinates of all four, filters; open as case, compare up to 6, export setup or DXF; cards appear live with a progress strip (stage, designs done, ETA, current outline).
+- Thermal rating: the top N designs after the EM stage (default 5), rated and unrated marked.
+- Stages, one plan each, merged in order: (1) Generate page and gallery on today's engine; (2) the four goals and a stack sweep per mapped cross-section (exact restack, no new field solve); (3) Bayesian optimiser (Ax with BoTorch, qLogNEHVI, seeded with earlier results; a 4-night test against random sampling); (4) organic shapes: spline pole outlines as optimiser variables (stator first), the test-only 2D rotor elastic FE moved into the tool as the stress check for any rotor shape, and a Refine action that removes low-flux rotor iron (the owner's field-grown rotor) under the stress check. True topology optimisation is dropped.
+- Ax, BoTorch and the CPU build of PyTorch go into the `web` extra; if they do not install on Python 3.14, CI tests the optimiser on 3.12 only.
+- Web work uses the shadcn and modern-web-guidance skills (installed by the owner; to be committed to `.claude/skills/` with their licences).
+
 ### R8 — Control SIL
 - [x] C HAL interface (read currents, read position, set switches, timers)
 - [x] Simulated drivers: asymmetric half-bridge, PWM, dead time
