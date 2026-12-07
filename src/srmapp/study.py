@@ -18,6 +18,7 @@ from typing import Callable, Literal, NamedTuple
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 import srmcore
+from srmcore.materials.library import available_materials
 from srmcore.model.design import Design, RegionMaterials
 from srmapp import __version__ as SRMAPP_VERSION
 from srmapp.case import CaseInputs, evaluate_design, setup_document
@@ -151,6 +152,18 @@ class StudySpec(BaseModel):
         bad = [k for k in v if k not in STUDY_SETTING_KEYS]
         if bad:
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
+        if "materials" in v:
+            m = v["materials"]
+            if not isinstance(m, dict) or set(m) - set(RegionMaterials.model_fields):
+                raise ValueError("settings.materials must be a dict of region names (stator, rotor, shaft, coil)")
+            unknown = [x for x in m.values() if x not in available_materials()]
+            if unknown:
+                raise ValueError(f"settings.materials names unknown materials: {unknown}")
+        if "pole_sets" in v:
+            p = v["pole_sets"]
+            if not isinstance(p, (list, tuple)) or not all(
+                    isinstance(t, (list, tuple)) and len(t) == 3 and all(type(n) is int for n in t) for t in p):
+                raise ValueError("settings.pole_sets must be a list of [stator poles, rotor poles, phases]")
         return v
 
     @field_validator("margin")
@@ -161,7 +174,10 @@ class StudySpec(BaseModel):
         settings = info.data["settings"]
         if not settings.get("stack_solve"):
             raise ValueError("margin needs settings.stack_solve")
-        resolved = _search_settings(settings, 0).resolved_margin
+        try:
+            resolved = _search_settings(settings, 0).resolved_margin
+        except (TypeError, KeyError, ValueError) as e:
+            raise ValueError(f"settings do not build: {e}") from e
         if v < resolved - 1e-9:
             raise ValueError(f"margin {v:.3f} is below the feasibility margin {resolved:.3f}")
         return v

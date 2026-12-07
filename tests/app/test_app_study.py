@@ -158,3 +158,11 @@ def test_margin_below_feasibility_is_refused():
     with pytest.raises(ValidationError, match="1.050") as exc:
         StudySpec(**{**SWEEP, "margin": 1.02, "settings": {"preset": "screening", "stack_solve": True}})
     assert exc.value.errors()[0]["loc"] == ("margin",)
+
+
+@pytest.mark.parametrize("bad", [dict(materials={"stator": "nope", "rotor": "nope"}), dict(materials=[1]),
+                                 dict(pole_sets=5), dict(pole_sets=[[8, 6]])])
+@pytest.mark.parametrize("margin", [None, 1.2])
+def test_bad_materials_and_pole_sets_are_validation_errors(bad, margin):
+    with pytest.raises(ValidationError):
+        StudySpec(**{**SWEEP, "margin": margin, "settings": {"stack_solve": True, **bad}})
