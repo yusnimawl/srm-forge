@@ -12,7 +12,10 @@ test("unit verdicts", () => {
   expect(unitVerdict({ ...U, memory_bytes: 20 * GiB }).word).toBe("slowed")
   expect(unitVerdict(U, { ...U, soft_hits: 7290 }).word).toBe("slowed")   // hits rose since the last read
   expect(unitVerdict({ ...U, swap_bytes: 4096 }).word).toBe("using swap")
-  expect(unitVerdict({ ...U, oom_kills: 1 })).toEqual({ level: "critical", word: "hard limit hit" })
+  expect(unitVerdict({ ...U, oom_kills: 1 }, U)).toEqual({ level: "critical", word: "hard limit hit" })   // rose since the last read
+  expect(unitVerdict({ ...U, hard_hits: 3 }, { ...U, hard_hits: 2 }).level).toBe("critical")
+  expect(unitVerdict({ ...U, hard_hits: 3, oom_kills: 1 }, { ...U, hard_hits: 3, oom_kills: 1 }).level).toBe("ok")   // old hits only
+  expect(unitVerdict({ ...U, hard_hits: 3 }).level).toBe("ok")   // first read: no earlier count to compare
   expect(unitVerdict({ ...U, memory_high_bytes: null, memory_max_bytes: null }).word).toBe("no limit")
 })
 test("disk and machine verdicts", () => {

@@ -12,11 +12,13 @@ export type Verdict = { level: Level; word: string }
 const ok = (word = "OK"): Verdict => ({ level: "ok", word })
 const warn = (word: string): Verdict => ({ level: "warn", word })
 
+/** The hit and kill counts are totals since the unit started, so only a rise since `prev` (the last read) counts. */
 export function unitVerdict(u: UnitOut, prev?: UnitOut): Verdict {
-  if ((u.hard_hits ?? 0) > 0 || (u.oom_kills ?? 0) > 0) return { level: "critical", word: "hard limit hit" }
+  const rose = (now?: number | null, before?: number | null) => now != null && before != null && now > before
+  if (prev && (rose(u.hard_hits, prev.hard_hits) || rose(u.oom_kills, prev.oom_kills))) return { level: "critical", word: "hard limit hit" }
   const soft = u.memory_high_bytes
   if (soft != null && u.memory_bytes >= soft) return warn("slowed")
-  if (prev && u.soft_hits != null && prev.soft_hits != null && u.soft_hits > prev.soft_hits) return warn("slowed")
+  if (prev && rose(u.soft_hits, prev.soft_hits)) return warn("slowed")
   if (soft != null && u.memory_bytes >= NEAR_SHARE * soft) return warn("near limit")
   if ((u.swap_bytes ?? 0) > 0) return warn("using swap")
   return soft == null && u.memory_max_bytes == null ? ok("no limit") : ok()
