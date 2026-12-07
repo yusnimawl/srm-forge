@@ -25,6 +25,7 @@
 - Comments explain the code as it is now, never task or plan history.
 - Ad-hoc scripts that build maps or scan windings need `if __name__ == "__main__":`.
 - In a git worktree, run tests with `PYTHONPATH=src` (the shared `.venv` imports the main checkout otherwise).
+- While the `bike-full` service runs, run only the test files a task touches (and `tests/app/test_app_layering.py`), never the whole suite locally; CI runs the whole suite. The search's memory reached its 20 GB soft limit (2026-12-07: 7297 soft-limit events, no kill, no swap), so about 10 GB is left at its peaks.
 - While the `bike-full` service runs (until its log shows the last ratio rated, about Tue 8 Dec 2026), nothing in this plan changes Python code in the main checkout: no merge, no pull of code into `/home/server/srm-forge`. Its spawn workers import `srmapp` from that checkout, so a merge mid-run would mix two code versions in one search.
 
 ## Review Focus
