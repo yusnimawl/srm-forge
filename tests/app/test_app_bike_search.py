@@ -5,7 +5,7 @@ import json
 import math
 import os
 import shutil
-import srmapp.bike_search
+import srmapp.study
 import signal
 import sys
 from unittest import mock
@@ -15,8 +15,9 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from srmapp.bike_search import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files, MAX_RATING_ATTEMPTS, export_setups, BikeSpec, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, format_report, winners, append_line, design_line, main, read_lines, repair_tail,
-                                requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
+from srmapp.bike_search import BikeSpec, main
+from srmapp.study import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files, MAX_RATING_ATTEMPTS, export_setups, DesignLine, RunKey, FINALISTS_PENDING, NO_FINALISTS, RunHashMismatch, format_report, winners, append_line, design_line, read_lines, repair_tail,
+                          requirements_for, finalist_inputs, run_all, run_hash, run_keys, settings_for, summary_line)
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
 from srmapp.cooling import CoolingSetup, EndSpray
@@ -34,19 +35,23 @@ NAN = float("nan")
 
 @pytest.fixture(autouse=True)
 def _enough_disk(monkeypatch):   # the test disk is small; tests of the low-disk stop patch it again
-    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda cache_dir: None)
+    monkeypatch.setattr("srmapp.study.disk_low", lambda cache_dir: None)
 
 
 REQ = dict(peak_power_w=30_000.0, bus_voltage_v=300.0, max_bus_voltage_v=420.0, max_outer_diameter_m=0.200,
            max_length_m=0.18, phase_current_a=170.0, switching_frequency_hz=20_000.0, continuous_power_w=12_000.0)
 
 
+BIKE = dict(loss_only=True, wheel_rpm=1326.0, base_share=1 / 3, requirements=REQ, ratios=(8, 15),
+            coolings={"jacket": CoolingSetup()}, seeds=(0, 1), settings=dict(shortlist=10, preset="screening"))
+
+
 def spec(**kw):
-    d = dict(wheel_rpm=1326.0, base_share=1 / 3, requirements=REQ, ratios=(8, 15),
+    d = dict(loss_only=True, wheel_rpm=1326.0, base_share=1 / 3, requirements=REQ, ratios=(8, 15),
              coolings={"jacket": CoolingSetup(), "jacket_spray": CoolingSetup(end_spray=EndSpray(inlet_c=60.0, flow_m3s=1e-5))},
              seeds=(0, 1), settings=dict(shortlist=10, preset="screening"))
     d.update(kw)
-    return BikeSpec(**d)
+    return BikeSpec(**d).to_study("t")
 
 
 def test_requirements_for_matches_bound_share_bike():
@@ -56,9 +61,9 @@ def test_requirements_for_matches_bound_share_bike():
 
 def test_spec_rejects_derived_fields():
     with pytest.raises(ValidationError):
-        spec(requirements={**REQ, "max_speed_rpm": 1.0})
+        BikeSpec(**{**BIKE, "requirements": {**REQ, "max_speed_rpm": 1.0}})
     with pytest.raises(ValidationError):
-        spec(settings={"seed": 3})
+        BikeSpec(**{**BIKE, "settings": {"seed": 3}})
 
 
 def test_run_keys_order():
@@ -78,7 +83,7 @@ def test_run_hash_changes_with_requirements_and_settings():
 
 
 def test_spec_takes_stack_solve():
-    smoke = BikeSpec.model_validate_json(Path("examples/bike_search_smoke.json").read_text())
+    smoke = BikeSpec.model_validate_json(Path("examples/bike_search_smoke.json").read_text()).to_study("t")
     s = settings_for(smoke, 0)
     assert s.stack_solve and s.rated_allowance == RATED_ALLOWANCE
     off = smoke.model_copy(update={"settings": {k: v for k, v in smoke.settings.items() if k != "stack_solve"}})
@@ -87,7 +92,7 @@ def test_spec_takes_stack_solve():
 
 
 def test_full_spec_takes_stack_solve():
-    assert settings_for(BikeSpec.model_validate_json(Path("examples/bike_search.json").read_text()), 0).stack_solve
+    assert settings_for(BikeSpec.model_validate_json(Path("examples/bike_search.json").read_text()).to_study("t"), 0).stack_solve
 
 
 def test_design_line_round_trip(srm_8_6):
@@ -139,13 +144,17 @@ def test_read_lines_bad_terminated_last_line_raises_and_repair_keeps_it(tmp_path
     assert p.read_text().endswith("not json\n")
 
 
-def _bspec(**kw):
-    d = dict(wheel_rpm=9000.0, base_share=1 / 3, requirements=dict(peak_power_w=kw.pop("peak_power_w", 630.0)),
+def _bike(**kw):
+    d = dict(loss_only=True, wheel_rpm=9000.0, base_share=1 / 3, requirements=dict(peak_power_w=kw.pop("peak_power_w", 630.0)),
              ratios=(1.0,), coolings={"jacket": CoolingSetup(),
                                       "jacket_spray": CoolingSetup(end_spray=EndSpray(inlet_c=60.0, flow_m3s=1e-5))},
              seeds=(1,), settings=dict(n_candidates=12, shortlist=3))
     d.update(kw)
     return BikeSpec(**d)
+
+
+def _bspec(**kw):
+    return _bike(**kw).to_study("t")
 
 
 class Fake:
@@ -165,7 +174,8 @@ class Fake:
 
 
 def _run(tmp_path, spec, fake, stop=lambda: False):
-    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=fake):
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=fake), \
+            mock.patch("srmapp.study.evaluate_design", side_effect=FakeRate()):
         return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
 
 
@@ -176,7 +186,7 @@ def _lines(tmp_path):
 def test_run_writes_one_line_per_design_and_a_summary_per_run(tmp_path):
     assert _run(tmp_path, _bspec(), Fake())
     lines = _lines(tmp_path)
-    assert [x["kind"] for x in lines] == ["design"] * 3 + ["run"] + ["design"] * 3 + ["run"]
+    assert [x["kind"] for x in lines] == ["design"] * 3 + ["run"] + ["design"] * 3 + ["run"] + ["rated"] * 6
 
 
 def test_coolings_share_the_designs(tmp_path):
@@ -212,19 +222,19 @@ def test_finished_output_is_not_rerun(tmp_path):
 
 def test_changed_spec_is_refused(tmp_path):
     _run(tmp_path, _bspec(), Fake())
-    with pytest.raises(SystemExit, match="run_hash") as e:
+    with pytest.raises(RunHashMismatch, match="run_hash") as e:
         _run(tmp_path, _bspec(peak_power_w=700.0), Fake())
     assert "1.0" in str(e.value)
 
 
 def _spec_file(tmp_path):
     p = tmp_path / "spec.json"
-    p.write_text(_bspec().model_dump_json())
+    p.write_text(_bike().model_dump_json())
     return str(p)
 
 
 def test_lock_refuses_second_process(tmp_path, monkeypatch):
-    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
     out = tmp_path / "out"
     out.mkdir()
     with open(out / "lock", "w") as fh:
@@ -239,7 +249,7 @@ def test_tmp_cache_dir_refused(tmp_path):
 
 
 def test_sigterm_writes_no_line_for_the_design_in_flight(tmp_path, monkeypatch):
-    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
+    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
     def hook(n):
         if n == 2:
             os.kill(os.getpid(), signal.SIGTERM)
@@ -371,10 +381,9 @@ def test_report_ignores_torn_tail(tmp_path, capsys):
 
 def test_example_specs_load():
     ex = Path(__file__).resolve().parents[2] / "examples"
-    smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text())
-    full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text())
+    smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text()).to_study("t")
+    full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text()).to_study("t")
     assert len(run_keys(smoke)) == 1 and len(run_keys(full)) == 6
-    assert smoke.loss_only and full.loss_only
     assert smoke.finalists == 2 and full.finalists == 5
     assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
 
@@ -393,18 +402,17 @@ class FakeRate:
 
 def _run_loss(tmp_path, spec, rate, stop=lambda: False):
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
-            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+            mock.patch("srmapp.study.evaluate_design", side_effect=rate):
         return run_all(spec, tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=stop)
 
 
 def _lspec(**kw):
-    return _bspec(loss_only=True, finalists=2, coolings={"jacket": CoolingSetup()}, **kw)
+    return _bspec(finalists=2, coolings={"jacket": CoolingSetup()}, **kw)
 
 
 def test_loss_only_spec_sets_the_settings():
-    s = settings_for(_bspec(loss_only=True), 1)
+    s = settings_for(_bspec(), 1)
     assert s.thermal is False and s.loss_only is True
-    assert settings_for(_bspec(), 1).loss_only is False
 
 
 def test_finalists_rated_after_the_ratio(tmp_path):
@@ -442,17 +450,9 @@ def test_failed_finalist_is_not_rated_again(tmp_path):
 
 def test_fewer_feasible_than_finalists(tmp_path):
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake(hook=lambda n: None if n == 1 else "NoStroke")), \
-            mock.patch("srmapp.bike_search.evaluate_design", side_effect=FakeRate()):
+            mock.patch("srmapp.study.evaluate_design", side_effect=FakeRate()):
         assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
     assert len([x for x in _lines(tmp_path) if x["kind"] == "rated"]) == 1
-
-
-def test_rated_mode_has_no_finalist_phase(tmp_path):
-    rate = FakeRate()
-    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
-            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
-        assert run_all(_bspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
-    assert rate.calls == []
 
 
 def test_finalist_inputs_rebuild_the_case(tmp_path):
@@ -494,7 +494,7 @@ def test_export_without_winner_writes_no_winner_file(tmp_path):
 
 def test_export_command_matches_run(tmp_path):
     spec_file = tmp_path / "spec.json"
-    spec_file.write_text(_lspec().model_dump_json())
+    spec_file.write_text(_bike(finalists=2, coolings={"jacket": CoolingSetup()}).model_dump_json())
     out = tmp_path / "out"
     out.mkdir()
     _run_loss(out, _lspec(), FakeRate())
@@ -540,7 +540,7 @@ def test_finalist_inputs_carry_the_search_limits(tmp_path):
 
 def test_loss_only_spec_refuses_a_grid_setting():
     with pytest.raises(ValidationError, match="grid"):
-        _bspec(loss_only=True, settings=dict(grid=1))
+        _bike(settings=dict(grid=1))
 
 
 def test_export_refuses_lines_of_another_spec(tmp_path):
@@ -548,17 +548,6 @@ def test_export_refuses_lines_of_another_spec(tmp_path):
     other = _lspec(requirements=dict(peak_power_w=700.0))
     with pytest.raises(ValueError, match="not written with this spec"):
         export_setups(other, tmp_path)
-
-
-def test_rated_mode_winner_export(tmp_path):
-    class Rated(Fake):
-        def __call__(self, candidate, req, stage, **kw):
-            return dataclasses.replace(super().__call__(candidate, req, stage, **kw), rated_continuous_kw_per_kg=1.0,
-                                       rated_peak_kw_per_kg=1.0)
-    _run(tmp_path, _bspec(coolings={"jacket": CoolingSetup()}), Rated())
-    paths = export_setups(_bspec(coolings={"jacket": CoolingSetup()}), tmp_path)
-    assert _setup_files(tmp_path) == ["setups/r1-jacket-winner.srm-setup.json"]
-    assert [str(p.relative_to(tmp_path)) for p in paths] == _setup_files(tmp_path)
 
 
 def test_partly_rated_finalists_are_pending(tmp_path):
@@ -701,7 +690,7 @@ def test_keep_strokes_leaves_files(tmp_path):
 
     rate = FakeRate(hook)
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
-            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate):
+            mock.patch("srmapp.study.evaluate_design", side_effect=rate):
         assert run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False,
                        keep_strokes=True)
     assert _names(s) == ["f1.npz", "f2.npz", "old.npz"]
@@ -727,8 +716,8 @@ def test_low_disk_stops_before_the_finalist(tmp_path):
         return 1 if f.exists() and '"kind": "run"' in f.read_text() else None
 
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=Fake()), \
-            mock.patch("srmapp.bike_search.evaluate_design", side_effect=rate), \
-            mock.patch("srmapp.bike_search.disk_low", side_effect=low):
+            mock.patch("srmapp.study.evaluate_design", side_effect=rate), \
+            mock.patch("srmapp.study.disk_low", side_effect=low):
         assert not run_all(_lspec(), tmp_path, cache_dir=tmp_path / "cache", workers=1, stop=lambda: False)
     assert not rate.calls
     assert not any(x["kind"] == "rated" for x in _lines(tmp_path))
@@ -745,8 +734,8 @@ def test_search_strokes_pruned_after_the_run_summary(tmp_path):
 
 
 def test_cli_low_disk_message(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("srmapp.bike_search.VOLATILE_ROOT", tmp_path / "volatile")
-    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: 5 * 2**30)
+    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
+    monkeypatch.setattr("srmapp.study.disk_low", lambda c: 5 * 2**30)
     with pytest.raises(SystemExit) as e:
         main(["run", str(_spec_file(tmp_path)), str(tmp_path / "out"), "--cache-dir", str(tmp_path / "c")])
     assert "5 GB free" in str(e.value) and "below 60 GB" in str(e.value)
@@ -789,11 +778,11 @@ def test_stopped_search_strokes_are_pruned_after_the_resume(tmp_path):
 def test_resume_after_low_disk_rates_and_prunes(tmp_path, monkeypatch):
     s = _strokes(tmp_path)
     f = tmp_path / "search.jsonl"
-    monkeypatch.setattr("srmapp.bike_search.disk_low",
+    monkeypatch.setattr("srmapp.study.disk_low",
                         lambda c: 1 if f.exists() and '"kind": "run"' in f.read_text() else None)
     assert not _run_loss(tmp_path, _lspec(), FakeRate())
-    assert srmapp.bike_search.LOW_DISK == [1]
-    monkeypatch.setattr("srmapp.bike_search.disk_low", lambda c: None)
+    assert srmapp.study.LOW_DISK == [1]
+    monkeypatch.setattr("srmapp.study.disk_low", lambda c: None)
     def hook(n):
         (s / f"f{n}.npz").write_bytes(b"x")
 
