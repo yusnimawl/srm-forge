@@ -12,6 +12,9 @@ import { RunsPage } from "@/pages/RunsPage"
 import { CasePage } from "@/pages/CasePage"
 import { CasesPage } from "@/pages/CasesPage"
 import { ServerPage } from "@/pages/ServerPage"
+import { GeneratePage } from "@/pages/GeneratePage"
+import { StudiesPage } from "@/pages/StudiesPage"
+import { StudyPage } from "@/pages/StudyPage"
 
 const queryClient = new QueryClient()
 
@@ -20,7 +23,10 @@ const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
-      { path: "/", element: <Navigate to="/search" replace /> },
+      { path: "/", element: <Navigate to="/generate" replace /> },
+      { path: "/generate", element: <GeneratePage /> },
+      { path: "/studies", element: <StudiesPage /> },
+      { path: "/studies/:id", element: <StudyPage /> },
       { path: "/search", element: <NewSearchPage /> },
       { path: "/runs", element: <RunsPage /> },
       { path: "/runs/:jobId", element: <RunPage /> },

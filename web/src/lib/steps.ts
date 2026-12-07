@@ -10,6 +10,7 @@ const LABELS: Record<string, Record<string, string>> = {
   control: { queued: "Queued", compile: "Compiling the controller", simulate: "Simulating", saved: "Saved" },
   hil_flash: { queued: "Queued", build: "Building the firmware", flash: "Flashing both boards", saved: "Saved" },
   losses: { queued: "Queued", strokes: "Stroke choices", fields: "Field solves", losses: "Losses", saved: "Saved" },
+  study: { queued: "Queued", designs: "Designs", rating: "Rating finalists", saved: "Saved" },
   search: { queued: "Queued", sampling: "Sampling", designs: "Designs", pareto: "Pareto set", saved: "Saved" },
 }
 
@@ -21,9 +22,11 @@ export function fmtSpan(seconds: number): string {
   return s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`
 }
 
-/** "about N min", or "under 1 min" for less than a minute. */
+/** "about N min", "about H h M min" from an hour, or "under 1 min" for less than a minute. */
 export function fmtAbout(seconds: number): string {
-  return seconds < 60 ? "under 1 min" : `about ${Math.round(seconds / 60)} min`
+  if (seconds < 60) return "under 1 min"
+  const min = Math.round(seconds / 60)
+  return min < 60 ? `about ${min} min` : `about ${Math.floor(min / 60)} h ${min % 60} min`
 }
 
 function detailOf(job: JobOut, id: string, active: boolean): string | undefined {
@@ -48,6 +51,16 @@ function detailOf(job: JobOut, id: string, active: boolean): string | undefined 
   }
   if (job.kind === "evaluate" && id === "strokes" && done !== null) return `${done} stroke solves`   // the total is not known up front
   if ((id === "frames" || id === "strokes" || id === "losses") && done !== null && total) return `${done} / ${total}`
+  if (job.kind === "study" && (id === "designs" || id === "rating")) {
+    const dd = num(p.designs_done)
+    const dt = num(p.designs_total)
+    if (dt) {
+      const parts = [`${dd ?? 0} / ${dt} designs`]
+      const rt = num(p.rated_total)
+      if (rt) parts.push(`rated ${num(p.rated_done) ?? 0} / ${rt}`)
+      return parts.join(" · ")
+    }
+  }
   if (id === "designs") {
     const dd = num(p.designs_done)
     const dt = num(p.designs_total)

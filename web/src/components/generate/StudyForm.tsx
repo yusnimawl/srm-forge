@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useNavigate } from "react-router"
+import { useQuery } from "@tanstack/react-query"
+import { toast } from "sonner"
+import { createStudy, type StudyPresetOut } from "@/api/studies"
+import { api, ApiError } from "@/api/client"
+import type { Material } from "@/api/types"
+import { MarginSlider } from "@/components/generate/MarginSlider"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { errorMessage } from "@/lib/errorMessage"
+import { estimateText } from "@/lib/study"
+import {
+  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, formToSpec, issuesByField, specToForm,
+  type StudyFormValues,
+} from "@/lib/studyForm"
+
+export const GENERATE_TITLE_ID = "generate-title"
+
+type Errors = Partial<Record<keyof StudyFormValues | "", string>>
+type SetField = <K extends keyof StudyFormValues>(k: K, value: StudyFormValues[K]) => void
+
+const INPUT = "min-h-11 text-base md:text-sm"   // 16 px below md, so a phone does not zoom on focus
+
+const ids = (name: string) => ({ id: name, error: `${name}-error`, hint: `${name}-hint` })
+const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+
+/** A text or number field; with `unit` the number sits in an input group and the label carries the unit for a screen reader. */
+function Entry({ name, label, unit, hint, value, error, onChange, numeric = true }: {
+  name: keyof StudyFormValues; label: string; unit?: string; hint?: string; value: string; error?: string
+  onChange: (v: string) => void; numeric?: boolean
+}) {
+  const i = ids(kebab(name))
+  const describedBy = [error && i.error, hint && i.hint].filter(Boolean).join(" ") || undefined
+  const props = {
+    id: i.id, value, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy,
+    inputMode: numeric ? ("decimal" as const) : undefined, className: INPUT, onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+  }
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={i.id}>
+        {label}
+        {unit && <span className="sr-only"> in {unit}</span>}
+      </FieldLabel>
+      {unit ? (
+        <InputGroup className="h-11">
+          <InputGroupInput {...props} className={INPUT} />
+          <InputGroupAddon align="inline-end">{unit}</InputGroupAddon>
+        </InputGroup>
+      ) : (
+        <Input {...props} />
+      )}
+      {hint && <FieldDescription id={i.hint}>{hint}</FieldDescription>}
+      {error && <FieldError id={i.error}>{error}</FieldError>}
+    </Field>
+  )
+}
+
+const Section = ({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) => (
+  <Card className={wide ? "md:col-span-2" : undefined}>
+    <CardContent>
+      <FieldSet>
+        <FieldLegend>{title}</FieldLegend>
+        <FieldGroup className="gap-4">{children}</FieldGroup>
+      </FieldSet>
+    </CardContent>
+  </Card>
+)
+
+const seedWords = (text: string): string => {
+  const s = text.split(",").map((t) => t.trim()).filter(Boolean)
+  return s.length < 2 ? `seed ${s[0] ?? "–"}` : `seeds ${s.slice(0, -1).join(", ")} and ${s[s.length - 1]}`
+}
+const count = (text: string) => text.split(",").filter((t) => t.trim() !== "").length
+
+export function StudyForm({ preset }: { preset: StudyPresetOut }) {
+  const [base, setBase] = useState(preset.spec)
+  const [v, setV] = useState<StudyFormValues>(() => specToForm(preset.spec, preset.stack_target))
+  const [errors, setErrors] = useState<Errors>({})
+  const [focusTick, setFocusTick] = useState(0)
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+  const formRef = useRef<HTMLFormElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const materials = useQuery({ queryKey: ["materials"], queryFn: () => api<Material[]>("/api/materials") })
+
+  const set: SetField = (k, value) => {
+    setV((old) => ({ ...old, [k]: value }))
+    setErrors((old) => (k in old ? { ...old, [k]: undefined } : old))
+  }
+  const load = (spec: typeof base) => {
+    setBase(spec)
+    setV(specToForm(spec, preset.stack_target))
+    setErrors({})
+  }
+
+  // After a failed request the first invalid control takes focus; a margin error has no input of its own, so its slider does.
+  useEffect(() => {
+    if (focusTick > 0) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid] input[type="range"]')?.focus()
+  }, [focusTick])
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const { study_id } = await createStudy(formToSpec(v, base, preset.stack_target))
+      navigate(`/studies/${study_id}`)
+    } catch (err) {
+      const found = err instanceof ApiError && Array.isArray(err.detail) ? issuesByField(err.detail) : { "": errorMessage(err) }
+      setErrors(found)
+      if (BUDGET_FIELDS.some((k) => found[k])) setBudgetOpen(true)
+      setFocusTick((t) => t + 1)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function importSetup(file: File) {
+    try {
+      const raw = JSON.parse(await file.text()) as Record<string, unknown>
+      if ("wheel_rpm" in raw) load(bikeToStudy(raw, file.name.replace(/\.json$/, "")))
+      else if (raw && typeof raw.requirements === "object" && Array.isArray(raw.seeds)) load(raw as unknown as typeof base)
+      else throw new Error("not a bike spec or a study spec")
+    } catch (err) {
+      toast.error(`${file.name}: ${err instanceof Error ? err.message : "cannot read the file"}`)
+    }
+  }
+
+  const ratios = v.speedMode === "sweep" ? count(v.ratios) : 1
+  const runs = ratios * Math.max(1, +v.jacket) * count(v.seeds)
+  const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratios * Math.max(1, +v.jacket) * (Number(v.finalists) || 0), preset.rating_seconds)
+  const budgetLine = `${v.designs} designs per run, ${seedWords(v.seeds)}, ${v.mesh}, rate top ${v.finalists}`
+  const e = (k: keyof StudyFormValues) => errors[k]
+
+  return (
+    <>
+      <form ref={formRef} aria-labelledby={GENERATE_TITLE_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="preset">Preset</FieldLabel>
+            <Select value="bike" onValueChange={() => { load(preset.spec) }}>
+              <SelectTrigger id="preset" className="min-h-11 w-full"><SelectValue>Bike</SelectValue></SelectTrigger>
+              <SelectContent><SelectGroup><SelectItem value="bike">Bike</SelectItem></SelectGroup></SelectContent>
+            </Select>
+          </Field>
+          <Entry name="name" label="Name" numeric={false} value={v.name} error={e("name")} onChange={(x) => set("name", x)} />
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <Section title="Load (hard minimum)">
+            <Entry name="peakKw" label="Peak power" unit="kW" value={v.peakKw} error={e("peakKw")} onChange={(x) => set("peakKw", x)} />
+            <Entry name="contKw" label="Continuous power" unit="kW" value={v.contKw} error={e("contKw")} onChange={(x) => set("contKw", x)} />
+            <Entry name="busV" label="Bus voltage" unit="V" value={v.busV} error={e("busV")} onChange={(x) => set("busV", x)} />
+            <Entry name="maxBusV" label="Maximum bus voltage" unit="V" value={v.maxBusV} error={e("maxBusV")} onChange={(x) => set("maxBusV", x)} />
+            <Entry name="phaseA" label="Phase current, at most" unit="A" value={v.phaseA} error={e("phaseA")} onChange={(x) => set("phaseA", x)} />
+          </Section>
+
+          <Section title="Box">
+            <Entry name="odMm" label="Outer diameter, at most" unit="mm" value={v.odMm} error={e("odMm")} onChange={(x) => set("odMm", x)} />
+            <Entry name="lengthMm" label="Total length, at most" unit="mm" value={v.lengthMm} error={e("lengthMm")} onChange={(x) => set("lengthMm", x)} />
+            <FieldSet data-invalid={e("poleSets") ? true : undefined}>
+              <FieldLegend variant="label">Pole sets</FieldLegend>
+              <div className="flex flex-wrap gap-x-5">
+                {POLE_SET_OPTIONS.map((o, n) => (
+                  <Field key={o.label} orientation="horizontal" className="w-auto min-h-11 items-center">
+                    <Checkbox
+                      id={`pole-${n}`} checked={v.poleSets.includes(o.label)} aria-invalid={e("poleSets") ? true : undefined}
+                      aria-describedby={e("poleSets") ? "pole-sets-error" : undefined}
+                      onCheckedChange={(on) => set("poleSets", on ? [...v.poleSets, o.label] : v.poleSets.filter((l) => l !== o.label))}
+                    />
+                    <FieldLabel htmlFor={`pole-${n}`}>{o.label}</FieldLabel>
+                  </Field>
+                ))}
+              </div>
+              {e("poleSets") && <FieldError id="pole-sets-error">{e("poleSets")}</FieldError>}
+            </FieldSet>
+            <Field data-invalid={e("material") ? true : undefined}>
+              <FieldLabel htmlFor="material">Material</FieldLabel>
+              <Select value={v.material} onValueChange={(m) => m && set("material", m)}>
+                <SelectTrigger id="material" className="min-h-11 w-full" aria-invalid={e("material") ? true : undefined}
+                  aria-describedby={e("material") ? "material-error" : undefined}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {(materials.data?.map((m) => m.name) ?? [v.material]).map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {e("material") && <FieldError id="material-error">{e("material")}</FieldError>}
+            </Field>
+          </Section>
+
+          <Section title="Speed">
+            <RadioGroup aria-label="Speed mode" value={v.speedMode} onValueChange={(m) => set("speedMode", m as StudyFormValues["speedMode"])}
+              className="flex flex-wrap gap-x-5">
+              {([["sweep", "Ratio sweep"], ["one", "One speed"]] as const).map(([m, label]) => (
+                <Field key={m} orientation="horizontal" className="w-auto min-h-11 items-center">
+                  <RadioGroupItem id={`speed-${m}`} value={m} />
+                  <FieldLabel htmlFor={`speed-${m}`}>{label}</FieldLabel>
+                </Field>
+              ))}
+            </RadioGroup>
+            {v.speedMode === "sweep" ? (
+              <>
+                <Entry name="wheelRpm" label="Wheel speed" unit="r/min" value={v.wheelRpm} error={e("wheelRpm")} onChange={(x) => set("wheelRpm", x)} />
+                <Entry name="baseShare" label="Base speed share of top speed" value={v.baseShare} error={e("baseShare")} onChange={(x) => set("baseShare", x)} />
+                <Entry name="ratios" label="Gear ratios" numeric={false} hint="Comma separated. One run per ratio."
+                  value={v.ratios} error={e("ratios")} onChange={(x) => set("ratios", x)} />
+              </>
+            ) : (
+              <>
+                <Entry name="baseRpm" label="Base speed" unit="r/min" value={v.baseRpm} error={e("baseRpm")} onChange={(x) => set("baseRpm", x)} />
+                <Entry name="topRpm" label="Top speed" unit="r/min" value={v.topRpm} error={e("topRpm")} onChange={(x) => set("topRpm", x)} />
+              </>
+            )}
+          </Section>
+
+          <Section title="Cooling">
+            <Field orientation="horizontal" className="min-h-11 items-center" data-invalid={e("jacket") ? true : undefined}>
+              <Checkbox id="cool-jacket" checked={v.jacket} aria-invalid={e("jacket") ? true : undefined}
+                aria-describedby={e("jacket") ? "jacket-error" : undefined} onCheckedChange={(on) => set("jacket", on)} />
+              <FieldLabel htmlFor="cool-jacket">Jacket</FieldLabel>
+            </Field>
+            {e("jacket") && <FieldError id="jacket-error">{e("jacket")}</FieldError>}
+            <Field orientation="horizontal" data-disabled className="items-start">
+              <Checkbox id="cool-spray" disabled aria-describedby="cool-spray-hint" />
+              <div className="flex flex-col gap-1">
+                <FieldLabel htmlFor="cool-spray">End spray</FieldLabel>
+                <FieldDescription id="cool-spray-hint">Refused: no oil data.</FieldDescription>
+              </div>
+            </Field>
+          </Section>
+
+          <Section title="Margin and budget" wide>
+            <Field data-invalid={e("margin") ? true : undefined}>
+              <MarginSlider value={v.margin} onChange={(m) => set("margin", m)} stackTarget={preset.stack_target} min={preset.resolved_margin} />
+              {e("margin") && <FieldError>{e("margin")}</FieldError>}
+            </Field>
+            <Collapsible open={budgetOpen} onOpenChange={setBudgetOpen}>
+              <CollapsibleTrigger render={<Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left" />}>
+                {budgetLine}
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <FieldGroup className="grid gap-4 pt-4 md:grid-cols-3">
+                  <Entry name="designs" label="Designs per run" value={v.designs} error={e("designs")} onChange={(x) => set("designs", x)} />
+                  <Entry name="seeds" label="Seeds" numeric={false} hint="Comma separated." value={v.seeds} error={e("seeds")} onChange={(x) => set("seeds", x)} />
+                  <Entry name="shortlist" label="Shortlist" value={v.shortlist} error={e("shortlist")} onChange={(x) => set("shortlist", x)} />
+                  <Entry name="perPoleSet" label="Per pole set" value={v.perPoleSet} error={e("perPoleSet")} onChange={(x) => set("perPoleSet", x)} />
+                  <Entry name="finalists" label="Rate top" value={v.finalists} error={e("finalists")} onChange={(x) => set("finalists", x)} />
+                  <FieldSet data-invalid={e("mesh") ? true : undefined}>
+                    <FieldLegend variant="label">Mesh</FieldLegend>
+                    <RadioGroup aria-label="Mesh" value={v.mesh} onValueChange={(m) => set("mesh", m as StudyFormValues["mesh"])} className="flex gap-x-5">
+                      {(["screening", "full"] as const).map((m) => (
+                        <Field key={m} orientation="horizontal" className="w-auto min-h-11 items-center">
+                          <RadioGroupItem id={`mesh-${m}`} value={m} />
+                          <FieldLabel htmlFor={`mesh-${m}`}>{m}</FieldLabel>
+                        </Field>
+                      ))}
+                    </RadioGroup>
+                    {e("mesh") && <FieldError>{e("mesh")}</FieldError>}
+                  </FieldSet>
+                </FieldGroup>
+              </CollapsibleContent>
+            </Collapsible>
+          </Section>
+        </div>
+
+        <div className="sticky bottom-16 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border bg-card p-3 md:bottom-0">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="num text-sm">{estimate}</p>
+            {errors[""] && <FieldError>{errors[""]}</FieldError>}
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => fileRef.current?.click()}>Import setup</Button>
+            <Button type="submit" className="min-h-11" disabled={busy}>Generate</Button>
+          </div>
+        </div>
+      </form>
+      <input ref={fileRef} type="file" accept=".json,application/json" hidden aria-label="Setup file"
+        onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) void importSetup(f) }} />
+    </>
+  )
+}

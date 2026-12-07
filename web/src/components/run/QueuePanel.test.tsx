@@ -66,6 +66,7 @@ describe("job links", () => {
     expect(jobHref(job("e1", { kind: "evaluate", case_id: "c9" }))).toBe("/cases/c9")
     expect(jobHref(job("a1", { kind: "animate", case_id: "c9" }))).toBe("/cases/c9")
     expect(jobHref(job("e2", { kind: "validate", case_id: null }))).toBe("/runs")
+    expect(jobHref(job("t1", { kind: "study", lane: "study" }))).toBe("/studies")
   })
   it("renders the hrefs", () => {
     const c = render(

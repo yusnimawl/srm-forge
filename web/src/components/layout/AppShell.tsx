@@ -1,13 +1,14 @@
 import { SrmLogo } from "@/components/brand/SrmLogo"
 import { Fragment, type ComponentType } from "react"
 import { NavLink, Outlet } from "react-router"
-import { Layers, List, Search, Settings } from "lucide-react"
+import { Layers, List, Search, Settings, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ServerChip } from "@/components/monitor/ServerChip"
 
 type Item = { label: string; to: string; icon: ComponentType<{ className?: string }> }
 
 const ITEMS: Item[] = [
+  { label: "Generate", to: "/generate", icon: Sparkles },
   { label: "New search", to: "/search", icon: Search },
   { label: "Runs", to: "/runs", icon: List },
   { label: "Cases", to: "/cases", icon: Layers },
