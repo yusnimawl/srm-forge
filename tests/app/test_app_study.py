@@ -123,3 +123,31 @@ def test_check_cache_dir_refuses_volatile(tmp_path, monkeypatch):
     monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path)
     with pytest.raises(ValueError, match="persistent"):
         check_cache_dir(tmp_path / "c")
+
+
+STACK = STUDY.model_copy(update={"settings": dict(n_candidates=12, shortlist=3, stack_solve=True)})
+REQ_8 = requirements_for(STACK, 1.0, "jacket")
+
+
+def test_default_margin_keeps_hash_and_target():
+    a = settings_for(STACK, 0)
+    b = settings_for(STACK.model_copy(update={"margin": 1.232}), 0)
+    assert a.stack_target_override is None and b.stack_target_override is None
+    assert run_hash(REQ_8, a) == run_hash(REQ_8, b)
+    assert a.stack_target == pytest.approx(1.232)
+
+
+def test_margin_moves_stack_target_not_feasibility():
+    s = settings_for(STACK.model_copy(update={"margin": 1.15}), 0)
+    assert s.stack_target == 1.15
+    assert s.resolved_margin == pytest.approx(1.05)
+    assert run_hash(REQ_8, s) != run_hash(REQ_8, settings_for(STACK, 0))
+
+
+def test_override_is_ignored_without_stack_solve():
+    assert SearchSettings(stack_target_override=1.2).stack_target is None
+
+
+def test_margin_needs_stack_solve():
+    with pytest.raises(ValidationError, match="margin"):
+        StudySpec(**{**SWEEP, "margin": 1.2, "settings": {"preset": "screening"}})

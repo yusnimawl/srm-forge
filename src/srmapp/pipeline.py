@@ -45,6 +45,7 @@ class SearchSettings:
 
     stack_solve: bool = False       # solve each design's stack length for the target instead of sampling it
     rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
+    stack_target_override: float | None = field(default=None, repr=False)   # replaces the stack target; feasibility keeps resolved_margin
 
     def __post_init__(self):
         if self.loss_only and self.thermal:
@@ -57,6 +58,8 @@ class SearchSettings:
         """Worst ratio the stack solve aims for; None without `stack_solve`."""
         if not self.stack_solve:
             return None
+        if self.stack_target_override is not None:
+            return self.stack_target_override
         return max(self.resolved_margin, 1 + TORQUE_FLOOR) * (1 + self.rated_allowance)
 
     @property

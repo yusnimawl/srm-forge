@@ -11,7 +11,7 @@ import shutil
 import re
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Literal, NamedTuple
 
@@ -153,6 +153,12 @@ class StudySpec(BaseModel):
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
         return v
 
+    @model_validator(mode="after")
+    def _margin_needs_stack_solve(self):
+        if self.margin is not None and not self.settings.get("stack_solve"):
+            raise ValueError("margin needs settings.stack_solve")
+        return self
+
     @field_validator("seeds")
     @classmethod
     def _seeds(cls, v):
@@ -204,12 +210,19 @@ def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
         extra["materials"] = RegionMaterials(**spec.settings["materials"])
     if "pole_sets" in spec.settings:
         extra["pole_sets"] = tuple(tuple(p) for p in spec.settings["pole_sets"])
-    return SearchSettings(**{**spec.settings, **extra, "thermal": False, "loss_only": True, "seed": seed})
+    st = SearchSettings(**{**spec.settings, **extra, "thermal": False, "loss_only": True, "seed": seed})
+    # the margin sets the stack target only; a value equal to the default target leaves the settings (and the hash) as they were
+    if spec.margin is not None and abs(spec.margin - st.stack_target) > 1e-9:
+        st = replace(st, stack_target_override=spec.margin)
+    return st
 
 
 def run_hash(req: Requirements, settings: SearchSettings) -> str:
     h = hashlib.sha256()
-    for part in (req.model_dump_json(), repr(settings), SRMAPP_VERSION, srmcore.__version__):
+    parts = [req.model_dump_json(), repr(settings), SRMAPP_VERSION, srmcore.__version__]
+    if settings.stack_target_override is not None:
+        parts.append(f"stack_target_override={settings.stack_target_override!r}")
+    for part in parts:
         h.update(part.encode())
         h.update(b"\0")
     return h.hexdigest()
