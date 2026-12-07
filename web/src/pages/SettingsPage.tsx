@@ -5,7 +5,8 @@ import { api, type JobOut } from "@/api/client"
 import { errorMessage } from "@/lib/errorMessage"
 
 type Health = { version: string; srmcore: string }
-type Cache = { path: string; files: number; bytes: number }
+type CacheInfo = { path: string; files: number; bytes: number }
+type Cache = CacheInfo & { study?: CacheInfo }
 type Session = { auth_required: boolean; logged_in: boolean }
 
 const mb = (b: number) => `${(b / 1e6).toFixed(1)} MB`
@@ -22,6 +23,14 @@ export function SettingsPage() {
     mutationFn: () => api<void>("/api/settings/cache", { method: "DELETE" }),
     onSuccess: () => {
       toast.success("Cache cleared")
+      qc.invalidateQueries({ queryKey: ["cache"] })
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const clearStudy = useMutation({
+    mutationFn: () => api<void>("/api/settings/study-cache", { method: "DELETE" }),
+    onSuccess: () => {
+      toast.success("Study cache cleared")
       qc.invalidateQueries({ queryKey: ["cache"] })
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -53,6 +62,27 @@ export function SettingsPage() {
           onClick={() => window.confirm("Delete all cached maps? Later runs will rebuild them.") && clear.mutate()}
         >
           Clear cache
+        </Button>
+        {running && <p className="text-sm text-muted-foreground">Available when no run is active.</p>}
+      </section>
+
+      <section className="space-y-2 rounded-[10px] border border-border bg-card p-4">
+        <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted-foreground">Study cache</h2>
+        {cache.isError ? (
+          <p className="text-destructive">Could not read the study cache.</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {cache.data?.study ? `${cache.data.study.files} files, ${mb(cache.data.study.bytes)}` : "…"}
+            {cache.data?.study && <span className="block break-all">{cache.data.study.path}</span>}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          className="min-h-11"
+          disabled={running || clearStudy.isPending}
+          onClick={() => window.confirm("Delete the study cache? Studies that are not finished will map their designs again.") && clearStudy.mutate()}
+        >
+          Clear study cache
         </Button>
         {running && <p className="text-sm text-muted-foreground">Available when no run is active.</p>}
       </section>

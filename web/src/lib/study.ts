@@ -20,6 +20,9 @@ export function cardNumbers(l: Line) {
   }
 }
 
+/** The plain name of a design: the card button, the Compare box, the sheet title and the compare heads. */
+export const designName = (l: Line): string => `${l.pole_set ?? "–"}, ratio ${l.ratio ?? "–"}, ${l.cooling ?? "–"}, seed ${l.seed ?? "–"}`
+
 /** What limits a feasible design, or why an infeasible one failed. */
 export function bindingText(l: Line): string {
   if (l.binding == null) return DASH
@@ -28,6 +31,14 @@ export function bindingText(l: Line): string {
 
 export const GOALS = ["mass", "torque", "power", "ripple"] as const
 export type Goal = (typeof GOALS)[number]
+
+/** Plain label, unit and display scale (from SI) of each goal. */
+export const GOAL_INFO: Record<Goal, { label: string; unit: string; scale: number }> = {
+  mass: { label: "Mass", unit: "kg", scale: 1 },
+  torque: { label: "Torque", unit: "N·m", scale: 1 },
+  power: { label: "Power", unit: "kW", scale: 1e-3 },
+  ripple: { label: "Ripple", unit: "", scale: 1 },
+}
 
 export function goalValue(l: Line, g: Goal): number | null {
   const v = g === "mass" ? l.mass_kg : g === "torque" ? l.torque_nm : g === "power" ? l.power_w : null

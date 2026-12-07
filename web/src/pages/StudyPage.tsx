@@ -1,3 +1,176 @@
+import { useMemo, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { ArrowDownNarrowWide, ArrowUpNarrowWide } from "lucide-react"
+import { useNavigate, useParams } from "react-router"
+import { toast } from "sonner"
+import { openAsCase, useStudy } from "@/api/studies"
+import { useStudyEvents } from "@/api/useStudyEvents"
+import { CompareTable, COMPARE_MAX } from "@/components/generate/CompareTable"
+import { DesignCard } from "@/components/generate/DesignCard"
+import { DesignSheet } from "@/components/generate/DesignSheet"
+import { GalleryPlots, goalsWithValues, type Ranges } from "@/components/generate/GalleryPlots"
+import { ProgressStrip } from "@/components/generate/ProgressStrip"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { errorMessage } from "@/lib/errorMessage"
+import { GOALS, GOAL_INFO, applyFilters, latestByKey, sortLines, type Filters, type Goal, type SortKey } from "@/lib/study"
+
+const NO_RANGES = Object.fromEntries(GOALS.map((g) => [g, null])) as Ranges
+const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
+const ALL = "all"
+
+function Pick({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor={id}>{label}</label>
+      <Select value={value} onValueChange={(v) => v && onChange(v)}>
+        <SelectTrigger id={id} className="min-h-11 w-auto min-w-28 text-base md:text-sm"><SelectValue>{options.find(([v]) => v === value)?.[1]}</SelectValue></SelectTrigger>
+        <SelectContent><SelectGroup>{options.map(([v, t]) => <SelectItem key={v} value={v}>{t}</SelectItem>)}</SelectGroup></SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+/** A min and a max box per goal, in display units: the keyboard and touch path for the parallel-plot brushes. */
+function RangesPopover({ goals, ranges, onChange }: { goals: Goal[]; ranges: Ranges; onChange: (g: Goal, r: [number, number] | null) => void }) {
+  const set = (g: Goal, side: 0 | 1, text: string) => {
+    const cur = ranges[g] ?? [-Infinity, Infinity]
+    const scale = GOAL_INFO[g].scale
+    const v = text.trim() === "" ? (side === 0 ? -Infinity : Infinity) : Number(text) / scale
+    if (Number.isNaN(v)) return
+    const next: [number, number] = side === 0 ? [v, cur[1]] : [cur[0], v]
+    onChange(g, next[0] === -Infinity && next[1] === Infinity ? null : next)
+  }
+  const shown = (g: Goal, side: 0 | 1) => {
+    const v = ranges[g]?.[side]
+    return v == null || !Number.isFinite(v) ? "" : String(Number((v * GOAL_INFO[g].scale).toPrecision(4)))
+  }
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" className="min-h-11" />}>Ranges</PopoverTrigger>
+      <PopoverContent className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
+        {goals.map((g) => (
+          <div key={g} className="grid grid-cols-[5rem_1fr_1fr] items-center gap-2 text-sm">
+            <span>{GOAL_INFO[g].label}{GOAL_INFO[g].unit && ` (${GOAL_INFO[g].unit})`}</span>
+            {([0, 1] as const).map((side) => (
+              <Input key={side} type="number" inputMode="decimal" className="min-h-11 text-base md:text-sm" aria-label={`${GOAL_INFO[g].label} ${side === 0 ? "minimum" : "maximum"}`}
+                value={shown(g, side)} onChange={(e) => set(g, side, e.target.value)} />
+            ))}
+          </div>
+        ))}
+        <Button variant="ghost" className="min-h-11 self-start" onClick={() => goals.forEach((g) => onChange(g, null))}>Clear ranges</Button>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export function StudyPage() {
-  return <h1 className="text-xl font-semibold tracking-tight">Study</h1>
+  const { id = "" } = useParams()
+  const navigate = useNavigate()
+  const ev = useStudyEvents(id)
+  const study = useStudy(id, ev.job?.active ? 5000 : undefined)
+  const [filters, setFilters] = useState<Filters>({ feasible: false, rated: false, poleSet: ALL, ratio: ALL, ranges: NO_RANGES })
+  const [sort, setSort] = useState<SortKey>("mass")
+  const [asc, setAsc] = useState(true)
+  const [axes, setAxes] = useState<{ x: Goal; y: Goal; colour: Goal }>({ x: "mass", y: "torque", colour: "power" })
+  const [mode, setMode] = useState<"scatter" | "parallel">("scatter")
+  const [held, setHeld] = useState<typeof ev.lines | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
+  const [sheetKey, setSheetKey] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)   // the sheet stays mounted when closed so focus returns to the card button
+  const openSheet = (key: string) => { setSheetKey(key); setSheetOpen(true) }
+  const [compare, setCompare] = useState(false)
+
+  const all = useMemo(() => latestByKey(held ?? ev.lines), [held, ev.lines])
+  const newCount = held ? latestByKey(ev.lines).length - all.length : 0
+  const shown = useMemo(() => sortLines(applyFilters(all, filters), sort, asc), [all, filters, sort, asc])
+  const goals = useMemo(() => goalsWithValues(all), [all])
+  const poleSets = [...new Set(all.map((l) => l.pole_set).filter((p): p is string => !!p))].sort()
+  const ratios = [...new Set(all.map((l) => l.ratio).filter((r): r is number => r != null))].sort((a, b) => a - b)
+  const chosen = all.filter((l) => selected.includes(l.key))
+  const hasSpec = !study.data || !!study.data.spec
+  const name = study.data?.name ?? "Study"
+  const sheetLine = all.find((l) => l.key === sheetKey)
+
+  const select = (key: string, on: boolean) => {
+    if (on && selected.length >= COMPARE_MAX) return toast.error(`Compare takes up to ${COMPARE_MAX} designs`)
+    setSelected((s) => (on ? [...s, key] : s.filter((k) => k !== key)))
+  }
+  const cases = useMutation({
+    mutationFn: async () => { for (const l of chosen) await openAsCase(id, l.key) },
+    onSuccess: () => navigate("/cases"),
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const brush = (changed: Partial<Ranges>) => setFilters((f) => ({ ...f, ranges: { ...f.ranges, ...changed } }))
+  const goalOptions = GOALS.map((g) => [g, GOAL_INFO[g].label] as [string, string])
+
+  return (
+    <div className="flex flex-col gap-4">
+      <title>{`${name} · Study · SRM designer`}</title>
+      <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
+      {study.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(study.error)}</p>}
+      {study.data?.origin !== "import" && <ProgressStrip job={ev.job} studyId={id} studyName={name} spec={study.data?.spec} />}
+
+      <search className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Filter designs">
+        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.feasible} onCheckedChange={(v) => setFilters((f) => ({ ...f, feasible: v === true }))} />Feasible only</label>
+        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.rated} onCheckedChange={(v) => setFilters((f) => ({ ...f, rated: v === true }))} />Rated only</label>
+        <Pick id="f-pole" label="Pole set" value={filters.poleSet} options={[[ALL, "All"], ...poleSets.map((p) => [p, p] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, poleSet: v }))} />
+        <Pick id="f-ratio" label="Ratio" value={String(filters.ratio)} options={[[ALL, "All"], ...ratios.map((r) => [String(r), String(r)] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, ratio: v === ALL ? ALL : Number(v) }))} />
+        <Pick id="f-sort" label="Sort" value={sort} options={SORTS} onChange={(v) => setSort(v as SortKey)} />
+        <Button variant="outline" className="min-h-11" onClick={() => setAsc((a) => !a)} aria-label={asc ? "Ascending, switch to descending" : "Descending, switch to ascending"}>
+          {asc ? <ArrowUpNarrowWide data-icon="inline-start" /> : <ArrowDownNarrowWide data-icon="inline-start" />}{asc ? "Low first" : "High first"}
+        </Button>
+        <RangesPopover goals={goals} ranges={filters.ranges} onChange={(g, r) => brush({ [g]: r })} />
+        <p role="status" className="num text-sm text-muted-foreground">{shown.length} of {all.length} shown</p>
+      </search>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Pick id="p-x" label="x" value={axes.x} options={goalOptions} onChange={(v) => setAxes((a) => ({ ...a, x: v as Goal }))} />
+        <Pick id="p-y" label="y" value={axes.y} options={goalOptions} onChange={(v) => setAxes((a) => ({ ...a, y: v as Goal }))} />
+        <Pick id="p-c" label="colour" value={axes.colour} options={goalOptions} onChange={(v) => setAxes((a) => ({ ...a, colour: v as Goal }))} />
+        <ToggleGroup value={[mode]} onValueChange={(v) => v[0] && setMode(v[0] as "scatter" | "parallel")} variant="outline" aria-label="Plot type">
+          <ToggleGroupItem value="scatter" className="min-h-11">Scatter</ToggleGroupItem>
+          <ToggleGroupItem value="parallel" className="min-h-11">Parallel</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+      <GalleryPlots lines={shown} {...axes} mode={mode} selected={new Set(selected)} onBrush={brush} onPick={openSheet} />
+
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">Designs</h2>
+        <Button variant="outline" className="min-h-11" onClick={() => setHeld(held ? null : ev.lines)}>
+          {held ? `Show ${newCount} new designs` : "Pause updates"}
+        </Button>
+      </div>
+      {ev.lines.length === 0 && <p className="text-sm text-muted-foreground">No designs yet.</p>}
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {shown.map((l) => (
+          <DesignCard key={l.key} studyId={id} line={l} selected={selected.includes(l.key)} onSelect={(on) => select(l.key, on)} onOpen={() => openSheet(l.key)} />
+        ))}
+      </ul>
+
+      {selected.length > 0 && (
+        <div role="group" aria-label="Selected designs" className="sticky bottom-16 z-30 flex flex-wrap items-center gap-2 rounded-[10px] border border-border-strong bg-card p-3 md:bottom-0">
+          <p role="status" className="num mr-auto text-sm">{selected.length} of {COMPARE_MAX} selected</p>
+          <Button className="min-h-11" disabled={chosen.length < 1} onClick={() => setCompare(true)}>Compare</Button>
+          <Button variant="outline" className="min-h-11" disabled={!hasSpec || cases.isPending} onClick={() => cases.mutate()}>Open as cases</Button>
+          <Button variant="ghost" className="min-h-11" onClick={() => setSelected([])}>Clear</Button>
+          {!hasSpec && <p className="w-full text-sm text-muted-foreground">This imported study has no spec</p>}
+        </div>
+      )}
+
+      <Dialog open={compare} onOpenChange={setCompare}>
+        <DialogContent className="max-h-[90svh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto">
+          <DialogTitle>Compare designs</DialogTitle>
+          <DialogDescription className="sr-only">The selected designs side by side</DialogDescription>
+          <CompareTable lines={chosen} />
+        </DialogContent>
+      </Dialog>
+      {sheetLine && <DesignSheet studyId={id} hasSpec={hasSpec} line={sheetLine} open={sheetOpen} onOpenChange={setSheetOpen} />}
+    </div>
+  )
 }
