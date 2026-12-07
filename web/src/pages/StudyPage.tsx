@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowDownNarrowWide, ArrowUpNarrowWide } from "lucide-react"
 import { useNavigate, useParams } from "react-router"
@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { errorMessage } from "@/lib/errorMessage"
-import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, type Filters, type Goal, type SortKey } from "@/lib/study"
+import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, updateCount, type Filters, type Goal, type SortKey } from "@/lib/study"
 
 const NO_RANGES = Object.fromEntries(GOALS.map((g) => [g, null])) as Ranges
 const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
@@ -74,6 +74,10 @@ export function StudyPage() {
   const navigate = useNavigate()
   const ev = useStudyEvents(id)
   const study = useStudy(id, ev.job?.active ? 5000 : undefined)
+  // a resume (here or on the Runs page) gives the study a new job after the stream ended: follow that one
+  const studyJob = study.data?.job?.id
+  const { reopen } = ev
+  useEffect(() => { if (studyJob && ev.job && studyJob !== ev.job.id) reopen() }, [studyJob, ev.job, reopen])
   const [filters, setFilters] = useState<Filters>({ feasible: false, rated: false, poleSet: ALL, ratio: ALL, ranges: NO_RANGES })
   const [sort, setSort] = useState<SortKey>("mass")
   const [asc, setAsc] = useState(true)
@@ -87,7 +91,7 @@ export function StudyPage() {
   const [compare, setCompare] = useState(false)
 
   const all = useMemo(() => latestByKey(held ?? ev.lines), [held, ev.lines])
-  const newCount = held ? ev.lines.length - held.length : 0   // lines only append, so this counts new and re-rated lines
+  const updates = held ? updateCount(held, ev.lines) : 0
   const shown = useMemo(() => sortLines(applyFilters(all, filters), sort, asc), [all, filters, sort, asc])
   // the parallel plot keeps every line the other filters pass, so a brush greys nothing out and the axes keep their scale
   const unranged = useMemo(() => applyFilters(all, { ...filters, ranges: NO_RANGES }), [all, filters])
@@ -149,7 +153,7 @@ export function StudyPage() {
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Designs</h2>
         <Button variant="outline" className="min-h-11" onClick={() => setHeld(held ? null : ev.lines)}>
-          {held ? `Show ${newCount} new designs` : "Pause updates"}
+          {held ? `Show ${updates} ${updates === 1 ? "update" : "updates"}` : "Pause updates"}
         </Button>
       </div>
       {ev.lines.length === 0 && <p className="text-sm text-muted-foreground">No designs yet.</p>}

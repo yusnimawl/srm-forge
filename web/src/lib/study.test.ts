@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { applyFilters, bindingText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, type Filters, type Line } from "./study"
+import { applyFilters, bindingText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, updateCount, type Filters, type Line } from "./study"
 
 const L = (o: Partial<Line>): Line => ({ n: 1, key: "k", ...o }) as Line
 const NONE: Filters = { feasible: false, rated: false, poleSet: "all", ratio: "all", ranges: { mass: null, torque: null, power: null, ripple: null } }
@@ -69,4 +69,14 @@ describe("openEach", () => {
     expect(r).toEqual({ opened: 2, failed: ["8/6, ratio 1, jacket, seed 1: boom"] })
     expect(openSummary(3, r)).toBe("2 of 3 opened; failed: 8/6, ratio 1, jacket, seed 1: boom")
   })
+})
+
+test("updateCount counts new and changed cards, not lines", () => {
+  const a = L({ n: 1, key: "a", kind: "design" }), b = L({ n: 2, key: "b", kind: "design" })
+  const held = [a, b]
+  const rated = L({ n: 3, key: "a", kind: "rated" })                       // a re-rated finalist changes card a
+  const c = L({ n: 4, key: "c", kind: "design" })                            // a new design
+  const late = L({ n: 5, key: "a", kind: "design" })                         // a design line after the rating changes nothing
+  expect(updateCount(held, held)).toBe(0)
+  expect(updateCount(held, [...held, rated, c, late])).toBe(2)
 })

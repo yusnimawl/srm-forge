@@ -94,6 +94,12 @@ export function latestByKey(lines: Line[]): Line[] {
   return [...out.values()]
 }
 
+/** Cards that are new or changed (a re-rated finalist) in `lines` against the `held` lines. */
+export function updateCount(held: Line[], lines: Line[]): number {
+  const shown = new Set(latestByKey(held))
+  return latestByKey(lines).filter((l) => !shown.has(l)).length
+}
+
 const NIGHT_S = 8 * 3600
 
 /** `runs` is the number of search runs, `finalists` the number of designs rated in all; one night is 8 h. */

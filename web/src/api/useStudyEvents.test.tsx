@@ -82,3 +82,24 @@ it("opens no stream when it is unmounted while the lookup is in flight", async (
   await act(async () => { release(); await Promise.resolve(); await Promise.resolve() })
   expect(FakeEventSource.all.length).toBe(1)
 })
+
+it("reopens after end when asked (a resume) and takes the new job's lines; before end reopen does nothing", async () => {
+  vi.stubGlobal("EventSource", FakeEventSource)
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response(JSON.stringify([{ n: 1, key: "a" }]), { status: 200 })))
+  const root = createRoot(document.createElement("div"))
+  roots.push(root)
+  await act(async () => { root.render(<Probe />) })
+  await act(async () => { seen.reopen() })
+  expect(FakeEventSource.all.length).toBe(1)   // still following: no second stream
+  await act(async () => { last().emit("design", { n: 2, key: "b" }); last().emit("end", { id: "j1", status: "failed" }) })
+  expect(seen.job?.id).toBe("j1")
+  await act(async () => { seen.reopen() })
+  expect(FakeEventSource.all.length).toBe(2)
+  expect(last().url).toBe("/api/studies/s1/events?after=2")
+  await act(async () => {
+    last().emit("progress", { id: "j2", status: "running", active: true })
+    last().emit("design", { n: 3, key: "c" })
+  })
+  expect(seen.job?.id).toBe("j2")
+  expect(seen.lines.map((l) => l.n)).toEqual([1, 2, 3])
+})

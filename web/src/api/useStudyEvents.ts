@@ -1,21 +1,24 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { api, ApiError, type JobOut } from "./client"
 import type { Line } from "@/lib/study"
 
 const RETRY_MS = 2000
 
 /** The design lines of a study, live. It loads the lines first, then follows the event stream from the last line it holds;
- *  a dropped stream is reopened after 2 s from the line it holds (not when the study is gone, a 404), and `end` closes it. */
-export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean } {
+ *  a dropped stream is reopened after 2 s from the line it holds (not when the study is gone, a 404), and `end` closes it.
+ *  `reopen` follows the study again after `end` (a resume starts a new job); before `end` it does nothing. */
+export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean; reopen: () => void } {
   const [lines, setLines] = useState<Line[]>([])
   const [job, setJob] = useState<JobOut | null>(null)
   const [connected, setConnected] = useState(false)
+  const reopenRef = useRef(() => {})
 
   useEffect(() => {
     let es: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
     let last = 0
+    let ended = false
     setLines([])
     setJob(null)
 
@@ -35,6 +38,7 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
         if (d.id) setJob(d as JobOut)
         setConnected(false)
         src.close()
+        ended = true
       })
       src.onerror = () => {
         setConnected(false)
@@ -48,6 +52,12 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
           )
         }, RETRY_MS)
       }
+    }
+
+    reopenRef.current = () => {
+      if (!ended || stopped) return
+      ended = false
+      open()
     }
 
     api<Line[]>(`/api/studies/${id}/designs`)
@@ -66,5 +76,6 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
     }
   }, [id])
 
-  return { lines, job, connected }
+  const reopen = useCallback(() => reopenRef.current(), [])
+  return { lines, job, connected, reopen }
 }
