@@ -268,6 +268,8 @@ def create_app(settings: Settings,
         job = job_or_404(job_id)
         if job["status"] not in RESUMABLE:
             raise HTTPException(409, f"cannot resume a {job['status']} job")
+        if job["kind"] == "study":
+            return {"id": resume_study(job["request"]["study_id"])["job_id"]}
         if job["kind"] == "control":
             controller_folders(job["request"]["controller"])
         if job["kind"] == "hil_flash":

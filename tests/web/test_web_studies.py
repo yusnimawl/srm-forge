@@ -276,3 +276,21 @@ def test_study_cache_size_and_clear(make, gate, tmp_path):
     time.sleep(0.2)
     assert c.delete("/api/settings/study-cache").status_code == 204
     assert c.get("/api/settings/cache").json()["study"]["files"] == 0
+
+
+def test_generic_job_resume_delegates_to_study(make, gate):
+    c = make(blocking=True)
+    sid = _created(c)
+    _wait(c, sid, True)
+    old = _study(c, sid)["job_id"]
+    c.post(f"/api/studies/{sid}/cancel")
+    gate.set()
+    _wait(c, sid, False)
+    c.app.state.store.set_status(old, "cancelled")
+    r = c.post(f"/api/jobs/{old}/resume")
+    assert r.status_code == 201 and r.json()["id"] != old
+    assert _study(c, sid)["job_id"] == r.json()["id"]
+    _wait(c, sid, False)
+    c.app.state.store.set_status(r.json()["id"], "cancelled")
+    _write(_study(c, sid), [_line(SPEC, 1.0, "jacket", 1, "z", rhash="bad")])
+    assert c.post(f"/api/jobs/{r.json()['id']}/resume").status_code == 409
