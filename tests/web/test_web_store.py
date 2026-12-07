@@ -1,7 +1,9 @@
+import json
 import sqlite3
 from contextlib import closing
 
 import pytest
+from pathlib import Path
 
 from srmweb.store import Store
 
@@ -54,10 +56,10 @@ def test_schema_mismatch(tmp_path):
     p = tmp_path / "a.db"
     Store(p)
     con = sqlite3.connect(p)
-    con.execute("PRAGMA user_version = 4")
+    con.execute("PRAGMA user_version = 5")
     con.commit()
     con.close()
-    with pytest.raises(RuntimeError, match="database schema 4 != expected 3"):
+    with pytest.raises(RuntimeError, match="database schema 5 != expected 4"):
         Store(p)
 
 
@@ -97,7 +99,7 @@ def test_v1_database_migrates_and_keeps_runs(tmp_path):
     p = tmp_path / "v1.db"
     _v1_file(p)
     s = Store(p)
-    assert _version(p) == 3
+    assert _version(p) == 4
     assert s.get_job("j1")["request"] == {"n": 1}
     assert s.get_result("j1") == {"x": 1}
     with closing(sqlite3.connect(p)) as con:
@@ -245,18 +247,64 @@ def test_unknown_origin_and_kind_rejected(tmp_path):
         s.put_result("j", {}, kind="bogus")
 
 
-def test_v2_store_migrates_to_v3(tmp_path):
+def test_v2_store_migrates_to_v4(tmp_path):
     p = tmp_path / "v2.db"
     s = Store(p)
     s.add_scan_time("auto", 5.0)
     with closing(sqlite3.connect(p)) as con:
         con.execute("DROP TABLE rating_times")
+        con.execute("DROP TABLE studies")
         con.execute("PRAGMA user_version = 2")
         con.commit()
     s = Store(p)
-    assert _version(p) == 3
+    assert _version(p) == 4
     assert s.recent_scan_times("auto") == [5.0]
     assert s.recent_rating_times("screening") == []
     s.add_rating_time("screening", 7.0)
     s.add_rating_time("screening", 9.0)
     assert s.recent_rating_times("screening") == [9.0, 7.0]
+
+
+def test_v3_store_migrates_to_v4(tmp_path):
+    p = tmp_path / "v3.db"
+    s = Store(p)
+    job_id = s.create_job("search", {"a": 1})
+    case_id = s.create_case(origin="import", inputs={}, label="x", stale=True)
+    with closing(sqlite3.connect(p)) as con:
+        con.execute("DROP TABLE studies")
+        con.execute("PRAGMA user_version = 3")
+        con.commit()
+    s = Store(p)
+    assert _version(p) == 4
+    assert s.get_job(job_id) is not None and s.get_case(case_id) is not None
+    assert s.list_studies() == []
+
+
+def test_study_record_and_folder(tmp_path):
+    store = Store(tmp_path / "a.db")
+    s = store.create_study(name="bike", origin="run", spec={"name": "bike"}, root=tmp_path / "studies")
+    assert Path(s["dir"]).is_dir() and store.get_study(s["id"])["spec"] == {"name": "bike"}
+    store.set_study_job(s["id"], "j1")
+    assert store.get_study(s["id"])["job_id"] == "j1"
+    assert [x["id"] for x in store.list_studies()] == [s["id"]]
+    assert store.delete_study(s["id"]) and not Path(s["dir"]).exists()
+    assert not store.delete_study(s["id"]) and store.get_study(s["id"]) is None
+    with pytest.raises(ValueError, match="origin"):
+        store.create_study(name="x", origin="bogus", spec=None, root=tmp_path / "studies")
+
+
+def test_recent_design_seconds_by_preset(tmp_path):
+    store = Store(tmp_path / "a.db")
+    root = tmp_path / "studies"
+
+    def make(preset, rows):
+        s = store.create_study(name=preset, origin="run", spec={"settings": {"preset": preset}}, root=root)
+        (Path(s["dir"]) / "search.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in rows))
+
+    make("screening", [{"kind": "design", "seconds": 10.0}, {"kind": "summary", "seconds": 99.0}])
+    make("full", [{"kind": "design", "seconds": 500.0}])
+    make("screening", [{"kind": "design", "seconds": 20.0}, {"kind": "design", "seconds": 30.0}])
+    assert store.recent_design_seconds("screening", 2) == [30.0, 20.0]
+    assert store.recent_design_seconds("screening", 5) == [30.0, 20.0, 10.0]
+    assert store.recent_design_seconds("full") == [500.0]

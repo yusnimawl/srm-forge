@@ -15,6 +15,14 @@ class Settings:
     token: str | None
     queue_max: int
     static_dir: Path
+    study_dir: Path | None = None
+    study_cache: Path | None = None
+
+    def studies_path(self) -> Path:
+        return self.study_dir or self.db.parent / "studies"
+
+    def study_cache_path(self) -> Path:
+        return self.study_cache or Path(f"{self.cache_dir}-studies")
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -29,6 +37,8 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         queue_max=int(env.get("SRMWEB_QUEUE_MAX", "10")),
         static_dir=Path(env["SRMWEB_STATIC"]) if env.get("SRMWEB_STATIC")
         else Path(__file__).resolve().parents[2] / "web" / "dist",
+        study_dir=Path(env["SRMWEB_STUDY_DIR"]) if env.get("SRMWEB_STUDY_DIR") else None,
+        study_cache=Path(env["SRMWEB_STUDY_CACHE"]) if env.get("SRMWEB_STUDY_CACHE") else None,
     )
 
 

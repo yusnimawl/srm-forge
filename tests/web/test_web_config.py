@@ -28,3 +28,10 @@ def test_exposed_needs_token():
     with pytest.raises(SystemExit, match="SRMWEB_HOST=0.0.0.0 is not loopback"):
         check_exposure(load_settings({"SRMWEB_HOST": "0.0.0.0"}))
     check_exposure(load_settings({"SRMWEB_HOST": "0.0.0.0", "SRMWEB_TOKEN": "t"}))
+
+
+def test_study_paths_default_beside_db_and_cache(tmp_path):
+    s = load_settings({"SRMWEB_DB": str(tmp_path / "a.db"), "SRMWEB_CACHE_DIR": str(tmp_path / "cache")})
+    assert s.studies_path() == tmp_path / "studies" and s.study_cache_path() == tmp_path / "cache-studies"
+    s = load_settings({"SRMWEB_STUDY_DIR": "d", "SRMWEB_STUDY_CACHE": "c"})
+    assert s.studies_path() == Path("d") and s.study_cache_path() == Path("c")

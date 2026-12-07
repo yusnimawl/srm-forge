@@ -6,21 +6,30 @@ request handlers can use one Store concurrently.
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import uuid
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
-CASE_ORIGINS = ("candidate", "reference", "import", "edit", "dxf")
-RESULT_KINDS = ("search", "evaluate", "validate", "animate", "losses", "control", "hil_flash")
+CASE_ORIGINS = ("candidate", "reference", "import", "edit", "dxf", "study")
+STUDY_ORIGINS = ("run", "import")
+RESULT_KINDS = ("search", "evaluate", "validate", "animate", "losses", "control", "hil_flash", "study")
 
 # Job status groups; the runner, the store and the routes all read these.
 ACTIVE = ("queued", "running")
 FINAL = ("done", "failed", "cancelled", "interrupted")
 RESUMABLE = ("interrupted", "cancelled", "failed")
+
+# v3 -> v4: the studies table and its index only. `spec` is null for an import that has none.
+_V3_TO_V4 = (
+    "CREATE TABLE studies (id TEXT PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL, spec TEXT,"
+    " job_id TEXT, dir TEXT NOT NULL, created TEXT NOT NULL)",
+    "CREATE INDEX studies_job ON studies (job_id)",
+)
 
 # Statements run one by one so that a whole (re)creation is a single transaction.
 _SCHEMA = (
@@ -48,6 +57,7 @@ _SCHEMA = (
     "CREATE INDEX map_times_preset ON map_times (preset)",
     "CREATE INDEX scan_times_mode ON scan_times (mode)",
     "CREATE INDEX rating_times_preset ON rating_times (preset)",
+    *_V3_TO_V4,
 )
 
 # v2 -> v3: the rating-time table and its index only.
@@ -102,12 +112,18 @@ def _case(row: sqlite3.Row) -> dict:
     return d
 
 
+def _study(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    d["spec"] = None if d["spec"] is None else json.loads(d["spec"])
+    return d
+
+
 class Store:
     def __init__(self, path: Path):
         self.path = Path(path)
         with self._db() as con:
             found = con.execute("PRAGMA user_version").fetchone()[0]
-            if found not in (0, 1, 2, SCHEMA_VERSION):
+            if found not in (0, 1, 2, 3, SCHEMA_VERSION):
                 raise RuntimeError(
                     f"database schema {found} != expected {SCHEMA_VERSION}")
             con.execute("PRAGMA journal_mode = WAL")
@@ -118,7 +134,7 @@ class Store:
             con.execute("BEGIN")
             for sql in _V1_TO_V2_PRE if found == 1 else ():
                 con.execute(sql)
-            for sql in _V2_TO_V3 if found == 2 else _SCHEMA:
+            for sql in {2: _V2_TO_V3 + _V3_TO_V4, 3: _V3_TO_V4}.get(found, _SCHEMA):
                 con.execute(sql)
             for sql in _V1_TO_V2_POST if found == 1 else ():
                 con.execute(sql)
@@ -308,6 +324,56 @@ class Store:
                 "SELECT seconds FROM rating_times WHERE preset = ?"
                 " ORDER BY finished DESC, rowid DESC LIMIT ?", (preset, n)).fetchall()
         return [r["seconds"] for r in rows]
+
+    def create_study(self, *, name: str, origin: str, spec: dict | None, root: Path) -> dict:
+        if origin not in STUDY_ORIGINS:
+            raise ValueError(f"unknown study origin {origin!r}")
+        study_id = str(uuid.uuid4())
+        folder = (Path(root) / study_id).resolve()
+        folder.mkdir(parents=True)
+        with self._db() as con:
+            con.execute(
+                "INSERT INTO studies (id, name, origin, spec, job_id, dir, created) VALUES (?, ?, ?, ?, NULL, ?, ?)",
+                (study_id, name, origin, None if spec is None else _dumps(spec), str(folder), _now()))
+        return self.get_study(study_id)
+
+    def get_study(self, study_id: str) -> dict | None:
+        with self._db() as con:
+            row = con.execute("SELECT * FROM studies WHERE id = ?", (study_id,)).fetchone()
+        return None if row is None else _study(row)
+
+    def list_studies(self) -> list[dict]:
+        """Newest first."""
+        with self._db() as con:
+            rows = con.execute("SELECT * FROM studies ORDER BY created DESC, rowid DESC").fetchall()
+        return [_study(r) for r in rows]
+
+    def set_study_job(self, study_id: str, job_id: str | None) -> None:
+        with self._db() as con:
+            con.execute("UPDATE studies SET job_id = ? WHERE id = ?", (job_id, study_id))
+
+    def delete_study(self, study_id: str) -> bool:
+        """Remove the record and its folder; the map cache is not touched."""
+        study = self.get_study(study_id)
+        if study is None:
+            return False
+        with self._db() as con:
+            con.execute("DELETE FROM studies WHERE id = ?", (study_id,))
+        shutil.rmtree(study["dir"], ignore_errors=True)
+        return True
+
+    def recent_design_seconds(self, preset: str, n: int = 20) -> list[float]:
+        """Seconds of the last n design lines over the studies run at this preset; newest study first."""
+        from srmapp.study import read_lines
+        out: list[float] = []
+        for study in self.list_studies():
+            if ((study["spec"] or {}).get("settings") or {}).get("preset") != preset:
+                continue
+            lines = read_lines(Path(study["dir"]) / "search.jsonl")
+            out += [d["seconds"] for d in lines if d.get("kind") == "design" and "seconds" in d][::-1]
+            if len(out) >= n:
+                break
+        return out[:n]
 
     def mark_running_interrupted(self) -> int:
         with self._db() as con:
