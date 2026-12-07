@@ -900,6 +900,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studies/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Study */
+        post: operations["import_study_api_studies_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studies/presets/bike": {
         parameters: {
             query?: never;
@@ -3535,9 +3552,17 @@ export interface components {
         /** StudyCreated */
         StudyCreated: {
             /** Job Id */
-            job_id: string;
+            job_id: string | null;
             /** Study Id */
             study_id: string;
+        };
+        /** StudyImportIn */
+        StudyImportIn: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            spec?: components["schemas"]["StudySpec"] | null;
         };
         /** StudyOut */
         StudyOut: {
@@ -5639,6 +5664,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StudySpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_study_api_studies_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyImportIn"];
             };
         };
         responses: {

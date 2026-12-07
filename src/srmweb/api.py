@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import shutil
 import tempfile
 import re
 import time
@@ -36,7 +37,7 @@ from srmapp.report import findings
 from srmapp.sizing.estimates import active_mass
 from srmapp.thermal_fields import KINDS as THERMAL_KINDS, read_fields
 from srmapp.sizing.generator import REFERENCE_TURNS
-from srmapp.study import (NO_FINALISTS, FINALISTS_PENDING, OUTPUT, check_cache_dir, check_run_hashes, design_key,
+from srmapp.study import (NO_FINALISTS, FINALISTS_PENDING, OUTPUT, check_cache_dir, check_run_hashes, design_key, import_check, run_keys,
                           finalist_inputs, format_report, read_lines, settings_for, winners)
 from srmapp.references import REFERENCES
 from srmcore.materials.library import available_materials, load_material
@@ -66,7 +67,7 @@ from srmweb.schemas import (AnimateIn, AnimateRequest, CandidateCase, CasePatch,
                             HilCaptureIn, HilCaptureOut, HilCommandIn, HilFlashIn, HilFlashRequest, HilFlashResultOut, HilOpenIn,
                             HilParamIn, HilParamOut, HilSessionOut, IssuesOut,
                             JobCreated, JobIn, JobOut, LossesBody, LossesEstimateOut, LossesRequest, MotorIn,
-                            ReferenceCase, StudyCreated, StudyIn, TargetCheckIn, TargetCheckOut, ValidateIn, ValidateRequest)
+                            ReferenceCase, StudyCreated, StudyImportIn, StudyIn, TargetCheckIn, TargetCheckOut, ValidateIn, ValidateRequest)
 from srmweb.setup import (NO_MACHINE_MATERIALS, ImportCase, SetupFile, case_inputs_from_setup,
                           setup_from_case, setup_loc)
 from srmweb.serialize import to_json
@@ -915,6 +916,40 @@ def create_app(settings: Settings,
         store.set_study_job(study["id"], job)
         return {"study_id": study["id"], "job_id": job}
 
+    @router.post("/studies/import", status_code=201, response_model=StudyCreated)
+    def import_study(body: StudyImportIn, request: Request):
+        host = request.client.host if request.client else ""
+        if not is_loopback(host) and host != settings.host:
+            raise HTTPException(403, "a study folder can only be imported from the server's own machine")
+
+        def bad(msg):
+            return HTTPException(422, [{"loc": ["body", "path"], "msg": msg, "type": "value_error"}])
+        src = Path(body.path)
+        if not src.is_dir() or not (src / OUTPUT).is_file():
+            raise bad(f"{body.path} is not a folder with {OUTPUT}")
+        try:
+            lines = read_lines(src / OUTPUT)
+            prov = import_check(lines)
+        except ValueError as exc:
+            raise bad(str(exc)) from exc
+        if body.spec is not None:
+            allowed = {tuple(k) for k in run_keys(body.spec)}
+            for n, d in enumerate(lines, 1):
+                if (d["ratio"], d["cooling"], d["seed"]) not in allowed:
+                    raise bad(f"line {n}: run {d['ratio']:g}-{d['cooling']}-{d['seed']} is not in the spec")
+        study = store.create_study(name=body.name, origin="import",
+                                   spec=None if body.spec is None else body.spec.model_dump(mode="json"),
+                                   root=settings.studies_path())
+        dest = Path(study["dir"])
+        shutil.copyfile(src / OUTPUT, dest / OUTPUT)
+        if (src / "setups").is_dir() and not (src / "setups").is_symlink():
+            (dest / "setups").mkdir()
+            for f in (src / "setups").iterdir():
+                if f.is_file() and not f.is_symlink():
+                    shutil.copyfile(f, dest / "setups" / f.name)
+        (dest / "provenance.json").write_text(json.dumps(prov))
+        return {"study_id": study["id"], "job_id": None}
+
     @router.get("/studies/presets/bike", response_model=StudyPresetOut)
     def bike_preset():
         bike = BikeSpec.model_validate_json((Path(srmweb.__file__).parents[2] / "examples" / "bike_search.json").read_text())
@@ -939,7 +974,9 @@ def create_app(settings: Settings,
             out.append({"ratio": ratio, "cooling": cooling, "winner": design_key(w.winner.data) if w.winner else None,
                         "finalists": [{"key": design_key(f.data), "rank": f.data["rank"]} for f in w.finalists],
                         "pending": w.pending, "notes": notes})
-        return {**study_summary(study, lines, job), "spec": spec, "job": None if job is None else _job_out(job, runner),
+        prov = Path(study["dir"]) / "provenance.json"
+        return {**study_summary(study, lines, job), "spec": spec,
+                "provenance": json.loads(prov.read_text()) if prov.exists() else None, "job": None if job is None else _job_out(job, runner),
                 "winners": out, "report": format_report(ws)}
 
     @router.get("/studies/{study_id}/designs", response_model=list[DesignLineOut])

@@ -216,3 +216,14 @@ def test_design_line_new_fields(ev_ok):
     assert d["binding"] in ("torque", "power", "OD", "length", "mass")
     assert design_line(dataclasses.replace(ev_ok, envelope=None), RunKey(8.0, "jacket", 0), "h", 1.0,
                        req=REQ_8, margin=1.05)["torque_nm"] is None
+
+
+def test_import_check():
+    from srmapp.study import import_check
+    base = dict(kind="design", ratio=1.0, cooling="j", seed=1, run_hash="h", srmapp_version="a", srmcore_version="c")
+    assert import_check([base, {**base, "kind": "run"}]) == {"run_hashes": {"1-j-1": "h"}, "srmapp_version": "a",
+                                                              "srmcore_version": "c"}
+    for bad in ([base, {**base, "run_hash": "x"}], [{k: v for k, v in base.items() if k != "seed"}],
+                [base, {**base, "srmapp_version": "b"}]):
+        with pytest.raises(ValueError, match="line"):
+            import_check(bad)

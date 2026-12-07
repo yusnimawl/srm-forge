@@ -294,3 +294,79 @@ def test_generic_job_resume_delegates_to_study(make, gate):
     c.app.state.store.set_status(r.json()["id"], "cancelled")
     _write(_study(c, sid), [_line(SPEC, 1.0, "jacket", 1, "z", rhash="bad")])
     assert c.post(f"/api/jobs/{r.json()['id']}/resume").status_code == 409
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "study_import"
+BIKE_SPEC = {**SPEC, "seeds": [1, 2]}
+
+
+@pytest.fixture
+def local(make):
+    from starlette.testclient import TestClient
+    return TestClient(make().app, client=("127.0.0.1", 50000))
+
+
+def _folder(tmp_path, mutate=None):
+    d = tmp_path / "run"
+    d.mkdir()
+    lines = (FIXTURE / OUTPUT).read_text().splitlines(keepends=True)
+    if mutate:
+        lines = mutate(lines)
+    (d / OUTPUT).write_text("".join(lines))
+    return d
+
+
+def _post(c, path, spec=BIKE_SPEC):
+    return c.post("/api/studies/import", json={"path": str(path), "name": "bike full", "spec": spec})
+
+
+def test_import_fixture_folder(local):
+    r = _post(local, FIXTURE)
+    assert r.status_code == 201 and r.json()["job_id"] is None
+    s = local.get(f"/api/studies/{r.json()['study_id']}").json()
+    assert s["origin"] == "import" and s["status"] == "done" and len(s["provenance"]["run_hashes"]) == 2
+    assert len(local.get(f"/api/studies/{s['id']}/designs").json()) == 5
+
+
+def test_import_broken_line_is_422(local, tmp_path):
+    d = _folder(tmp_path, lambda ls: [*ls[:2], '{"kind\n', *ls[3:]])
+    assert _post(local, d).status_code == 422
+
+
+def test_import_two_hashes_one_key_is_422(local, tmp_path):
+    d = _folder(tmp_path, lambda ls: [ls[0].replace(json.loads(ls[0])["run_hash"], "other"), *ls[1:]])
+    assert _post(local, d).status_code == 422
+
+
+def test_import_bad_path_and_foreign_key_are_422(local, tmp_path):
+    assert _post(local, tmp_path / "missing").status_code == 422
+    assert _post(local, FIXTURE, {**SPEC, "seeds": [7]}).status_code == 422
+
+
+def test_import_copies_only_output_and_setups(local, tmp_path):
+    d = _folder(tmp_path)
+    (d / "lock").write_text("x")
+    (d / "setups").mkdir()
+    (d / "setups" / "a.json").write_text("{}")
+    (tmp_path / "secret").write_text("s")
+    (d / "setups" / "link").symlink_to(tmp_path / "secret")
+    sid = _post(local, d).json()["study_id"]
+    got = Path(_study(local, sid)["dir"])
+    assert (got / "setups" / "a.json").exists() and not (got / "lock").exists()
+    assert not (got / "setups" / "link").exists()
+
+
+def test_import_refused_off_machine(make, tmp_path):
+    from starlette.testclient import TestClient
+    remote = TestClient(make().app, client=("10.0.0.9", 50000))
+    assert _post(remote, FIXTURE).status_code == 403
+
+
+def test_null_spec_routes_refuse_cleanly(local):
+    sid = local.post("/api/studies/import", json={"path": str(FIXTURE), "name": "n"}).json()["study_id"]
+    key = local.get(f"/api/studies/{sid}/designs").json()[0]["key"]
+    assert local.get(f"/api/studies/{sid}/designs/{key}/setup").status_code == 409
+    assert local.post(f"/api/studies/{sid}/designs/{key}/case").status_code == 409
+    assert local.post(f"/api/studies/{sid}/resume").status_code == 409
+    assert local.get(f"/api/studies/{sid}/designs/{key}/outline.svg").status_code == 200
+    assert local.get(f"/api/studies/{sid}/designs/{key}/dxf").status_code == 200

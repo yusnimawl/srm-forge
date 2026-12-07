@@ -60,7 +60,13 @@ StudyIn = StudySpec     # the body of POST /studies
 
 class StudyCreated(BaseModel):
     study_id: str
-    job_id: str
+    job_id: str | None
+
+
+class StudyImportIn(BaseModel):
+    path: str
+    name: str
+    spec: StudySpec | None = None
 
 
 class SearchRequest(BaseModel):

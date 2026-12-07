@@ -781,3 +781,24 @@ def format_report(ws: dict[tuple[float, str], Winner]) -> str:
         out.append("")
         out.extend(notes)
     return "\n".join(out)
+
+
+def import_check(lines: list[dict]) -> dict:
+    """The run hashes and versions of an imported folder, checked and not recomputed (the lines alone cannot rebuild
+    the spec). Raises ValueError naming the line number for a line without its run key or hash, a run key with two
+    hashes, or design and rated lines of more than one srmapp or srmcore version."""
+    hashes: dict[str, str] = {}
+    versions: dict[str, set] = {"srmapp_version": set(), "srmcore_version": set()}
+    for n, d in enumerate(lines, 1):
+        missing = [f for f in ("kind", "ratio", "cooling", "seed", "run_hash") if f not in d]
+        if missing:
+            raise ValueError(f"line {n}: missing {', '.join(missing)}")
+        key = f"{d['ratio']:g}-{d['cooling']}-{d['seed']}"
+        if hashes.setdefault(key, d["run_hash"]) != d["run_hash"]:
+            raise ValueError(f"line {n}: run {key} carries two run_hash values")
+        if d["kind"] in ("design", "rated"):
+            for f, seen in versions.items():
+                seen.add(d.get(f))
+                if len(seen) > 1:
+                    raise ValueError(f"line {n}: more than one {f} in the folder")
+    return {"run_hashes": hashes, **{f: next(iter(s), None) for f, s in versions.items()}}

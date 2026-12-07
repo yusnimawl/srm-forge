@@ -7340,8 +7340,15 @@
       "StudyCreated": {
         "properties": {
           "job_id": {
-            "title": "Job Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
           },
           "study_id": {
             "title": "Study Id",
@@ -7353,6 +7360,34 @@
           "job_id"
         ],
         "title": "StudyCreated",
+        "type": "object"
+      },
+      "StudyImportIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudySpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ],
+        "title": "StudyImportIn",
         "type": "object"
       },
       "StudyOut": {
@@ -10684,6 +10719,44 @@
           }
         },
         "summary": "Create Study"
+      }
+    },
+    "/api/studies/import": {
+      "post": {
+        "operationId": "import_study_api_studies_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Study"
       }
     },
     "/api/studies/presets/bike": {
