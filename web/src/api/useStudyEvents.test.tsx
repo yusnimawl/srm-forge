@@ -65,3 +65,20 @@ it("stops reopening once the study is gone", async () => {
   await act(async () => { vi.advanceTimersByTime(10000) })
   expect(FakeEventSource.all.length).toBe(1)
 })
+
+it("opens no stream when it is unmounted while the lookup is in flight", async () => {
+  vi.stubGlobal("EventSource", FakeEventSource)
+  let release: () => void = () => {}
+  vi.stubGlobal("fetch", (url: string) =>
+    url.endsWith("/designs")
+      ? Promise.resolve(new Response("[]", { status: 200 }))
+      : new Promise((res) => { release = () => res(new Response("{}", { status: 200 })) }))
+  const root = createRoot(document.createElement("div"))
+  await act(async () => { root.render(<Probe />) })
+  vi.useFakeTimers()
+  await act(async () => { last().onerror!() })
+  await act(async () => { vi.advanceTimersByTime(2000) })
+  await act(async () => { root.unmount() })
+  await act(async () => { release(); await Promise.resolve(); await Promise.resolve() })
+  expect(FakeEventSource.all.length).toBe(1)
+})

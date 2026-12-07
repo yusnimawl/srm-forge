@@ -42,7 +42,10 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
         if (stopped) return
         // a deleted study ends its stream with no `end` event: look before reopening, and stop on a 404
         timer = setTimeout(() => {
-          api<unknown>(`/api/studies/${id}`).then(open, (err) => { if (!(err instanceof ApiError && err.status === 404)) open() })
+          api<unknown>(`/api/studies/${id}`).then(
+            () => { if (!stopped) open() },
+            (err) => { if (!stopped && !(err instanceof ApiError && err.status === 404)) open() },
+          )
         }, RETRY_MS)
       }
     }

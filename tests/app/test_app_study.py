@@ -240,3 +240,12 @@ def test_study_spec_refuses_a_requirement_that_is_no_number(key, value):
 def test_study_spec_refuses_a_setting_of_the_wrong_type(key, value):
     with pytest.raises(ValidationError, match=f"settings.{key}"):
         StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), key: value}})
+
+
+def test_study_spec_accepts_none_for_optional_values_only():
+    StudySpec(**{**SWEEP, "requirements": {**REQ, "max_mass_kg": None, "continuous_power_w": None},
+                 "settings": {**SWEEP.get("settings", {}), "per_pole_set": None}})
+    with pytest.raises(ValidationError, match="requirements.bus_voltage_v"):
+        StudySpec(**{**SWEEP, "requirements": {**REQ, "bus_voltage_v": None}})
+    with pytest.raises(ValidationError, match="settings.shortlist"):
+        StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), "shortlist": None}})

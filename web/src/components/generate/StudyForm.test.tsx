@@ -172,8 +172,8 @@ describe("StudyForm", () => {
     expect(post()).toBeUndefined()
     const bus = $("bus-v")
     expect(bus.getAttribute("aria-invalid")).toBe("true")
-    expect(document.getElementById(bus.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a number.")
-    expect($("od-mm").getAttribute("aria-invalid")).toBe("true")
+    expect(document.getElementById(bus.getAttribute("aria-describedby")!.split(" ")[0])!.textContent).toBe("Enter a number or leave it empty.")
+    expect($("od-mm").getAttribute("aria-invalid")).toBeNull()   // optional: empty is allowed
     expect(document.activeElement).toBe(bus)
     await setValue(bus, "300")
     expect(bus.getAttribute("aria-invalid")).toBeNull()
@@ -205,5 +205,29 @@ describe("StudyForm", () => {
     await mount()
     await submit()
     expect(document.body.textContent).toContain("requirements.bus_voltage_v must be a finite number")
+  })
+
+  it("lets optional fields stay empty and drops their keys, but still refuses text in them", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    for (const id of ["cont-kw", "phase-a", "max-bus-v", "od-mm", "length-mm"]) await setValue($(id), "")
+    expect($("phase-a").getAttribute("aria-describedby")).toContain("phase-a-hint")
+    await submit()
+    const req = post()!.body.requirements
+    expect(req).not.toHaveProperty("phase_current_a")
+    expect(req).not.toHaveProperty("continuous_power_w")
+    await setValue($("phase-a"), "abc")
+    calls.length = 0
+    await submit()
+    expect(post()).toBeUndefined()
+    expect(document.getElementById($("phase-a").getAttribute("aria-describedby")!.split(" ")[0])!.textContent).toBe("Enter a number or leave it empty.")
+  })
+
+  it("still needs the peak power", async () => {
+    await mount()
+    await setValue($("peak-kw"), "")
+    await submit()
+    expect(post()).toBeUndefined()
+    expect($("peak-kw").getAttribute("aria-invalid")).toBe("true")
   })
 })

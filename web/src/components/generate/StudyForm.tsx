@@ -168,15 +168,15 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
         <div className="grid gap-4 md:grid-cols-2">
           <Section title="Load (hard minimum)">
             <Entry name="peakKw" label="Peak power" unit="kW" value={v.peakKw} error={e("peakKw")} onChange={(x) => set("peakKw", x)} />
-            <Entry name="contKw" label="Continuous power" unit="kW" value={v.contKw} error={e("contKw")} onChange={(x) => set("contKw", x)} />
-            <Entry name="busV" label="Bus voltage" unit="V" value={v.busV} error={e("busV")} onChange={(x) => set("busV", x)} />
-            <Entry name="maxBusV" label="Maximum bus voltage" unit="V" value={v.maxBusV} error={e("maxBusV")} onChange={(x) => set("maxBusV", x)} />
-            <Entry name="phaseA" label="Phase current, at most" unit="A" value={v.phaseA} error={e("phaseA")} onChange={(x) => set("phaseA", x)} />
+            <Entry name="contKw" hint="Optional. Empty: no continuous power is required." label="Continuous power" unit="kW" value={v.contKw} error={e("contKw")} onChange={(x) => set("contKw", x)} />
+            <Entry name="busV" hint="Optional. Empty: 400 V." label="Bus voltage" unit="V" value={v.busV} error={e("busV")} onChange={(x) => set("busV", x)} />
+            <Entry name="maxBusV" hint="Optional. Sets the ripple limit. Empty: the bus voltage." label="Maximum bus voltage" unit="V" value={v.maxBusV} error={e("maxBusV")} onChange={(x) => set("maxBusV", x)} />
+            <Entry name="phaseA" hint="Optional. Empty: the search runs in density mode." label="Phase current, at most" unit="A" value={v.phaseA} error={e("phaseA")} onChange={(x) => set("phaseA", x)} />
           </Section>
 
           <Section title="Box">
-            <Entry name="odMm" label="Outer diameter, at most" unit="mm" value={v.odMm} error={e("odMm")} onChange={(x) => set("odMm", x)} />
-            <Entry name="lengthMm" label="Total length, at most" unit="mm" value={v.lengthMm} error={e("lengthMm")} onChange={(x) => set("lengthMm", x)} />
+            <Entry name="odMm" hint="Optional." label="Outer diameter, at most" unit="mm" value={v.odMm} error={e("odMm")} onChange={(x) => set("odMm", x)} />
+            <Entry name="lengthMm" hint="Optional." label="Total length, at most" unit="mm" value={v.lengthMm} error={e("lengthMm")} onChange={(x) => set("lengthMm", x)} />
             <FieldSet data-invalid={e("poleSets") ? true : undefined}>
               <FieldLegend variant="label">Pole sets</FieldLegend>
               <div className="flex flex-wrap gap-x-5">
@@ -266,7 +266,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
                   <Entry name="designs" label="Designs per run" value={v.designs} error={e("designs")} onChange={(x) => set("designs", x)} />
                   <Entry name="seeds" label="Seeds" numeric={false} hint="Comma separated." value={v.seeds} error={e("seeds")} onChange={(x) => set("seeds", x)} />
                   <Entry name="shortlist" label="Shortlist" value={v.shortlist} error={e("shortlist")} onChange={(x) => set("shortlist", x)} />
-                  <Entry name="perPoleSet" label="Per pole set" value={v.perPoleSet} error={e("perPoleSet")} onChange={(x) => set("perPoleSet", x)} />
+                  <Entry name="perPoleSet" hint="Optional. Empty: no cap." label="Per pole set" value={v.perPoleSet} error={e("perPoleSet")} onChange={(x) => set("perPoleSet", x)} />
                   <Entry name="finalists" label="Rate top" value={v.finalists} error={e("finalists")} onChange={(x) => set("finalists", x)} />
                   <FieldSet data-invalid={e("mesh") ? true : undefined}>
                     <FieldLegend variant="label">Mesh</FieldLegend>

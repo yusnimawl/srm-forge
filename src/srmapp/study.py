@@ -13,7 +13,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Literal, NamedTuple
+from typing import Callable, Literal, NamedTuple, get_args
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -99,6 +99,8 @@ SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds
 STUDY_SETTING_KEYS = SETTING_KEYS + ("pole_sets", "materials")
 NON_NUMERIC_REQUIREMENTS = ("wires", "cut_process", "insulation_class", "cooling", "bearing")   # the other `Requirements` fields are numbers
 INT_SETTINGS = ("n_candidates", "shortlist", "per_pole_set", "n_speeds")
+OPTIONAL_REQUIREMENTS = tuple(k for k, f in Requirements.model_fields.items() if type(None) in get_args(f.annotation))   # None means unset
+OPTIONAL_SETTINGS = ("per_pole_set",)   # None: no cap
 
 
 def _is_number(v) -> bool:
@@ -146,7 +148,7 @@ class StudySpec(BaseModel):
         if not isinstance(peak, (int, float)) or isinstance(peak, bool) or not peak > 0:
             raise ValueError("requirements needs a positive peak_power_w")
         for k, v in keys.items():
-            if k not in NON_NUMERIC_REQUIREMENTS and not _is_number(v):
+            if k not in NON_NUMERIC_REQUIREMENTS and not (v is None and k in OPTIONAL_REQUIREMENTS) and not _is_number(v):
                 raise ValueError(f"requirements.{k} must be a finite number, not {v!r}")
         if self.speed is not None:
             bad = [k for k in keys if k in DERIVED]
@@ -170,7 +172,7 @@ class StudySpec(BaseModel):
         for k, v_ in v.items():
             ok = (type(v_) is int if k in INT_SETTINGS else isinstance(v_, str) if k == "preset" else isinstance(v_, bool) if k == "stack_solve"
                   else _is_number(v_) if k == "rated_allowance" else True)
-            if not ok:
+            if not ok and not (v_ is None and k in OPTIONAL_SETTINGS):
                 want = "an integer" if k in INT_SETTINGS else "text" if k == "preset" else "true or false" if k == "stack_solve" else "a number"
                 raise ValueError(f"settings.{k} must be {want}, not {v_!r}")
         if "materials" in v:

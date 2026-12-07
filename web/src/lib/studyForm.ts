@@ -137,8 +137,11 @@ export function checkForm(v: StudyFormValues): Errors {
   const need = (keys: (keyof StudyFormValues)[], ok: (t: string) => boolean, msg: string) => {
     for (const k of keys) if (!ok(String(v[k]))) out[k] = msg
   }
-  need(["peakKw", "contKw", "busV", "maxBusV", "phaseA", "odMm", "lengthMm", ...(v.speedMode === "sweep" ? (["wheelRpm", "baseShare"] as const) : (["baseRpm", "topRpm"] as const))], isNum, "Enter a number.")
-  need(["designs", "shortlist", "perPoleSet", "finalists"], isInt, "Enter a whole number.")
+  const blankOk = (ok: (t: string) => boolean) => (t: string) => t.trim() === "" || ok(t)   // an optional field may stay empty
+  need(["peakKw", ...(v.speedMode === "sweep" ? (["wheelRpm", "baseShare"] as const) : (["baseRpm", "topRpm"] as const))], isNum, "Enter a number.")
+  need(["contKw", "busV", "maxBusV", "phaseA", "odMm", "lengthMm"], blankOk(isNum), "Enter a number or leave it empty.")
+  need(["designs", "shortlist", "finalists"], isInt, "Enter a whole number.")
+  need(["perPoleSet"], blankOk(isInt), "Enter a whole number or leave it empty.")
   need(["seeds"], (t) => isList(t, true), "Enter whole numbers separated by commas.")
   if (v.speedMode === "sweep") need(["ratios"], (t) => isList(t, false), "Enter numbers separated by commas.")
   return out
