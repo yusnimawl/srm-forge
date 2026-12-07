@@ -68,6 +68,12 @@ def test_study_spec_refusals():
         BikeSpec(**{**BIKE, "loss_only": False}).to_study("x")
 
 
+@pytest.mark.parametrize("req", [{k: v for k, v in REQ.items() if k != "peak_power_w"}, {**REQ, "peak_power_w": 0}])
+def test_study_spec_needs_positive_peak_power(req):
+    with pytest.raises(ValidationError, match="peak_power_w"):
+        StudySpec(**{**SWEEP, "requirements": req})
+
+
 def test_one_speed_study_has_ratio_one():
     s = StudySpec(**{**SWEEP, "speed": None, "requirements": {**REQ, "base_speed_rpm": 3000.0, "max_speed_rpm": 9000.0}})
     assert {k.ratio for k in run_keys(s)} == {1.0}

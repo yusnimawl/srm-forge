@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from srmapp.case import CaseInputs
 from srmapp.references import REFERENCES
 from srmapp.requirements import Requirements
+from srmapp.study import StudySpec
 from srmcore.materials.library import available_materials, load_material
 from srmsil.hil.config import HilModes
 from srmsil.hil.proto import CAPTURE_RING
@@ -52,6 +53,14 @@ class StudyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     study_id: str
+
+
+StudyIn = StudySpec     # the body of POST /studies
+
+
+class StudyCreated(BaseModel):
+    study_id: str
+    job_id: str
 
 
 class SearchRequest(BaseModel):

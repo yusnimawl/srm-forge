@@ -848,6 +848,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/study-cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear Study Cache */
+        delete: operations["clear_study_cache_api_settings_study_cache_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setup/check": {
         parameters: {
             query?: never;
@@ -859,6 +876,195 @@ export interface paths {
         put?: never;
         /** Check Setup */
         post: operations["check_setup_api_setup_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Studies */
+        get: operations["list_studies_api_studies_get"];
+        put?: never;
+        /** Create Study */
+        post: operations["create_study_api_studies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/presets/bike": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bike Preset */
+        get: operations["bike_preset_api_studies_presets_bike_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study */
+        get: operations["get_study_api_studies__study_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Study */
+        delete: operations["delete_study_api_studies__study_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Study */
+        post: operations["cancel_study_api_studies__study_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Designs */
+        get: operations["study_designs_api_studies__study_id__designs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/designs/{key}/case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Study Case */
+        post: operations["study_case_api_studies__study_id__designs__key__case_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/designs/{key}/dxf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Dxf */
+        get: operations["study_dxf_api_studies__study_id__designs__key__dxf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/designs/{key}/outline.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Outline */
+        get: operations["study_outline_api_studies__study_id__designs__key__outline_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/designs/{key}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Setup */
+        get: operations["study_setup_api_studies__study_id__designs__key__setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study Events */
+        get: operations["study_events_api_studies__study_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Study */
+        post: operations["resume_study_api_studies__study_id__resume_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1435,6 +1641,113 @@ export interface components {
              */
             schema_version: 1;
         };
+        /**
+         * DesignLineOut
+         * @description One design or rated line of a study file: `n` is its line number in the file (from 1), `key` its identity
+         *     in the study routes. Every field of the line is optional, so a line written before a field existed reads null.
+         */
+        DesignLineOut: {
+            /** Binding */
+            binding?: string | null;
+            /** Continuous Loss W Per Kg */
+            continuous_loss_w_per_kg?: number | null;
+            /** Cooling */
+            cooling?: string | null;
+            /** Design */
+            design?: {
+                [key: string]: unknown;
+            } | null;
+            /** Em Peak Kw Per Kg */
+            em_peak_kw_per_kg?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Failed Limits */
+            failed_limits?: string[] | null;
+            /** Feasible */
+            feasible?: boolean | null;
+            /** Hard Limit Failed */
+            hard_limit_failed?: boolean | null;
+            /** Id */
+            id?: string | null;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind?: string | null;
+            /** Length M */
+            length_m?: number | null;
+            /** Loss Only */
+            loss_only?: boolean | null;
+            /** Loss Points */
+            loss_points?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Mass Kg */
+            mass_kg?: number | null;
+            /** N */
+            n: number;
+            /** Nominal Continuous Kw Per Kg */
+            nominal_continuous_kw_per_kg?: number | null;
+            /** Nominal Holds */
+            nominal_holds?: boolean | null;
+            /** Nominal Peak Kw Per Kg */
+            nominal_peak_kw_per_kg?: number | null;
+            /** Not Run Limits */
+            not_run_limits?: string[] | null;
+            /** Od M */
+            od_m?: number | null;
+            /** Pole Set */
+            pole_set?: string | null;
+            /** Power Ratio */
+            power_ratio?: number | null;
+            /** Power W */
+            power_w?: number | null;
+            /** Rank */
+            rank?: number | null;
+            /** Rated Continuous Kw Per Kg */
+            rated_continuous_kw_per_kg?: number | null;
+            /** Rated Peak Kw Per Kg */
+            rated_peak_kw_per_kg?: number | null;
+            /** Ratio */
+            ratio?: number | null;
+            /** Run Hash */
+            run_hash?: string | null;
+            /** Seconds */
+            seconds?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Srmapp Version */
+            srmapp_version?: string | null;
+            /** Srmcore Version */
+            srmcore_version?: string | null;
+            /** Stack M */
+            stack_m?: number | null;
+            /** Status */
+            status?: string | null;
+            /** Thermal Headroom K */
+            thermal_headroom_k?: number | null;
+            /** Thermal Reason */
+            thermal_reason?: string | null;
+            /** Thermal Rpm */
+            thermal_rpm?: number | null;
+            /** Thermal Which */
+            thermal_which?: string | null;
+            /** Torque Nm */
+            torque_nm?: number | null;
+            /** Torque Ratio */
+            torque_ratio?: number | null;
+            /** Winding */
+            winding?: {
+                [key: string]: unknown;
+            } | null;
+            /** Worst Continuous Kw Per Kg */
+            worst_continuous_kw_per_kg?: number | null;
+            /** Worst Headroom K */
+            worst_headroom_k?: number | null;
+            /** Worst Holds */
+            worst_holds?: boolean | null;
+            /** Worst Peak Kw Per Kg */
+            worst_peak_kw_per_kg?: number | null;
+        };
         /** DriveSection */
         DriveSection: {
             /** Bus Voltage V */
@@ -1664,6 +1977,13 @@ export interface components {
             angle: number;
             /** Current A */
             current_a: number;
+        };
+        /** FinalistOut */
+        FinalistOut: {
+            /** Key */
+            key: string;
+            /** Rank */
+            rank: number;
         };
         /** FindingOut */
         FindingOut: {
@@ -2118,7 +2438,7 @@ export interface components {
              * Lane
              * @enum {string}
              */
-            lane: "main" | "quick";
+            lane: "main" | "quick" | "study";
             /** Progress */
             progress?: {
                 [key: string]: unknown;
@@ -3182,6 +3502,18 @@ export interface components {
             /** Stack K */
             stack_k?: number | null;
         };
+        /**
+         * SpeedSweep
+         * @description Top speed = wheel_rpm x ratio, base speed = top speed x base_share, one run per ratio.
+         */
+        SpeedSweep: {
+            /** Base Share */
+            base_share: number;
+            /** Ratios */
+            ratios: number[];
+            /** Wheel Rpm */
+            wheel_rpm: number;
+        };
         /** StressOut */
         StressOut: {
             /** Check Speed Rpm */
@@ -3197,6 +3529,113 @@ export interface components {
             safety_factor?: number | null;
             /** Speed Limit Rpm */
             speed_limit_rpm?: number | null;
+            /** Status */
+            status: string;
+        };
+        /** StudyCreated */
+        StudyCreated: {
+            /** Job Id */
+            job_id: string;
+            /** Study Id */
+            study_id: string;
+        };
+        /** StudyOut */
+        StudyOut: {
+            /** Created */
+            created: string;
+            /** Designs */
+            designs: number;
+            /** Feasible */
+            feasible: number;
+            /** Id */
+            id: string;
+            job: components["schemas"]["JobOut"] | null;
+            /** Job Id */
+            job_id: string | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Provenance */
+            provenance?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rated */
+            rated: number;
+            /** Report */
+            report: string;
+            spec: components["schemas"]["StudySpec"] | null;
+            /** Status */
+            status: string;
+            /** Winners */
+            winners: components["schemas"]["WinnerOut"][];
+        };
+        /** StudyPresetOut */
+        StudyPresetOut: {
+            /** Design Seconds */
+            design_seconds: number | null;
+            /** Rating Seconds */
+            rating_seconds: number;
+            /** Resolved Margin */
+            resolved_margin: number;
+            spec: components["schemas"]["StudySpec"];
+            /** Stack Target */
+            stack_target: number;
+        };
+        /**
+         * StudySpec
+         * @description What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
+         *     and the search settings. Every study is a loss-only search whose finalists are rated.
+         */
+        StudySpec: {
+            /** Coolings */
+            coolings: {
+                [key: string]: components["schemas"]["CoolingSetup"];
+            };
+            /**
+             * Finalists
+             * @default 5
+             */
+            finalists: number;
+            /** Margin */
+            margin?: number | null;
+            /** Name */
+            name: string;
+            /** Preset Name */
+            preset_name?: "bike" | null;
+            /** Requirements */
+            requirements: {
+                [key: string]: unknown;
+            };
+            /** Seeds */
+            seeds: number[];
+            /**
+             * Settings
+             * @default {}
+             */
+            settings: {
+                [key: string]: unknown;
+            };
+            speed?: components["schemas"]["SpeedSweep"] | null;
+        };
+        /** StudySummaryOut */
+        StudySummaryOut: {
+            /** Created */
+            created: string;
+            /** Designs */
+            designs: number;
+            /** Feasible */
+            feasible: number;
+            /** Id */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Rated */
+            rated: number;
             /** Status */
             status: string;
         };
@@ -3428,6 +3867,21 @@ export interface components {
              * @enum {string}
              */
             mode: "auto" | "fixed";
+        };
+        /** WinnerOut */
+        WinnerOut: {
+            /** Cooling */
+            cooling: string;
+            /** Finalists */
+            finalists: components["schemas"]["FinalistOut"][];
+            /** Notes */
+            notes: string[];
+            /** Pending */
+            pending: boolean;
+            /** Ratio */
+            ratio: number;
+            /** Winner */
+            winner: string | null;
         };
     };
     responses: never;
@@ -5104,6 +5558,24 @@ export interface operations {
             };
         };
     };
+    clear_study_cache_api_settings_study_cache_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     check_setup_api_setup_check_post: {
         parameters: {
             query?: never;
@@ -5124,6 +5596,395 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_studies_api_studies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySummaryOut"][];
+                };
+            };
+        };
+    };
+    create_study_api_studies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudySpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bike_preset_api_studies_presets_bike_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPresetOut"];
+                };
+            };
+        };
+    };
+    get_study_api_studies__study_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_study_api_studies__study_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_study_api_studies__study_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_designs_api_studies__study_id__designs_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignLineOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_case_api_studies__study_id__designs__key__case_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_dxf_api_studies__study_id__designs__key__dxf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_outline_api_studies__study_id__designs__key__outline_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_setup_api_studies__study_id__designs__key__setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_events_api_studies__study_id__events_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_study_api_studies__study_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyCreated"];
                 };
             };
             /** @description Validation Error */

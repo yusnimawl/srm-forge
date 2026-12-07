@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from srmapp.references import REFERENCES
 from srmapp.requirements import Requirements
 from srmapp.sizing.generator import REFERENCE_TURNS
+from srmapp.study import StudySpec
 from srmcore.model.design import Design, RadialSRMParams
 from srmweb.schemas import JobOut
 
@@ -469,3 +470,97 @@ class CaseOut(CaseSummaryOut):
 class DxfImportOut(_Out):
     case: CaseOut
     warnings: list[dict[str, Any]]      # `{"loc", "msg"}`
+
+
+class DesignLineOut(_Out):
+    """One design or rated line of a study file: `n` is its line number in the file (from 1), `key` its identity
+    in the study routes. Every field of the line is optional, so a line written before a field existed reads null."""
+    n: int
+    key: str
+    kind: str | None = None
+    loss_only: bool | None = None
+    rank: int | None = None
+    ratio: F = None
+    cooling: str | None = None
+    seed: int | None = None
+    run_hash: str | None = None
+    id: str | None = None
+    pole_set: str | None = None
+    od_m: F = None
+    stack_m: F = None
+    design: dict[str, Any] | None = None
+    status: str | None = None
+    error: str | None = None
+    feasible: bool | None = None
+    mass_kg: F = None
+    rated_continuous_kw_per_kg: F = None
+    rated_peak_kw_per_kg: F = None
+    nominal_continuous_kw_per_kg: F = None
+    nominal_peak_kw_per_kg: F = None
+    worst_continuous_kw_per_kg: F = None
+    worst_peak_kw_per_kg: F = None
+    worst_holds: bool | None = None
+    thermal_headroom_k: F = None
+    worst_headroom_k: F = None
+    em_peak_kw_per_kg: F = None
+    continuous_loss_w_per_kg: F = None
+    loss_points: list[dict[str, Any]] | None = None
+    nominal_holds: bool | None = None
+    hard_limit_failed: bool | None = None
+    thermal_reason: str | None = None
+    thermal_which: str | None = None
+    failed_limits: list[str] | None = None
+    not_run_limits: list[str] | None = None
+    winding: dict[str, Any] | None = None
+    torque_nm: F = None
+    power_w: F = None
+    torque_ratio: F = None
+    power_ratio: F = None
+    length_m: F = None
+    thermal_rpm: F = None
+    binding: str | None = None
+    srmapp_version: str | None = None
+    srmcore_version: str | None = None
+    seconds: F = None
+
+
+class FinalistOut(_Out):
+    key: str
+    rank: int
+
+
+class WinnerOut(_Out):
+    ratio: float
+    cooling: str
+    winner: str | None
+    finalists: list[FinalistOut]
+    pending: bool
+    notes: list[str]
+
+
+class StudySummaryOut(_Out):
+    id: str
+    name: str
+    origin: str
+    status: str
+    created: str
+    designs: int
+    feasible: int
+    rated: int
+    job_id: str | None
+
+
+class StudyOut(StudySummaryOut):
+    spec: StudySpec | None
+    job: JobOut | None
+    winners: list[WinnerOut]
+    report: str
+    provenance: dict[str, Any] | None = None
+
+
+class StudyPresetOut(_Out):
+    spec: StudySpec
+    stack_target: float
+    resolved_margin: float
+    design_seconds: F
+    rating_seconds: float

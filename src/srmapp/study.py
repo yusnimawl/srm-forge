@@ -136,6 +136,9 @@ class StudySpec(BaseModel):
         bad = [k for k in keys if k not in Requirements.model_fields]
         if bad:
             raise ValueError(f"requirements keys not allowed: {sorted(bad)}")
+        peak = keys.get("peak_power_w")
+        if not isinstance(peak, (int, float)) or isinstance(peak, bool) or not peak > 0:
+            raise ValueError("requirements needs a positive peak_power_w")
         if self.speed is not None:
             bad = [k for k in keys if k in DERIVED]
             if bad:
@@ -215,6 +218,11 @@ def run_keys(spec: StudySpec) -> list[RunKey]:
     speed sweep has the one ratio 1.0."""
     ratios = spec.speed.ratios if spec.speed else (1.0,)
     return [RunKey(r, c, s) for r in ratios for s in spec.seeds for c in spec.coolings]
+
+
+def design_key(line: dict) -> str:
+    """The identity of a design line in the study routes: its run and its candidate id."""
+    return f"{line['ratio']:g}-{line['cooling']}-{line['seed']}-{line['id']}"
 
 
 def requirements_for(spec: StudySpec, ratio: float, cooling: str) -> Requirements:
