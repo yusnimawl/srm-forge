@@ -539,8 +539,8 @@ def _write_setup(path: Path, line: dict, spec: StudySpec) -> None:
 
 def export_setups(spec: StudySpec, out_dir: Path) -> list[Path]:
     """Write OUT_DIR/setups/: a setup file per rated finalist (`r{ratio}-{cooling}-{rank}-{id}`) and one per
-    (ratio, cooling) winner (`r{ratio}-{cooling}-winner`). A rated-mode search has the winner file only. Returns the
-    paths written."""
+    (ratio, cooling) that has a winner (`r{ratio}-{cooling}-winner`). Raises ValueError when a line was written with
+    another spec (its cooling or run_hash differs). Returns the paths written."""
     out_dir = Path(out_dir)
     target = out_dir / "setups"
     written: list[Path] = []
