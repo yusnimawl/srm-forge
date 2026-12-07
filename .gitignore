@@ -19,3 +19,5 @@ hil/.runtime/
 hil/.pio/
 runs/
 cache-bike/
+cache-search/
+cache-timing/
