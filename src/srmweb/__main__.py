@@ -1,7 +1,7 @@
 import argparse
 import dataclasses
 
-from srmweb.config import check_exposure, load_settings
+from srmweb.config import check_exposure, check_workers, load_settings
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -13,6 +13,7 @@ def main(argv: list[str] | None = None) -> None:
     s = dataclasses.replace(
         s, host=a.host or s.host, port=a.port if a.port is not None else s.port)
     check_exposure(s)
+    check_workers(s)
     import uvicorn
 
     from srmweb.api import create_app

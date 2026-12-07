@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from srmcore.maps.pool import default_workers
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -55,3 +57,10 @@ def check_exposure(s: Settings) -> None:
     if not is_loopback(s.host) and not s.token:
         raise SystemExit(
             f"SRMWEB_HOST={s.host} is not loopback; set SRMWEB_TOKEN to expose the server")
+
+
+def check_workers(s: Settings) -> None:
+    """The main and study lanes run side by side; with one worker the solves run in the server process,
+    where the map and stroke workers keep their design in module state, so two lanes would mix designs."""
+    if default_workers(s.workers, 2) <= 1:
+        raise SystemExit("srmweb needs at least 2 workers (SRMWEB_WORKERS) so solves run in worker processes")

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from srmweb.config import check_exposure, is_loopback, load_settings
+from srmweb.config import check_exposure, check_workers, is_loopback, load_settings
 
 
 def test_defaults():
@@ -35,3 +35,12 @@ def test_study_paths_default_beside_db_and_cache(tmp_path):
     assert s.studies_path() == tmp_path / "studies" and s.study_cache_path() == tmp_path / "cache-studies"
     s = load_settings({"SRMWEB_STUDY_DIR": "d", "SRMWEB_STUDY_CACHE": "c"})
     assert s.studies_path() == Path("d") and s.study_cache_path() == Path("c")
+
+
+def test_server_needs_two_workers(monkeypatch):
+    with pytest.raises(SystemExit, match="at least 2 workers"):
+        check_workers(load_settings({"SRMWEB_WORKERS": "1"}))
+    check_workers(load_settings({"SRMWEB_WORKERS": "2"}))
+    monkeypatch.setattr("os.cpu_count", lambda: 2)
+    with pytest.raises(SystemExit, match="at least 2 workers"):
+        check_workers(load_settings({}))
