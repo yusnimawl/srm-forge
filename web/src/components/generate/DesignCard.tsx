@@ -19,7 +19,7 @@ export function DesignCard({ studyId, line, selected, onSelect, onOpen }: {
   ]
   return (
     <li className="@container [contain-intrinsic-size:auto_360px] [content-visibility:auto] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-      <Card className={cn("relative h-full border @sm:grid @sm:grid-cols-[auto_1fr] @sm:gap-x-4", selected ? "border-primary" : "border-border")}>
+      <Card className={cn("relative h-full border @[20rem]:grid @[20rem]:grid-cols-[auto_1fr] @[20rem]:gap-x-4", selected ? "border-primary" : "border-border")}>
         <CardHeader>
           <img loading="lazy" decoding="async" width={96} height={96} src={outlineUrl(studyId, line.key)} alt={`${line.pole_set ?? "unknown"} lamination`} className="size-24 object-contain" />
           <h3 className="num text-sm font-medium">
@@ -42,7 +42,7 @@ export function DesignCard({ studyId, line, selected, onSelect, onOpen }: {
             ))}
           </dl>
         </CardContent>
-        <CardFooter className="relative z-10 @sm:col-span-2">
+        <CardFooter className="relative z-10 @[20rem]:col-span-2">
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Compare ${name}`} />
             Compare
