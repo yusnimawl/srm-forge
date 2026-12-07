@@ -421,3 +421,25 @@ def test_start_requeues_each_lane(tmp_path):
         assert store.get_result(b) == {"k": "animate"}
     finally:
         runner.stop()
+
+
+def test_study_and_evaluate_run_together_second_study_queues(make):
+    gate = threading.Event()
+
+    def run_fn(kind, req, rep, ctx):
+        gate.wait(5)
+        return {}
+    store, runner = make(run_fn)
+    s1, s2 = runner.submit("study", {"study_id": "a"}), runner.submit("study", {"study_id": "b"})
+    ev = runner.submit("evaluate", {"case_id": "c"})
+    _wait(store, s1, ("running",))
+    _wait(store, ev, ("running",))
+    assert store.get_job(s2)["status"] == "queued" and runner.queue_position(s2) == 1
+    gate.set()
+
+
+def test_study_eta_rules():
+    assert jobs.study_eta([10, 20, 30], [99], 4, 100, 1) == 20 * 4 + 100
+    assert jobs.study_eta([10], [50, 70], 2, 0, 0) == 120
+    assert jobs.study_eta([], [], 2, 100, 1) is None
+    assert jobs.study_eta([], ["x", None, True, float("nan"), 60], 2, 0, 0) == 120   # non-numbers are ignored

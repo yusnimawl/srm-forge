@@ -48,6 +48,12 @@ class SearchSettingsIn(BaseModel):
 Grid = tuple[Annotated[int, Field(ge=2, le=200)], Annotated[int, Field(ge=2, le=200)]]   # (angles, currents)
 
 
+class StudyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    study_id: str
+
+
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -181,7 +187,7 @@ class JobOut(BaseModel):
     status: str
     active: bool
     resumable: bool
-    lane: Literal["main", "quick"]
+    lane: Literal["main", "quick", "study"]
     queue_position: int | None = None
     case_id: str | None = None
     progress: dict | None = None
