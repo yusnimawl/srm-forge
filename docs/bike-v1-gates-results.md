@@ -347,3 +347,29 @@ Same script, new output `runs/rated-row-diagnosis-stack/` (rows nominal and stac
 What it means: the owner's stack rule gives both finalists a passing winding. The worst case is shown beside, not hidden. Next: the owner says "go" for the full bike search (ratios 8, 12, 15); the 100 GB `cache-bike` strokes are deleted just before it.
 
 Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target; the thermal rating is a band until a prototype is measured.
+
+## Full bike search (2026-12-05 to 2026-12-08)
+
+Service `bike-full`, spec `examples/bike_search.json` (ratios 8, 12, 15; jacket cooling; 2 seeds x 12 designs per ratio; loss-only ranking, top 5 finalists rated per ratio), output `runs/bike-full/` (git-ignored; `search.jsonl`, setups in `runs/bike-full/setups/`), srmapp 0.18.1. Wall time 3 d 2 h 39 min (5 Dec 15:41 to 8 Dec 18:19 WIB), cgroup memory peak 20 GB (cap 24 GB), 0 restarts. A finalist rating took 4.1 to 6.0 h.
+
+- Ratio 8: 24 designs, none feasible. It needs 81 N·m peak (54 at ratio 12, 43 at ratio 15); at the 1.232x stack target every design reached the 180 mm length limit first (best 1.02x). A size limit of the 200 x 180 mm box, not a bug.
+- Ratios 12 and 15: rated finalists below (rated = statistical stack; worst = every row at once; headroom = least hot-spot headroom of the rated check).
+
+| Ratio | # | Design | Poles | OD mm | Stack mm | Mass kg | Rated cont / peak kW/kg | Worst cont / peak | Headroom K | Feasible |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 12 | 1 | b376eda53948 | 8/6 | 196.9 | 117.7 | 19.09 | 0.91 / 1.58 | 0.61 / 0.85 | 25.7 | yes (winner) |
+| 12 | 2 | 9f32cdd31b69 | 12/8 | 173.9 | 161.3 | 19.17 | 0.93 / 1.45 | 0.61 / 0.68 | – | no stroke at 5304 r/min |
+| 12 | 3 | 006cc8ecf7e3 | 8/6 | 183.0 | 145.5 | 20.95 | 0.79 / 1.43 | 0.51 / 0.51 | 25.4 | yes |
+| 12 | 4 | 536a72b84afd | 8/6 | 199.9 | 139.3 | 22.56 | 0.74 / 1.34 | 0.52 / 0.76 | 27.2 | yes |
+| 12 | 5 | 68688025bc9b | 12/8 | 186.9 | 159.2 | 22.68 | 0.76 / 1.33 | 0.50 / 0.55 | 24.3 | yes |
+| 15 | 1 | 22cb25162f06 | 8/6 | 196.9 | 96.4 | 16.05 | 1.00 / 1.87 | 0.56 / 0.56 | 13.0 | yes (winner) |
+| 15 | 2 | 2c3061ba5bc2 | 8/6 | 183.0 | 128.6 | 18.74 | 0.74 / 1.61 | 0.46 / 0.72 | 1.8 | yes |
+| 15 | 3 | 20354d0f4733 | 12/8 | 173.9 | 161.3 | 19.17 | 0.88 / 1.49 | 0.52 / 0.75 | – | no stroke at 6630 r/min |
+| 15 | 4 | fc1923066ccc | 8/6 | 199.9 | 116.6 | 19.32 | 0.78 / 1.56 | 0.49 / 0.90 | 7.7 | yes |
+| 15 | 5 | a32c15aaf0f7 | 8/6 | 192.7 | 129.8 | 21.59 | 0.64 / 1.21 | 0.39 / 0.50 | – | no stroke at 6630 r/min |
+
+Rated values of an infeasible finalist are from its first checked winding. The three failures are torque reach at base speed, not heat (headroom 53 to 58 K left).
+
+What it means: the best design is the ratio 15 winner, an 8/6 of 196.9 mm OD and 96.4 mm stack, 16.05 kg, rated 1.00 kW/kg continuous and 1.87 kW/kg peak (nominal 1.35 / 2.07). It is lighter and denser than the ratio 12 winner (19.09 kg, 0.91 / 1.58). Its worst case is 0.56 / 0.56 kW/kg: with every row at once its peak is no higher than its continuous. Winners and finalists are setup files in `runs/bike-full/setups/` (`r12-jacket-winner`, `r15-jacket-winner`). Next: confirm the top designs at full accuracy.
+
+Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target; peak kW/kg is a band from rated to nominal; the thermal rating is a band until a prototype is measured.
