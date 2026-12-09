@@ -30,3 +30,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, iron factor re-derivation | Iron factor without the AC copper double count, per-machine nodes | 2026-12-04 | #54 | [bike-v1-iron-factor.md](bike-v1-iron-factor.md) |
 | Bike v1, statistical stack | Rated set as a root-sum-square stack, worst case beside | 2026-12-05 | #55 | [bike-v1-rss-stack.md](bike-v1-rss-stack.md) |
 | Bike v1, stroke pruning | Search deletes each step's strokes, stops at 60 GB free | 2026-12-05 | #56 | [bike-v1-stroke-pruning.md](bike-v1-stroke-pruning.md) |
+| Generate stage 1 | Bike search as a study in the web app, server monitor, CLI as a client | 2026-12-10 | #58 | [generate-1.md](generate-1.md) |

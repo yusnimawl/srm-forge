@@ -1,6 +1,6 @@
 # Bike search: run guide
 
-`srmapp.bike_search` runs the bike search for several wheel-to-motor ratios, seeds and coolings, and writes one line per design. Spec files: `examples/bike_search_smoke.json` (part 5: 1 run key, 30 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (part 6: 6 run keys). Both specs have one cooling (`jacket`) for now. A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
+The bike search runs as a study in the web app (`srmweb`), on its own lane beside the Evaluate and Search jobs. A study runs the ratios, seeds and coolings of a spec and writes one line per design. The Generate page starts one. `python -m srmapp.bike_search` is a client of the same web API (see CLI). Spec files: `examples/bike_search_smoke.json` (1 run key, 30 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (6 run keys). Both specs have one cooling (`jacket`). A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
 
 ## Run key
 
@@ -8,7 +8,7 @@ One run key is (ratio, cooling, seed). The ratio sets the top speed (wheel rpm x
 
 ## Output
 
-`OUT_DIR/search.jsonl` holds one JSON line per evaluated design, one line per rated finalist and one summary line per finished run key. The fields are in `design_line` and `summary_line` (`src/srmapp/bike_search.py`). `OUT_DIR/setups/` holds the setup files of the finalists and the winner (see Loss-only mode).
+Each study has a folder under `SRMWEB_STUDY_DIR` (default `studies/` beside the database). `search.jsonl` there holds one JSON line per evaluated design, one line per rated finalist and one summary line per finished run key. The fields are in `design_line` and `summary_line` (`src/srmapp/study.py`). A design line also carries `binding` (the limit closest to failing on a feasible design, or the reason an infeasible one failed: the four limit rules for torque, power and thermal headroom over 20 K, then OD, length and mass), `thermal_rpm`, `length_m` and `margin`. The study page and the CLI read these lines; setup files are made on request (see Loss-only mode).
 
 ## Loss-only mode
 
@@ -21,12 +21,12 @@ Both example specs set `"loss_only": true`. The search then does not rate each d
 - The winner is chosen from the rated finalists of the (ratio, cooling) group by the normal winner rule (lightest rated feasible design). Until a finalist is rated, the report shows `FINALISTS_PENDING`.
 - `finalists` is not part of the run hash. A higher value on resume rates the extra designs. A lower value keeps the lines already written.
 
-Setup files: `run` writes them after each ratio, and `python -m srmapp.bike_search export SPEC OUT_DIR` writes them again from `search.jsonl` (no solve). They are in `OUT_DIR/setups/`:
+Setup files: the design sheet on the study page, the "Open as cases" button and `python -m srmapp.bike_search export STUDY_ID OUT_DIR` make them from `search.jsonl` (no solve). The export names them:
 
 - `r<ratio>-<cooling>-<rank>-<id>.srm-setup.json`, one per rated finalist (rank 1 is the best EM peak).
 - `r<ratio>-<cooling>-winner.srm-setup.json`, the winner.
 
-To open one in the web app: use Import setup file, then press Evaluate. The winding is `auto` and the limits are unset, so the result is the same as the finalist line.
+To open one in the web app: use Import setup file, then press Evaluate. "Open as cases" does the same for the selected designs. The winding is `auto` and the limits are unset, so the result is the same as the finalist line.
 
 The heat proxy comes from the winding the rating tries first (the EM-best winding, with windings below the rated torque factor last). The rating can still pick another winding, so the proxy only ranks. DC copper in the proxy is at the hot-spot limit temperature (its upper end); skin and proximity loss scale as 1/rho, so at that temperature they are at their low end.
 
@@ -38,7 +38,7 @@ Coolings share maps (the cooling changes only the rating). The ratios do not sha
 
 With `"stack_solve": true` in `settings` (both example specs), the search does not sample the stack length. Each candidate starts at the top of the range, the shorter of 1.2 x outer diameter and the length limit less both end windings. The search then finds the shortest stack whose best winding gives at least the stack target on the restacked map. The search reuses the one map for every stack step, so the search itself costs winding scans only. The finalist rating rebuilds the map: the rated design carries the solved stack, the map hash covers the stack length, so each finalist is a cache miss and gets a new screening map (about 430 s budget; estimate). The numbers equal the restack, because the solver works per unit depth.
 
-The target is max(margin, 1.10) x (1 + `rated_allowance`). With the defaults it is 1.10 x 1.12 = 1.232. The rated set asks 1.10 times the required torque. The 12 % covers the loss torque, which cuts the rated shaft torque by 10 to 12 %. Set `rated_allowance` in `settings` to change it.
+The target is max(margin, 1.10) x (1 + `rated_allowance`). With the defaults it is 1.10 x 1.12 = 1.232. The margin slider on the Generate page sets the stack target only (`SearchSettings.stack_target_override`). Feasibility keeps the material's resolved margin (1.05 for 10JNEX900), and a study refuses a margin below it. The rated set asks 1.10 times the required torque. The 12 % covers the loss torque, which cuts the rated shaft torque by 10 to 12 %. Set `rated_allowance` in `settings` to change it.
 
 The solve brackets the stack and takes log-secant steps. It stops at 2 % of the stack, or after 6 scans. It never returns a stack that missed the target. If the top stack misses, the design runs there and a note says so. The finalist rule does not change: a finalist that fails the rated check is skipped, and the next one is rated. Decisions: `docs/bike-v1-gates-results.md`, "Stack solve".
 
@@ -49,56 +49,56 @@ Open items:
 
 ## Time
 
-Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). With the stack solve, a design takes about 25 min more in density mode (3 to 4 winding scans of about 7 min; estimate, not measured), plus a new screening map for each rated finalist (about 430 s; estimate). The smoke search with the stack solve (30 candidates, one ratio, 6 designs evaluated, 2 finalists rated) took 7 h 10 min measured: design evaluations 600 to 3274 s each (7453 s in all), the two finalist ratings 8415 s and 9927 s (about 2.3 and 2.8 h), memory peak 16.6 GB. Before the stack solve the same run took 4.4 h with 1 finalist rated. Memory was the limit before srmapp 0.15.1 (one rating reached 24 GB and 15.6 GB swap). Since 0.15.1 the whole rating of a finalist peaks at about 1 GB RSS (967 MB, 365 strokes). The whole evaluation (cached map, winding scan and rating, every stroke cached) took 2853 s; a fresh rating still takes about 3 h of solves. Rate the finalists one at a time; do not start two units on one cache. Numbers: `docs/r5-thermal-results.md`, section "Rating memory (srmapp 0.15.1)".
+Without `loss_only`, one rated design takes about an hour (the 8/6 screening rating took 3298 s). A run key rates up to 12 designs (part 6), so part 6 takes days. In loss-only mode only the finalists are rated: up to `finalists` per ratio and cooling (5 for part 6, 2 for part 5). With the stack solve, a design takes about 25 min more in density mode (3 to 4 winding scans of about 7 min; estimate, not measured), plus a new screening map for each rated finalist (about 430 s; estimate). The smoke search with the stack solve (30 candidates, one ratio, 6 designs evaluated, 2 finalists rated) took 7 h 10 min measured: design evaluations 600 to 3274 s each (7453 s in all), the two finalist ratings 8415 s and 9927 s (about 2.3 and 2.8 h), memory peak 16.6 GB. Before the stack solve the same run took 4.4 h with 1 finalist rated. Memory was the limit before srmapp 0.15.1 (one rating reached 24 GB and 15.6 GB swap). Since 0.15.1 the whole rating of a finalist peaks at about 1 GB RSS (967 MB, 365 strokes). The whole evaluation (cached map, winding scan and rating, every stroke cached) took 2853 s; a fresh rating still takes about 3 h of solves. Rate the finalists one at a time. Numbers: `docs/r5-thermal-results.md`, section "Rating memory (srmapp 0.15.1)".
 
-Output folders written by srmapp 0.15.1 cannot be resumed with 0.16.0: the settings repr and the version changed the run hash. srmapp 0.17.0 also changes the run hash (resume of a 0.16.0 folder is refused). Start a new folder.
+Output folders written by srmapp 0.15.1 cannot be resumed with 0.16.0: the settings repr and the version changed the run hash. srmapp 0.17.0 also changes the run hash (resume of a 0.16.0 folder is refused). Start a new study.
 
-A changed seed list needs a new output folder. The run hash does not cover the seeds, and an added seed re-ranks the finalists. `report --spec SPEC` shows a column with fewer rated lines than `finalists` as pending ("N of M finalists rated"); `export` refuses a `search.jsonl` written with another spec.
+A changed seed list needs a new study. The run hash does not cover the seeds, and an added seed re-ranks the finalists. `report` shows a column with fewer rated lines than `finalists` as pending ("N of M finalists rated").
 
 ## Before part 6
 
 - Open: the iron-loss factor at high power, and the current-limit grid.
 - Open: the start cost of the 8-worker pool that each stroke cache miss spawns (about 300 per rating) is not measured. Measure it with the probe's sample times on a run with an empty stroke cache against `--workers 1`. No finalist pool or speed pool is built.
 
-## Launch
+## Run a study
 
-From the repository root. The cache directory must be on /home, not under /tmp.
+Open the Generate page, set the requirements and Start. The form takes a margin (the slider minimum is the preset's resolved margin), the ratios, seeds, pole sets and mesh. The Studies page lists every study and the study page shows progress (design and finalist counts, an ETA), a gallery, plots and the design sheet. The ETA reads about 3 h high for now (it counts a full set of finalists for each ratio).
+
+The web app must run with at least 2 workers (`SRMWEB_WORKERS`). It refuses to start below that, because two lanes in one process would mix designs in a one-worker pool.
+
+A study shares the machine with the web app. The service (`srm-web.service`) carries the memory limits (`MemoryHigh=20G`, `MemoryMax=24G`, `MemorySwapMax=4G`, `OOMPolicy=stop`). `MemoryHigh` slows the unit and takes back page cache first. The npz stroke cache fills page cache, which is reclaimable. The Server page (`/server`, `GET /api/monitor`) shows memory (anonymous and page cache apart), disk, lanes and sibling units. One OOM kill stops the whole web app, studies included.
+
+## CLI
+
+The CLI is an HTTP client of the web app. Run it from the repository root.
 
 ```bash
-systemd-run --user --unit=bike-smoke --collect -p WorkingDirectory=$PWD -p KillMode=mixed \
-  -p TimeoutStopSec=600 -p SuccessExitStatus=143 -p MemoryHigh=20G -p MemoryMax=24G -p MemorySwapMax=4G -p OOMPolicy=stop --setenv=PYTHONPATH=src \
-  .venv/bin/python -u -m srmapp.bike_search run examples/bike_search_smoke.json runs/bike-smoke --cache-dir cache-search
-journalctl --user -u bike-smoke -f           # watch
-systemctl --user stop bike-smoke             # stop
-.venv/bin/python -m srmapp.bike_search report runs/bike-smoke
-.venv/bin/python -m srmapp.bike_search export examples/bike_search_smoke.json runs/bike-smoke   # rewrite setups/
+.venv/bin/python -m srmapp.bike_search run examples/bike_search_smoke.json [--name NAME]   # start a study and follow it
+.venv/bin/python -m srmapp.bike_search report STUDY_ID                    # winner per ratio and cooling
+.venv/bin/python -m srmapp.bike_search export STUDY_ID OUT_DIR            # finalists and winners as setup files
+.venv/bin/python -m srmapp.bike_search import PATH [NAME] [--spec SPEC]   # import a finished bike search folder
 ```
 
-Memory settings:
+The address comes from, in order: `--url`, `SRMWEB_URL`, `SRMWEB_HOST` and `SRMWEB_PORT` from the environment, the same two from `~/.srmweb.env` (the service's `EnvironmentFile`), else `127.0.0.1:8000`. The token comes from `~/.srmweb_token`. `run` follows the study until it ends and exits non-zero when the study fails or is cancelled. A dropped connection stops the CLI, not the study.
 
-- `MemoryHigh=20G` slows the unit and takes back page cache first. The npz stroke cache fills page cache; it is reclaimable.
-- `MemoryMax=24G` is the last limit.
-- `MemorySwapMax=4G` makes a job that does not fit fail in minutes, not after hours of swapping.
-- `OOMPolicy=stop` ends the unit cleanly on an OOM kill, so the run can be started again.
-
-A stop (exit 143) is a normal exit. `KillMode=mixed` sends SIGTERM to the main process only, so it cancels the pool itself. Part 6 is the same with `--unit=bike-search`, `examples/bike_search.json` and `runs/bike-search`.
+`import` reads a folder that the old direct run wrote (`search.jsonl`). The web app accepts it only from its own machine. An imported study cannot be resumed. `runs/bike-full` was imported this way (72 designs, 17 feasible, 10 rated).
 
 ## Strokes and disk
 
-The search deletes the stroke files (`<cache_dir>/strokes/*.npz`) that each unit made, once its lines are written. A unit is one search run (after its summary line) or one finalist rating (after its rated or interrupted line). Only files that were not there before the unit are deleted. The list from before is kept in `OUT_DIR/strokes-before.json`, so a stopped item that is run again still deletes its files. Maps and rating results stay. The Thermal tab keeps its temperature fields. The Losses and Field views of a pruned finalist solve its strokes again. Add `--keep-strokes` to keep every file.
+A study deletes the stroke files that each unit made, once its lines are written. A unit is one search run (after its summary line) or one finalist rating (after its rated or interrupted line). Only files that were not there before the unit are deleted, and the list from before is kept in the study folder, so a stopped item that is run again still deletes its files. Maps and rating results stay. The Thermal tab keeps its temperature fields. The Losses and Field views of a pruned finalist solve their strokes again.
 
-Use a cache directory that no other search and not the web app uses. Pruning deletes every new stroke file in the folder during the unit, so a second user of the folder can lose files it still needs. The web app serves `cache-bike`; the search uses `cache-search`.
+A study uses its own cache directory, `SRMWEB_STUDY_CACHE` (default `<SRMWEB_CACHE_DIR>-studies`), not the web app's. Pruning deletes every new stroke file in the folder during the unit, so a second user of the folder could lose files it still needs. The cache directory must not be under /tmp. The Settings page clears it (`DELETE /api/settings/study-cache`).
 
 A finalist rating writes 510 to about 825 strokes of 31 to 51 MB (26 to 42 GB). With pruning the disk peak is about one search run plus one finalist.
 
-Before each search run and each finalist, the search checks the free space on the cache disk. Below 60 GB it stops with `stopped: <N> GB free on <cache_dir>, below 60 GB; free space and run again to resume` and exit code 1. Free space and run the same line again to resume.
+Before each search run and each finalist, the study checks the free space on the cache disk. Below 60 GB it stops with `stopped: <N> GB free on <cache_dir>, below 60 GB; free space and run again to resume`. Free space and press Resume (or run `run` again).
 
 ## Resume
 
-Run the same line again. Finished designs and run keys are skipped. An OOM stop (unit result `oom-kill`) and a normal stop resume the same way.
+Resume a study from its page. Finished designs and run keys are skipped. An OOM stop and a normal stop resume the same way.
 
-A finalist whose rating ends with `WorkerCrashed`, `BrokenProcessPool` or `MemoryError` (`TRANSIENT_STATUSES`) gets an `interrupted` line and is rated again on the next run, at most 3 attempts (`MAX_RATING_ATTEMPTS`). The third attempt writes a failed rated line. A kill of the main process writes nothing; that finalist is rated again on every restart.
+A finalist whose rating ends with `WorkerCrashed`, `BrokenProcessPool` or `MemoryError` (`TRANSIENT_STATUSES`) gets an `interrupted` line and is rated again on resume, at most 3 attempts (`MAX_RATING_ATTEMPTS`). The third attempt writes a failed rated line. A kill of the main process writes nothing, so that finalist is rated again on every restart. When the web app restarts, a running study is marked interrupted.
 
 ## Changed spec
 
-A changed spec, or a new srmapp or srmcore version, needs a new output directory (the run hash changes). Do not commit `runs/` or the cache.
+A changed spec, or a new srmapp or srmcore version, changes the run hash, so the study cannot resume. Start a new study. Do not commit `studies/` or the caches.
