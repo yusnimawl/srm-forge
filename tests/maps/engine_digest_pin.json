@@ -1,12 +1,12 @@
 {
-  "digest": "d1b0bdeea5a5980ee56f92956503297fd1b983cbdf3f54cd941c3b51a35ffd4d",
+  "digest": "c943121ee20c5959b9970af4d4532c27888bce026402fc39e5242cb76b3a3557",
   "engine_revision": 1,
   "files": {
     "src/srmcore/fields/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/srmcore/fields/solution.py": "b4ba18a0cb319bd7c1914e70d5111031c9953f3982e6d4f2c46678d5ea49d36a",
     "src/srmcore/geometry/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/srmcore/geometry/build.py": "0d3f64354785a5136f3fbc044d8c296c0e9c8fd5113eaa30e946b7bb6112c7b1",
-    "src/srmcore/geometry/session.py": "a8688a497966febfb0db1e9730986d792c7d9b860bf5aef54567ad8f3dfcb51a",
+    "src/srmcore/geometry/session.py": "56f6fd48b2cd4c776adb3ae3f8987b1488843ba90ffdd77bb141911340535496",
     "src/srmcore/maps/api.py": "f0c125fa4f9d186f253ca372e97939b852c77b56fee61e8f9822ce20798b14ff",
     "src/srmcore/maps/dataset.py": "854b0709a315d8df4fa325ba12c43774675fe579c643801817d8671d6bc09e7b",
     "src/srmcore/maps/grids.py": "723b798e574c4c36d9165d3cb93ae4f271a00ed2ed030b604ea19d7508dc5e8d",

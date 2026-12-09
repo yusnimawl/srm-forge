@@ -95,15 +95,20 @@ def default_url(env=os.environ, env_file: Path = ENV_FILE) -> str:
     if env.get("SRMWEB_URL"):
         return env["SRMWEB_URL"]
     vals = {k: env[k] for k in ("SRMWEB_HOST", "SRMWEB_PORT") if env.get(k)}
-    if not vals and env_file.exists():
-        for line in env_file.read_text().splitlines():
+    if not vals:
+        try:
+            text = env_file.read_text()
+        except (OSError, UnicodeDecodeError):
+            text = ""
+        for line in text.splitlines():
             k, _, v = line.partition("=")
-            if k.strip() in ("SRMWEB_HOST", "SRMWEB_PORT") and v.strip():
-                vals.setdefault(k.strip(), v.strip().strip("'\""))
+            k, v = k.strip().removeprefix("export ").strip(), v.strip()
+            if len(v) > 1 and v[0] == v[-1] and v[0] in "'\"":
+                v = v[1:-1]
+            if k in ("SRMWEB_HOST", "SRMWEB_PORT") and v:
+                vals.setdefault(k, v)
     return f"http://{vals.get('SRMWEB_HOST', '127.0.0.1')}:{vals.get('SRMWEB_PORT', '8000')}"
 
-
-DEFAULT_URL = default_url()
 TOKEN_FILE = Path.home() / ".srmweb_token"
 TIMEOUT_S = 60    # the server sends a keep-alive every 15 s, so a silent minute is a dead connection
 
@@ -224,7 +229,7 @@ def main(argv: list[str] | None = None) -> None:
         p = sub.add_parser(name, help=help)
         for a in positional:
             p.add_argument(a)
-        p.add_argument("--url", default=DEFAULT_URL)
+        p.add_argument("--url", default=None, help="web app address (default: SRMWEB_URL, SRMWEB_HOST/PORT, ~/.srmweb.env, else 127.0.0.1:8000)")
         return p
 
     command("run", "start a study from a spec file and follow it", "spec").add_argument("--name")
@@ -232,7 +237,7 @@ def main(argv: list[str] | None = None) -> None:
     command("export", "write the finalists and winners as setup files to OUT_DIR", "study_id", "out_dir")
     command("import", "import a finished bike search folder as a study", "path", "name").add_argument("--spec")
     args = ap.parse_args(argv)
-    c = Client(args.url, TOKEN_FILE)
+    c = Client(args.url or default_url(), TOKEN_FILE)
     if args.command == "report":
         print(c.get(f"/api/studies/{args.study_id}")["report"])
     else:

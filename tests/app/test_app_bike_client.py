@@ -167,6 +167,15 @@ def test_default_url_precedence_and_env_file(tmp_path):
     assert bike_search.default_url({}, tmp_path / "missing") == "http://127.0.0.1:8000"
 
 
+def test_default_url_env_file_quotes_export_and_unreadable(tmp_path):
+    f = tmp_path / "e"
+    f.write_text("export SRMWEB_HOST='100.1.2.3'\nSRMWEB_PORT=\"8123\"\n")
+    assert bike_search.default_url({}, f) == "http://100.1.2.3:8123"
+    f.write_bytes(b"\xff\xfe\x00bad")
+    assert bike_search.default_url({}, f) == "http://127.0.0.1:8000"
+    assert bike_search.default_url({}, tmp_path) == "http://127.0.0.1:8000"   # a directory cannot be read
+
+
 def test_cannot_reach_hints_at_url():
     with pytest.raises(SystemExit, match=r"set SRMWEB_URL or pass --url"):
         Client("http://127.0.0.1:1", token_file=Path("/nonexistent")).get("/api/health")

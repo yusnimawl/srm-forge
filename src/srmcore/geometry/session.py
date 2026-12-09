@@ -21,7 +21,7 @@ def gmsh_model() -> Iterator[str]:
     with _lock:
         if not _initialized:
             gmsh.initialize(readConfigFiles=False, interruptible=False)
-            if hasattr(signal, "SIGPIPE"):
+            if hasattr(signal, "SIGPIPE") and signal.getsignal(signal.SIGPIPE) == signal.SIG_IGN:
                 # gmsh resets SIGPIPE to default behind Python's back; a closed socket would then kill the process.
                 libc = ctypes.CDLL(None)
                 libc.signal.restype = ctypes.c_void_p
