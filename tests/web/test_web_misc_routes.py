@@ -51,7 +51,8 @@ def test_materials(client):
 def test_cache_settings(tmp_path, client):
     cache = tmp_path / "cache"
     assert client.get("/api/settings/cache").json() == {
-        "path": str(cache), "files": 0, "bytes": 0}
+        "path": str(cache), "files": 0, "bytes": 0,
+        "study": {"path": f"{cache}-studies", "files": 0, "bytes": 0}}
     cache.mkdir()
     (cache / "x.h5").write_bytes(b"12345")
     (cache / "keep.txt").write_bytes(b"1")

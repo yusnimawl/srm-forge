@@ -3,11 +3,13 @@ import type { JobOut } from "@/api/client"
 import { JobStatusBadge } from "@/components/run/RunProgress"
 import { fmtAbout } from "@/lib/steps"
 
-const LANE_LABEL = { main: "main lane", quick: "quick lane" } as const
+const LANE_LABEL = { main: "main lane", study: "study lane", quick: "quick lane" } as const
+const LANE_ORDER = { main: 0, study: 1, quick: 2 } as const
 
-/** Search jobs have a run page; every other kind belongs to a case. A case job without a case falls back to the run list. */
+/** Search jobs have a run page, a study job the study list; every other kind belongs to a case. A case job without a case falls back to the run list. */
 export function jobHref(job: JobOut): string {
   if (job.kind === "search") return `/runs/${job.id}`
+  if (job.kind === "study") return "/studies"   // a job carries no study id
   return job.case_id ? `/cases/${job.case_id}` : "/runs"
 }
 
@@ -26,7 +28,7 @@ export function queueRows(jobs: JobOut[]): QueueRow[] {
   const queued = jobs.filter((j) => j.status === "queued")
   const byStart = (a: JobOut, b: JobOut) => (a.started ?? a.created).localeCompare(b.started ?? b.created)
   const laneOrder = (a: JobOut, b: JobOut) =>
-    a.lane === b.lane ? (a.queue_position ?? 1e9) - (b.queue_position ?? 1e9) : a.lane === "main" ? -1 : 1
+    a.lane === b.lane ? (a.queue_position ?? 1e9) - (b.queue_position ?? 1e9) : LANE_ORDER[a.lane] - LANE_ORDER[b.lane]
   const rows: QueueRow[] = running.sort(byStart).map((job) => ({ job, place: `running · ${LANE_LABEL[job.lane]}`, startsIn: null }))
   for (const job of queued.sort(laneOrder)) {
     const pos = job.queue_position

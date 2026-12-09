@@ -1725,6 +1725,578 @@
         "title": "Design",
         "type": "object"
       },
+      "DesignLineOut": {
+        "description": "One design or rated line of a study file: `n` is its line number in the file (from 1), `key` its identity\nin the study routes. Every field of the line is optional, so a line written before a field existed reads null.",
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "continuous_loss_w_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continuous Loss W Per Kg"
+          },
+          "cooling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooling"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
+          },
+          "em_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Em Peak Kw Per Kg"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed_limits": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Limits"
+          },
+          "feasible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feasible"
+          },
+          "hard_limit_failed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hard Limit Failed"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "length_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length M"
+          },
+          "loss_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Only"
+          },
+          "loss_points": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Points"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nominal_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominal Continuous Kw Per Kg"
+          },
+          "nominal_holds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominal Holds"
+          },
+          "nominal_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominal Peak Kw Per Kg"
+          },
+          "not_run_limits": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Run Limits"
+          },
+          "od_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Od M"
+          },
+          "pole_set": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pole Set"
+          },
+          "power_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Ratio"
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power W"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "rated_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Continuous Kw Per Kg"
+          },
+          "rated_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Peak Kw Per Kg"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "run_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Hash"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "srmapp_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Srmapp Version"
+          },
+          "srmcore_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Srmcore Version"
+          },
+          "stack_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack M"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "thermal_headroom_k": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Headroom K"
+          },
+          "thermal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Reason"
+          },
+          "thermal_rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Rpm"
+          },
+          "thermal_which": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Which"
+          },
+          "torque_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torque Nm"
+          },
+          "torque_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torque Ratio"
+          },
+          "winding": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winding"
+          },
+          "worst_continuous_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Continuous Kw Per Kg"
+          },
+          "worst_headroom_k": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Headroom K"
+          },
+          "worst_holds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Holds"
+          },
+          "worst_peak_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Peak Kw Per Kg"
+          }
+        },
+        "required": [
+          "n",
+          "key"
+        ],
+        "title": "DesignLineOut",
+        "type": "object"
+      },
+      "DiskOut": {
+        "properties": {
+          "free_bytes": {
+            "title": "Free Bytes",
+            "type": "integer"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "stop_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Bytes"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "labels",
+          "paths",
+          "free_bytes",
+          "total_bytes",
+          "stop_bytes"
+        ],
+        "title": "DiskOut",
+        "type": "object"
+      },
       "DriveSection": {
         "additionalProperties": false,
         "properties": {
@@ -2701,6 +3273,24 @@
           "current_a"
         ],
         "title": "FieldIn",
+        "type": "object"
+      },
+      "FinalistOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "rank"
+        ],
+        "title": "FinalistOut",
         "type": "object"
       },
       "FindingOut": {
@@ -3725,7 +4315,8 @@
           "lane": {
             "enum": [
               "main",
-              "quick"
+              "quick",
+              "study"
             ],
             "title": "Lane",
             "type": "string"
@@ -3887,6 +4478,52 @@
           "unaligned_angle"
         ],
         "title": "KeyNumbersOut",
+        "type": "object"
+      },
+      "LaneOut": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lane": {
+            "enum": [
+              "main",
+              "quick",
+              "study"
+            ],
+            "title": "Lane",
+            "type": "string"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id"
+          }
+        },
+        "required": [
+          "lane",
+          "job",
+          "queued",
+          "study_id"
+        ],
+        "title": "LaneOut",
         "type": "object"
       },
       "LimitOut": {
@@ -4204,6 +4841,54 @@
           "notes"
         ],
         "title": "LossesOut",
+        "type": "object"
+      },
+      "MachineOut": {
+        "properties": {
+          "cpus": {
+            "title": "Cpus",
+            "type": "integer"
+          },
+          "load_15m": {
+            "title": "Load 15M",
+            "type": "number"
+          },
+          "load_1m": {
+            "title": "Load 1M",
+            "type": "number"
+          },
+          "load_5m": {
+            "title": "Load 5M",
+            "type": "number"
+          },
+          "memory_available_bytes": {
+            "title": "Memory Available Bytes",
+            "type": "integer"
+          },
+          "memory_total_bytes": {
+            "title": "Memory Total Bytes",
+            "type": "integer"
+          },
+          "swap_free_bytes": {
+            "title": "Swap Free Bytes",
+            "type": "integer"
+          },
+          "swap_total_bytes": {
+            "title": "Swap Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "memory_total_bytes",
+          "memory_available_bytes",
+          "swap_total_bytes",
+          "swap_free_bytes",
+          "load_1m",
+          "load_5m",
+          "load_15m",
+          "cpus"
+        ],
+        "title": "MachineOut",
         "type": "object"
       },
       "MapArraysOut": {
@@ -4554,6 +5239,47 @@
           }
         },
         "title": "MeshSettings",
+        "type": "object"
+      },
+      "MonitorOut": {
+        "properties": {
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskOut"
+            },
+            "title": "Disks",
+            "type": "array"
+          },
+          "lanes": {
+            "items": {
+              "$ref": "#/components/schemas/LaneOut"
+            },
+            "title": "Lanes",
+            "type": "array"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineOut"
+          },
+          "sampled_at": {
+            "title": "Sampled At",
+            "type": "number"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitOut"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sampled_at",
+          "units",
+          "machine",
+          "disks",
+          "lanes"
+        ],
+        "title": "MonitorOut",
         "type": "object"
       },
       "OperatingLossOut": {
@@ -6699,6 +7425,37 @@
         "title": "SpeedSharesOut",
         "type": "object"
       },
+      "SpeedSweep": {
+        "additionalProperties": false,
+        "description": "Top speed = wheel_rpm x ratio, base speed = top speed x base_share, one run per ratio.",
+        "properties": {
+          "base_share": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Base Share",
+            "type": "number"
+          },
+          "ratios": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Ratios",
+            "type": "array"
+          },
+          "wheel_rpm": {
+            "exclusiveMinimum": 0.0,
+            "title": "Wheel Rpm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "wheel_rpm",
+          "base_share",
+          "ratios"
+        ],
+        "title": "SpeedSweep",
+        "type": "object"
+      },
       "StressOut": {
         "properties": {
           "check_speed_rpm": {
@@ -6759,6 +7516,351 @@
           "status"
         ],
         "title": "StressOut",
+        "type": "object"
+      },
+      "StudyCreated": {
+        "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "study_id": {
+            "title": "Study Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study_id",
+          "job_id"
+        ],
+        "title": "StudyCreated",
+        "type": "object"
+      },
+      "StudyImportIn": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudySpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ],
+        "title": "StudyImportIn",
+        "type": "object"
+      },
+      "StudyOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "designs": {
+            "title": "Designs",
+            "type": "integer"
+          },
+          "feasible": {
+            "title": "Feasible",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance"
+          },
+          "rated": {
+            "title": "Rated",
+            "type": "integer"
+          },
+          "report": {
+            "title": "Report",
+            "type": "string"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudySpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/WinnerOut"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "origin",
+          "status",
+          "created",
+          "designs",
+          "feasible",
+          "rated",
+          "job_id",
+          "spec",
+          "job",
+          "winners",
+          "report"
+        ],
+        "title": "StudyOut",
+        "type": "object"
+      },
+      "StudyPresetOut": {
+        "properties": {
+          "design_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Seconds"
+          },
+          "rating_seconds": {
+            "title": "Rating Seconds",
+            "type": "number"
+          },
+          "resolved_margin": {
+            "title": "Resolved Margin",
+            "type": "number"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/StudySpec"
+          },
+          "stack_target": {
+            "title": "Stack Target",
+            "type": "number"
+          }
+        },
+        "required": [
+          "spec",
+          "stack_target",
+          "resolved_margin",
+          "design_seconds",
+          "rating_seconds"
+        ],
+        "title": "StudyPresetOut",
+        "type": "object"
+      },
+      "StudySpec": {
+        "additionalProperties": false,
+        "description": "What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,\nand the search settings. Every study is a loss-only search whose finalists are rated.",
+        "properties": {
+          "coolings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CoolingSetup"
+            },
+            "title": "Coolings",
+            "type": "object"
+          },
+          "finalists": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Finalists",
+            "type": "integer"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "maximum": 1.3,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "preset_name": {
+            "anyOf": [
+              {
+                "const": "bike",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Name"
+          },
+          "requirements": {
+            "additionalProperties": true,
+            "title": "Requirements",
+            "type": "object"
+          },
+          "seeds": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Seeds",
+            "type": "array"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Settings",
+            "type": "object"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeedSweep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "requirements",
+          "coolings",
+          "seeds"
+        ],
+        "title": "StudySpec",
+        "type": "object"
+      },
+      "StudySummaryOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "designs": {
+            "title": "Designs",
+            "type": "integer"
+          },
+          "feasible": {
+            "title": "Feasible",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "rated": {
+            "title": "Rated",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "origin",
+          "status",
+          "created",
+          "designs",
+          "feasible",
+          "rated",
+          "job_id"
+        ],
+        "title": "StudySummaryOut",
         "type": "object"
       },
       "TargetCheckIn": {
@@ -7033,6 +8135,161 @@
           "verdict"
         ],
         "title": "ThermalSummaryOut",
+        "type": "object"
+      },
+      "UnitOut": {
+        "properties": {
+          "anon_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anon Bytes"
+          },
+          "cpu_usage_usec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Usage Usec"
+          },
+          "file_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Bytes"
+          },
+          "hard_hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hard Hits"
+          },
+          "memory_bytes": {
+            "title": "Memory Bytes",
+            "type": "integer"
+          },
+          "memory_high_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory High Bytes"
+          },
+          "memory_max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Max Bytes"
+          },
+          "memory_peak_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Peak Bytes"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "oom_kills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oom Kills"
+          },
+          "own": {
+            "title": "Own",
+            "type": "boolean"
+          },
+          "soft_hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soft Hits"
+          },
+          "swap_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swap Bytes"
+          },
+          "swap_max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swap Max Bytes"
+          }
+        },
+        "required": [
+          "name",
+          "own",
+          "memory_bytes",
+          "anon_bytes",
+          "file_bytes",
+          "memory_peak_bytes",
+          "memory_high_bytes",
+          "memory_max_bytes",
+          "soft_hits",
+          "hard_hits",
+          "oom_kills",
+          "swap_bytes",
+          "swap_max_bytes",
+          "cpu_usage_usec"
+        ],
+        "title": "UnitOut",
         "type": "object"
       },
       "ValidateIn": {
@@ -7559,12 +8816,63 @@
         ],
         "title": "WindingSection",
         "type": "object"
+      },
+      "WinnerOut": {
+        "properties": {
+          "cooling": {
+            "title": "Cooling",
+            "type": "string"
+          },
+          "finalists": {
+            "items": {
+              "$ref": "#/components/schemas/FinalistOut"
+            },
+            "title": "Finalists",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "boolean"
+          },
+          "ratio": {
+            "title": "Ratio",
+            "type": "number"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          }
+        },
+        "required": [
+          "ratio",
+          "cooling",
+          "winner",
+          "finalists",
+          "pending",
+          "notes"
+        ],
+        "title": "WinnerOut",
+        "type": "object"
       }
     }
   },
   "info": {
     "title": "srmweb",
-    "version": "0.12.5"
+    "version": "0.13.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9575,6 +10883,24 @@
         "summary": "Materials"
       }
     },
+    "/api/monitor": {
+      "get": {
+        "operationId": "get_monitor_api_monitor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Monitor"
+      }
+    },
     "/api/references": {
       "get": {
         "operationId": "references_api_references_get",
@@ -9642,6 +10968,17 @@
         "summary": "Cache Info"
       }
     },
+    "/api/settings/study-cache": {
+      "delete": {
+        "operationId": "clear_study_cache_api_settings_study_cache_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Study Cache"
+      }
+    },
     "/api/setup/check": {
       "post": {
         "operationId": "check_setup_api_setup_check_post",
@@ -9678,6 +11015,553 @@
           }
         },
         "summary": "Check Setup"
+      }
+    },
+    "/api/studies": {
+      "get": {
+        "operationId": "list_studies_api_studies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudySummaryOut"
+                  },
+                  "title": "Response List Studies Api Studies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Studies"
+      },
+      "post": {
+        "operationId": "create_study_api_studies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudySpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Study"
+      }
+    },
+    "/api/studies/import": {
+      "post": {
+        "operationId": "import_study_api_studies_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Study"
+      }
+    },
+    "/api/studies/presets/bike": {
+      "get": {
+        "operationId": "bike_preset_api_studies_presets_bike_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPresetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bike Preset"
+      }
+    },
+    "/api/studies/{study_id}": {
+      "delete": {
+        "operationId": "delete_study_api_studies__study_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Study"
+      },
+      "get": {
+        "operationId": "get_study_api_studies__study_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Study"
+      }
+    },
+    "/api/studies/{study_id}/cancel": {
+      "post": {
+        "operationId": "cancel_study_api_studies__study_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Study"
+      }
+    },
+    "/api/studies/{study_id}/designs": {
+      "get": {
+        "operationId": "study_designs_api_studies__study_id__designs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DesignLineOut"
+                  },
+                  "title": "Response Study Designs Api Studies  Study Id  Designs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Designs"
+      }
+    },
+    "/api/studies/{study_id}/designs/{key}/case": {
+      "post": {
+        "operationId": "study_case_api_studies__study_id__designs__key__case_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Case"
+      }
+    },
+    "/api/studies/{study_id}/designs/{key}/dxf": {
+      "get": {
+        "operationId": "study_dxf_api_studies__study_id__designs__key__dxf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Dxf"
+      }
+    },
+    "/api/studies/{study_id}/designs/{key}/outline.svg": {
+      "get": {
+        "operationId": "study_outline_api_studies__study_id__designs__key__outline_svg_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Outline"
+      }
+    },
+    "/api/studies/{study_id}/designs/{key}/setup": {
+      "get": {
+        "operationId": "study_setup_api_studies__study_id__designs__key__setup_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Setup"
+      }
+    },
+    "/api/studies/{study_id}/events": {
+      "get": {
+        "operationId": "study_events_api_studies__study_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Study Events"
+      }
+    },
+    "/api/studies/{study_id}/resume": {
+      "post": {
+        "operationId": "resume_study_api_studies__study_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Study"
       }
     },
     "/api/validate": {

@@ -275,6 +275,15 @@ def test_done_designs_are_skipped_and_counted():
     assert [e.id for e in res.evaluations] == ids[1:] and seen == ids[1:]
 
 
+def test_run_search_calls_on_candidate():
+    full, _ = _search()
+    ids = [e.id for e in full.evaluations]
+    seen = []
+    _, ev = _search(done={ids[0]: PriorEvaluation("ok", True)}, on_candidate=seen.append)
+    called = [c.args[0] for c in ev.call_args_list]
+    assert seen == [c.design for c in called] and len(seen) == 2
+
+
 def test_done_failures_count_toward_the_stop():
     fail = lambda n: _failing(["RuntimeError"] * n)   # noqa: E731
     full, _ = _search(fail(3))

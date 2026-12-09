@@ -1,7 +1,7 @@
 """Job runner: one thread per lane, FIFO within a lane, progress kept in memory.
 
 The main lane runs search, evaluate, validate, losses, control and hil_flash; the quick lane runs animate, so an
-animation never waits behind a map build."""
+animation never waits behind a map build; the study lane runs study, so a study of hours never blocks an evaluation."""
 from __future__ import annotations
 
 import logging
@@ -11,6 +11,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -20,6 +21,8 @@ from srmapp.case import LIMIT_FIELDS, evaluate_design, reference_design, validat
 from srmapp.evaluate import StageTwoGrid
 from srmapp.losses import efficiency_map
 from srmapp.pipeline import SearchSettings, run_search
+from srmapp.study import (LOW_DISK, MIN_FREE_BYTES, OUTPUT, StudySpec, check_cache_dir, lock_folder, read_lines,
+                          repair_tail, run_all, run_keys, settings_for)
 from srmapp.sizing.estimates import J_LIMIT
 from srmapp.sizing.winding import Winding
 from srmcore.model.design import RegionMaterials
@@ -27,11 +30,12 @@ from srmsil import run as sil_run
 from srmsil.hil import HilError
 from srmsil.hil.build import build_and_flash
 from srmsil.tables import MotorData
+from srmweb.cases import RATING_BUDGET_S
 from srmweb.config import Settings, is_loopback
 from srmweb.quick import QuickLane
 from srmweb.frames import frame_task
 from srmweb.schemas import (AnimateRequest, ControlRequest, EvaluateRequest, HilFlashRequest, LossesRequest, MotorIn,
-                             SearchRequest, ValidateRequest)
+                             SearchRequest, StudyRequest, ValidateRequest)
 from srmweb import thermal_files
 from srmweb.serialize import evaluation_json, search_result_json, to_json
 from srmweb.store import ACTIVE, FINAL, RESUMABLE, Store  # noqa: F401  (status groups are defined in store)
@@ -52,6 +56,7 @@ STEPS: dict[str, tuple[str, ...]] = {
     "search": ("queued", "sampling", "designs", "pareto", "saved"),
     "losses": ("queued", "strokes", "fields", "losses", "saved"),
     "hil_flash": ("queued", "build", "flash", "saved"),
+    "study": ("queued", "designs", "rating", "saved"),
 }
 _ETA_MIN_FRACTION = 0.05
 _ETA_STEPS = ("mapping", "frames", "fields", "winding", "thermal")   # the steps whose point counts are the work done
@@ -105,8 +110,8 @@ class Reporter:
         with self._lock:
             elapsed = time.monotonic() - self._t0
             step_elapsed = time.monotonic() - self._step_t0
-            return self._version, dict(self._fields, elapsed_s=elapsed, step_elapsed_s=step_elapsed,
-                                       eta_s=self._eta(elapsed, step_elapsed))
+            eta = self._fields["eta_s"] if "eta_s" in self._fields else self._eta(elapsed, step_elapsed)
+            return self._version, dict(self._fields, elapsed_s=elapsed, step_elapsed_s=step_elapsed, eta_s=eta)
 
     def _eta(self, elapsed: float, step_elapsed: float) -> float | None:
         """Time left at the average pace so far, once 5 % of the points are done; only in the point-counted steps.
@@ -122,8 +127,8 @@ class Reporter:
         self.store.set_progress(self.job_id, self.snapshot()[1])
 
 
-LANE_OF = {"animate": "quick"}
-LANES = ("main", "quick")
+LANE_OF = {"animate": "quick", "study": "study"}
+LANES = ("main", "quick", "study")
 
 
 def lane_of(kind: str) -> str:
@@ -204,6 +209,11 @@ class JobRunner:
                     self._store.set_status(job_id, "cancelled")
                     return True
         return False
+
+    def lane_states(self) -> dict[str, tuple[str | None, int]]:
+        with self._cond:
+            return {lane: (self._running[lane][0] if self._running[lane] else None, len(self._queue[lane]))
+                    for lane in LANES}
 
     def busy(self, lane: str = "main") -> bool:
         with self._cond:
@@ -462,6 +472,107 @@ def run_losses_job(req: LossesRequest, reporter: Reporter, ctx: JobContext) -> d
     return to_json(result)
 
 
+def _numbers(xs) -> list[float]:
+    return [x for x in xs if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)]
+
+
+def study_eta(own: list[float], earlier: list[float], designs_left: int, rating_s: float,
+              finalists_left: int) -> float | None:
+    """Time left: the mean design time (this study's once it has 3 designs, else earlier studies') per design left
+    plus the rating time per finalist left; None with no design time at all."""
+    own, earlier = _numbers(own), _numbers(earlier)
+    pool = own if len(own) >= 3 else earlier
+    if not pool:
+        return None
+    return sum(pool) / len(pool) * max(designs_left, 0) + rating_s * max(finalists_left, 0)
+
+
+def run_study_job(req: StudyRequest, reporter: Reporter, ctx: JobContext) -> dict:
+    """Run a stored study to its end or until cancelled; run again to resume (the folder's lines are the state)."""
+    store, settings = reporter.store, ctx.settings
+    study = store.get_study(req.study_id)
+    if study is None:
+        raise ValueError(f"study {req.study_id} not found")
+    if study["spec"] is None:
+        raise ValueError("an imported study without a spec cannot run")
+    spec = StudySpec.model_validate(study["spec"])
+    cache = check_cache_dir(settings.study_cache_path())
+    out_dir = Path(study["dir"])
+    keys = run_keys(spec)
+    ratios = spec.speed.ratios if spec.speed else (1.0,)
+    per_ratio = len(spec.seeds) * len(spec.coolings)
+    sets = settings_for(spec, spec.seeds[0])
+    designs_total = len(keys) * sets.shortlist
+    rated_total = len(ratios) * len(spec.coolings) * spec.finalists
+    rating_s = (lambda t: sum(t) / len(t) if t else RATING_BUDGET_S[sets.preset])(
+        _numbers(store.recent_rating_times(sets.preset)))
+    earlier = _numbers(store.recent_design_seconds(sets.preset, 20))
+    state = SimpleNamespace(own=[], designs=0, rated=0, runs=set(), ratio_runs={}, ratio_rated={}, rating=False,
+                            design=None, points=(0, 0))
+
+    def current_key():
+        key = next((k for k in keys if tuple(k) not in state.runs), keys[-1])
+        return {"ratio": key.ratio, "cooling": key.cooling, "seed": key.seed}
+
+    def publish() -> None:
+        left = designs_total - state.designs
+        reporter.progress(
+            step="rating" if state.rating else "designs", designs_done=state.designs, designs_total=designs_total,
+            rated_done=state.rated, rated_total=rated_total, run_key=current_key(), current_design=state.design,
+            points_done=state.points[0], points_total=state.points[1],
+            eta_s=study_eta(state.own, earlier, left, rating_s, rated_total - state.rated),
+            message=f"design {state.designs}/{designs_total}, rated {state.rated}/{rated_total}")
+
+    def tally(line: dict, new: bool) -> None:
+        kind, ratio = line.get("kind"), line.get("ratio")
+        if kind == "design":
+            state.designs += 1
+            state.rating = False
+            if new and isinstance(line.get("seconds"), (int, float)):
+                state.own.append(line["seconds"])
+        elif kind == "run":
+            state.runs.add((ratio, line["cooling"], line["seed"]))
+            state.ratio_runs[ratio] = state.ratio_runs.get(ratio, 0) + 1
+            state.rating = state.ratio_runs[ratio] >= per_ratio
+        elif kind == "rated":
+            state.rated += 1
+            state.ratio_rated[ratio] = state.ratio_rated.get(ratio, 0) + 1
+            state.rating = state.ratio_rated[ratio] < len(spec.coolings) * spec.finalists
+
+    def safe(fn):
+        """The engine calls these inside the evaluator's error handler, so a raise would write a failed line for a
+        design or finalist that was fine."""
+        def call(*a):
+            try:
+                fn(*a)
+            except Exception:
+                _log.exception("study progress callback failed")
+        return call
+
+    def on_line(line: dict) -> None:
+        tally(line, True)
+        publish()
+
+    def on_current(design, done: int, total: int) -> None:
+        state.design, state.points = design, (done, total)
+        publish()
+
+    path = out_dir / OUTPUT
+    with lock_folder(out_dir):
+        repair_tail(path)
+        for line in read_lines(path):
+            tally(line, False)
+        safe(publish)()
+        finished = run_all(spec, out_dir, cache_dir=cache, workers=settings.workers, stop=reporter.cancelled,
+                           on_line=safe(on_line), on_current=safe(on_current))
+    if finished:
+        return {"study_id": req.study_id, "finished": True}
+    if LOW_DISK and not reporter.cancelled():
+        raise ValueError(f"stopped: {LOW_DISK[0] / 2**30:.0f} GB free on {cache}, below "
+                         f"{MIN_FREE_BYTES / 2**30:.0f} GB; free space and run again to resume")
+    return {"cancelled": True}
+
+
 KINDS: dict[str, tuple[type[BaseModel], Callable[[BaseModel, Reporter, JobContext], dict]]] = {
     "search": (SearchRequest, run_search_job),
     "evaluate": (EvaluateRequest, run_evaluate_job),
@@ -470,4 +581,5 @@ KINDS: dict[str, tuple[type[BaseModel], Callable[[BaseModel, Reporter, JobContex
     "control": (ControlRequest, run_control_job),
     "losses": (LossesRequest, run_losses_job),
     "hil_flash": (HilFlashRequest, run_hil_flash_job),
+    "study": (StudyRequest, run_study_job),
 }

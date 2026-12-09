@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { JobOut } from "@/api/client"
-import { stepStates } from "./steps"
+import { fmtAbout, stepStates } from "./steps"
 
 const EVAL = ["queued", "mesh", "mapping", "winding", "strokes", "thermal", "saved"]
 const job = (over: Partial<JobOut> = {}, progress: Record<string, unknown> = {}): JobOut => ({
@@ -100,5 +100,23 @@ describe("losses job steps", () => {
     const j = job({ kind: "losses" }, { steps: ["queued", "strokes", "fields", "losses", "saved"], step: "fields", points_done: 10, points_total: 60 })
     expect(stepStates(j).map((r) => r.label)).toEqual(["Queued", "Stroke choices", "Field solves", "Losses", "Saved"])
     expect(stepStates(j)[2].detail).toContain("10 / 60")
+  })
+})
+
+describe("fmtAbout", () => {
+  it("gives hours from 60 minutes", () => {
+    expect(fmtAbout(11400)).toBe("about 3 h 10 min")
+    expect(fmtAbout(540)).toBe("about 9 min")
+  })
+})
+
+describe("study steps", () => {
+  it("labels the steps and counts designs and rated finalists", () => {
+    const j = job({ kind: "study", lane: "study" }, {
+      steps: ["queued", "designs", "rating", "saved"], step: "designs", designs_done: 40, designs_total: 200, rated_done: 2, rated_total: 15,
+    })
+    const rows = stepStates(j)
+    expect(rows.map((r) => r.label)).toEqual(["Queued", "Designs", "Rating finalists", "Saved"])
+    expect(rows[1].detail).toBe("40 / 200 designs · rated 2 / 15")
   })
 })

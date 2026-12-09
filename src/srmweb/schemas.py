@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from srmapp.case import CaseInputs
 from srmapp.references import REFERENCES
 from srmapp.requirements import Requirements
+from srmapp.study import StudySpec
 from srmcore.materials.library import available_materials, load_material
 from srmsil.hil.config import HilModes
 from srmsil.hil.proto import CAPTURE_RING
@@ -46,6 +47,26 @@ class SearchSettingsIn(BaseModel):
 
 
 Grid = tuple[Annotated[int, Field(ge=2, le=200)], Annotated[int, Field(ge=2, le=200)]]   # (angles, currents)
+
+
+class StudyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    study_id: str
+
+
+StudyIn = StudySpec     # the body of POST /studies
+
+
+class StudyCreated(BaseModel):
+    study_id: str
+    job_id: str | None
+
+
+class StudyImportIn(BaseModel):
+    path: str
+    name: str
+    spec: StudySpec | None = None
 
 
 class SearchRequest(BaseModel):
@@ -181,7 +202,7 @@ class JobOut(BaseModel):
     status: str
     active: bool
     resumable: bool
-    lane: Literal["main", "quick"]
+    lane: Literal["main", "quick", "study"]
     queue_position: int | None = None
     case_id: str | None = None
     progress: dict | None = None

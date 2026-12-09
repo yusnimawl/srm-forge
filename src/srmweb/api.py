@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import shutil
 import tempfile
 import re
 import time
@@ -29,12 +30,15 @@ import srmcore
 import srmweb
 import srmapp
 from srmapp import field
-from srmapp.case import LIMIT_FIELDS, CaseInputs, reference_design
+from srmapp.bike_search import BikeSpec
+from srmapp.case import LIMIT_FIELDS, CaseInputs, reference_design, setup_document
 from srmapp.losses import N_ANGLES, check_loss_data
 from srmapp.report import findings
 from srmapp.sizing.estimates import active_mass
 from srmapp.thermal_fields import KINDS as THERMAL_KINDS, read_fields
 from srmapp.sizing.generator import REFERENCE_TURNS
+from srmapp.study import (MIN_FREE_BYTES, NO_FINALISTS, FINALISTS_PENDING, OUTPUT, check_cache_dir, check_run_hashes, design_key, import_check, run_keys,
+                          finalist_inputs, format_report, read_lines, settings_for, winners)
 from srmapp.references import REFERENCES
 from srmcore.materials.library import available_materials, load_material
 from srmcore.materials.loss import MissingLossData
@@ -47,22 +51,23 @@ from srmsil.hil import HilError
 from srmsil.hil.config import check_isr_rate
 from srmsil.hil.transport import Transport
 from srmweb.auth import Sessions, auth_router, require_auth
-from srmweb.cases import check_case, estimate as estimate_case, losses_estimate, resolved_margin
+from srmweb.cases import RATING_BUDGET_S, check_case, estimate as estimate_case, losses_estimate, resolved_margin
 from srmweb.config import Settings, is_loopback
-from srmweb import thermal_files
+from srmweb import monitor, thermal_files
 from srmweb.frames import FieldContext, b_task, frame_task, mesh_task, pack
 from srmweb.geometry import outline_svg
 from srmweb.hil import POLL_S as HIL_POLL_S, HilManager, check_loopback, serial_transports, sil_t0
-from srmweb.jobs import CUSTOM_REFUSED, KINDS, JobRunner, QueueFull, lane_of
+from srmweb.jobs import CUSTOM_REFUSED, KINDS, JobRunner, QueueFull, _numbers, lane_of
 from srmweb.quick import LaneTimeout
-from srmweb.results import (BWaveformOut, CaseOut, DxfImportOut, CaseSummaryOut, FindingOut, LossesOut,
-                            MaterialOut, ReferenceOut, ReportOut, SearchResultOut)
+from srmweb.results import (LaneOut, MonitorOut, BWaveformOut, CaseOut, DxfImportOut, CaseSummaryOut, FindingOut, LossesOut,
+                            MaterialOut, ReferenceOut, ReportOut, SearchResultOut, DesignLineOut, StudyOut,
+                            StudyPresetOut, StudySummaryOut, WinnerOut)
 from srmweb.schemas import (AnimateIn, AnimateRequest, CandidateCase, CasePatch, CompareOut, ControlIn, ControlRequest,
                             ComparisonOut, ControllerOut, EditCase, EstimateOut, EvaluateBody, EvaluateRequest, FieldIn,
                             HilCaptureIn, HilCaptureOut, HilCommandIn, HilFlashIn, HilFlashRequest, HilFlashResultOut, HilOpenIn,
                             HilParamIn, HilParamOut, HilSessionOut, IssuesOut,
                             JobCreated, JobIn, JobOut, LossesBody, LossesEstimateOut, LossesRequest, MotorIn,
-                            ReferenceCase, TargetCheckIn, TargetCheckOut, ValidateIn, ValidateRequest)
+                            ReferenceCase, StudyCreated, StudyImportIn, StudyIn, TargetCheckIn, TargetCheckOut, ValidateIn, ValidateRequest)
 from srmweb.setup import (NO_MACHINE_MATERIALS, ImportCase, SetupFile, case_inputs_from_setup,
                           setup_from_case, setup_loc)
 from srmweb.serialize import to_json
@@ -204,6 +209,21 @@ def create_app(settings: Settings,
             raise HTTPException(422, "submit through /api/cases/{id}/evaluate or /validate")
         return _submit(runner, job.kind, job.payload.model_dump(mode="json"))
 
+    @router.get("/monitor", response_model=MonitorOut)
+    def get_monitor():
+        lanes = []
+        for lane, (job_id, queued) in runner.lane_states().items():
+            job = store.get_job(job_id) if job_id else None
+            study_id = job["request"].get("study_id") if job and job["kind"] == "study" else None
+            lanes.append(LaneOut(lane=lane, job=None if job is None else _job_out(job, runner),
+                                 queued=queued, study_id=study_id))
+        return MonitorOut(
+            sampled_at=time.monotonic(), units=monitor.read_units(monitor.ROOT),
+            machine=monitor.read_machine(monitor.ROOT),
+            disks=monitor.read_disks({"map cache": settings.cache_dir, "study cache": settings.study_cache_path()},
+                                     {"study cache": MIN_FREE_BYTES}),
+            lanes=lanes)
+
     @router.get("/jobs", response_model=list[JobOut])
     def list_jobs():
         return [_job_out(j, runner) for j in store.list_jobs()]
@@ -264,6 +284,8 @@ def create_app(settings: Settings,
         job = job_or_404(job_id)
         if job["status"] not in RESUMABLE:
             raise HTTPException(409, f"cannot resume a {job['status']} job")
+        if job["kind"] == "study":
+            return {"id": resume_study(job["request"]["study_id"])["job_id"]}
         if job["kind"] == "control":
             controller_folders(job["request"]["controller"])
         if job["kind"] == "hil_flash":
@@ -858,6 +880,252 @@ def create_app(settings: Settings,
         store.delete_case(case_id)
         return Response(status_code=204)
 
+    # ---- studies ----
+
+    def study_or_404(study_id: str) -> dict:
+        study = store.get_study(study_id)
+        if study is None:
+            raise HTTPException(404, f"no study {study_id}")
+        return study
+
+    def study_lines(study: dict, kinds=("design", "rated")) -> list[dict]:
+        """The lines of the given kinds of the study file with their file line numbers (`n`, from 1)."""
+        try:
+            lines = read_lines(Path(study["dir"]) / OUTPUT)
+        except ValueError as exc:
+            raise HTTPException(500, str(exc)) from exc
+        return [{**d, "n": n} for n, d in enumerate(lines, 1) if d.get("kind") in kinds]
+
+    def line_out(d: dict) -> DesignLineOut:
+        return DesignLineOut.model_validate({**d, "key": design_key(d)})
+
+    def study_job(study: dict) -> dict | None:
+        return store.get_job(study["job_id"]) if study["job_id"] else None
+
+    def study_status(study: dict, job: dict | None) -> str:
+        return job["status"] if job else "done" if study["origin"] == "import" else "created"
+
+    def study_summary(study: dict, lines: list[dict], job: dict | None) -> dict:
+        by_key = {}
+        for d in lines:
+            if d["kind"] == "design":
+                by_key.setdefault(design_key(d), d)
+        return {"id": study["id"], "name": study["name"], "origin": study["origin"], "created": study["created"],
+                "status": study_status(study, job), "job_id": study["job_id"], "designs": len(by_key),
+                "feasible": sum(1 for d in by_key.values() if d.get("feasible")),
+                "rated": len({design_key(d) for d in lines if d["kind"] == "rated"})}
+
+    @router.get("/studies", response_model=list[StudySummaryOut])
+    def list_studies():
+        return [study_summary(s, study_lines(s), study_job(s)) for s in store.list_studies()]
+
+    @router.post("/studies", status_code=201, response_model=StudyCreated)
+    def create_study(body: StudyIn):
+        try:
+            check_cache_dir(settings.study_cache_path())
+        except ValueError as exc:
+            raise HTTPException(422, [{"loc": ["settings", "study_cache"], "msg": str(exc), "type": "value_error"}]) from exc
+        study = store.create_study(name=body.name, origin="run", spec=body.model_dump(mode="json"),
+                                   root=settings.studies_path())
+        job = _submit(runner, "study", {"study_id": study["id"]})["id"]
+        store.set_study_job(study["id"], job)
+        return {"study_id": study["id"], "job_id": job}
+
+    @router.post("/studies/import", status_code=201, response_model=StudyCreated)
+    def import_study(body: StudyImportIn, request: Request):
+        host = request.client.host if request.client else ""
+        if not host or (not is_loopback(host) and host != settings.host):
+            raise HTTPException(403, "a study folder can only be imported from the server's own machine")
+
+        def bad(msg):
+            return HTTPException(422, [{"loc": ["body", "path"], "msg": msg, "type": "value_error"}])
+        src = Path(body.path)
+        if not src.is_dir() or (src / OUTPUT).is_symlink() or not (src / OUTPUT).is_file():
+            raise bad(f"{body.path} is not a folder with {OUTPUT}")
+        # the bytes are read once and cut after the last newline (a live run may be appending), so the file that is
+        # checked is the file that is stored
+        data = (src / OUTPUT).read_bytes()
+        data = data[:data.rfind(b"\n") + 1]
+        try:
+            lines = [json.loads(raw) for raw in data.split(b"\n")[:-1]]
+        except ValueError as exc:
+            raise bad(f"bad JSON line: {exc}") from exc
+        try:
+            prov = import_check(lines)
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise bad(str(exc)) from exc
+        if body.spec is not None:
+            allowed = {tuple(k) for k in run_keys(body.spec)}
+            for n, d in enumerate(lines, 1):
+                if (d["ratio"], d["cooling"], d["seed"]) not in allowed:
+                    raise bad(f"line {n}: run {d['ratio']:g}-{d['cooling']}-{d['seed']} is not in the spec")
+        study = store.create_study(name=body.name, origin="import",
+                                   spec=None if body.spec is None else body.spec.model_dump(mode="json"),
+                                   root=settings.studies_path())
+        try:
+            dest = Path(study["dir"])
+            (dest / OUTPUT).write_bytes(data)
+            if (src / "setups").is_dir() and not (src / "setups").is_symlink():
+                (dest / "setups").mkdir()
+                for f in (src / "setups").iterdir():
+                    if f.is_file() and not f.is_symlink():
+                        shutil.copyfile(f, dest / "setups" / f.name)
+            (dest / "provenance.json").write_text(json.dumps(prov))
+        except BaseException:
+            store.delete_study(study["id"], settings.studies_path())
+            raise
+        return {"study_id": study["id"], "job_id": None}
+
+    @router.get("/studies/presets/bike", response_model=StudyPresetOut)
+    def bike_preset():
+        bike = BikeSpec.model_validate_json((Path(srmweb.__file__).parents[2] / "examples" / "bike_search.json").read_text())
+        spec = bike.to_study(f"bike {datetime.now(timezone.utc).date().isoformat()}")
+        sets = settings_for(spec, spec.seeds[0])
+        seconds, rating = _numbers(store.recent_design_seconds(sets.preset)), _numbers(store.recent_rating_times(sets.preset))
+        return {"spec": spec, "stack_target": replace(sets, stack_target_override=None).stack_target,
+                "resolved_margin": sets.resolved_margin,
+                "design_seconds": sum(seconds) / len(seconds) if seconds else None,
+                "rating_seconds": sum(rating) / len(rating) if rating else RATING_BUDGET_S[sets.preset]}
+
+    @router.get("/studies/{study_id}", response_model=StudyOut)
+    def get_study(study_id: str):
+        study = study_or_404(study_id)
+        lines, job = study_lines(study, ("design", "rated", "run")), study_job(study)
+        spec = study["spec"]
+        ws = winners(lines, None if spec is None else spec["finalists"])
+        out = []
+        for (ratio, cooling), w in sorted(ws.items()):
+            notes = [*w.notes, *([FINALISTS_PENDING] if w.pending and not w.rated_of[0] else []),
+                     *([NO_FINALISTS] if w.no_finalists else [])]
+            out.append({"ratio": ratio, "cooling": cooling, "winner": design_key(w.winner.data) if w.winner else None,
+                        "finalists": [{"key": design_key(f.data), "rank": f.data["rank"]} for f in w.finalists],
+                        "pending": w.pending, "notes": notes})
+        prov = Path(study["dir"]) / "provenance.json"
+        return {**study_summary(study, lines, job), "spec": spec,
+                "provenance": json.loads(prov.read_text()) if prov.exists() else None, "job": None if job is None else _job_out(job, runner),
+                "winners": out, "report": format_report(ws)}
+
+    @router.get("/studies/{study_id}/designs", response_model=list[DesignLineOut])
+    def study_designs(study_id: str, after: int = Query(0, ge=0)):
+        return [line_out(d) for d in study_lines(study_or_404(study_id)) if d["n"] > after]
+
+    @router.get("/studies/{study_id}/events")
+    async def study_events(study_id: str, request: Request, after: int = Query(0, ge=0)):
+        study_or_404(study_id)
+
+        async def stream():
+            sent, seen, last_send = after, object(), time.monotonic()
+            while not await request.is_disconnected():
+                study = store.get_study(study_id)
+                if study is None:
+                    return
+                job = study_job(study)
+                final = job is None or job["status"] not in ACTIVE
+                for d in [d for d in study_lines(study) if d["n"] > sent]:
+                    sent = d["n"]
+                    yield f"event: design\ndata: {line_out(d).model_dump_json()}\n\n"
+                    last_send = time.monotonic()
+                if final:
+                    yield f"event: end\ndata: {'{}' if job is None else _job_out(job, runner).model_dump_json()}\n\n"
+                    return
+                live = runner.progress(job["id"])
+                key = (job["status"], live[0] if live else None, int(live[1]["elapsed_s"]) if live else None)
+                if key != seen:
+                    seen = key
+                    yield _sse("progress", _job_out(job, runner, live))
+                    last_send = time.monotonic()
+                elif time.monotonic() - last_send >= _KEEPALIVE_S:
+                    yield ": keep-alive\n\n"
+                    last_send = time.monotonic()
+                await asyncio.sleep(_POLL_S)
+
+        return StreamingResponse(stream(), media_type="text/event-stream", headers=_SSE_HEADERS)
+
+    def study_active(study: dict) -> bool:
+        job = study_job(study)
+        return job is not None and job["status"] in ACTIVE
+
+    @router.post("/studies/{study_id}/resume", status_code=201, response_model=StudyCreated)
+    def resume_study(study_id: str):
+        study = study_or_404(study_id)
+        if study["origin"] == "import" or study["spec"] is None:
+            raise HTTPException(409, "an imported study cannot run")
+        if study_active(study):
+            raise HTTPException(409, "the study is queued or running")
+        try:
+            changed = check_run_hashes(StudyIn.model_validate(study["spec"]), Path(study["dir"]))
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        if changed:
+            raise HTTPException(409, changed)
+        job = _submit(runner, "study", {"study_id": study_id})["id"]
+        store.set_study_job(study_id, job)
+        return {"study_id": study_id, "job_id": job}
+
+    @router.post("/studies/{study_id}/cancel", status_code=202)
+    def cancel_study(study_id: str):
+        study = study_or_404(study_id)
+        if not study_active(study) or not runner.cancel(study["job_id"]):
+            raise HTTPException(409, "the study is not queued or running")
+        return {}
+
+    @router.delete("/studies/{study_id}", status_code=204)
+    def delete_study(study_id: str):
+        if study_active(study_or_404(study_id)):
+            raise HTTPException(409, "the study is queued or running; cancel it first")
+        store.delete_study(study_id, settings.studies_path())
+        return Response(status_code=204)
+
+    def design_or_404(study_id: str, key: str) -> tuple[dict, dict]:
+        """The study and the line of `key`; a rated line wins over the design line of the same key."""
+        study = study_or_404(study_id)
+        found = [d for d in study_lines(study) if design_key(d) == key]
+        if not found:
+            raise HTTPException(404, f"no design {key} in study {study_id}")
+        return study, next((d for d in found if d["kind"] == "rated"), found[0])
+
+    def line_machine(line: dict) -> RadialSRMParams:
+        return Design.model_validate(line["design"]).machine
+
+    @router.get("/studies/{study_id}/designs/{key}/outline.svg")
+    def study_outline(study_id: str, key: str):
+        _, line = design_or_404(study_id, key)
+        try:
+            g = outline_svg(line_machine(line))
+        except InputError as exc:
+            raise HTTPException(422, [{"loc": ["design", i.parameter], "msg": i.message, "type": i.rule}
+                                      for i in exc.issues if i.severity == "error"]) from exc
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(f"{v:g}" for v in g["view_box"])}">'
+               f'<path d="{g["stator"]}" fill-rule="evenodd" fill="#8a8a8a" stroke="#4d4d4d" stroke-width="0.2"/>'
+               f'<path d="{g["rotor"]}" fill-rule="evenodd" fill="#8a8a8a" stroke="#4d4d4d" stroke-width="0.2"/>'
+               f'<path d="{g["shaft"]}" fill-rule="evenodd" fill="#5c5c5c"/></svg>')
+        return Response(svg, media_type="image/svg+xml")
+
+    def spec_or_409(study: dict) -> StudyIn:
+        if study["spec"] is None:
+            raise HTTPException(409, "an imported study has no spec")
+        return StudyIn.model_validate(study["spec"])
+
+    @router.get("/studies/{study_id}/designs/{key}/setup")
+    def study_setup(study_id: str, key: str):
+        study, line = design_or_404(study_id, key)
+        doc = setup_document(finalist_inputs(spec_or_409(study), line))
+        return JSONResponse(doc, headers={"Content-Disposition": f'attachment; filename="{_file_name(key)}.srm-setup.json"'})
+
+    @router.get("/studies/{study_id}/designs/{key}/dxf")
+    def study_dxf(study_id: str, key: str):
+        _, line = design_or_404(study_id, key)
+        return Response(write_dxf(line_machine(line)), media_type="application/dxf",
+                        headers={"Content-Disposition": f'attachment; filename="{_file_name(key)}.dxf"'})
+
+    @router.post("/studies/{study_id}/designs/{key}/case", status_code=201, response_model=CaseOut)
+    def study_case(study_id: str, key: str):
+        study, line = design_or_404(study_id, key)
+        inputs = finalist_inputs(spec_or_409(study), line)
+        case_id = store.create_case(origin="study", inputs=inputs.model_dump(mode="json"),
+                                    label=f"{study['name']} · {key}", stale=True)
+        return case_out(store.get_case(case_id))
+
     def cache_files():
         if not settings.cache_dir.is_dir():
             return []
@@ -868,11 +1136,25 @@ def create_app(settings: Settings,
                  *(sil / "hil").rglob("*")]
         return [f for f in found if f.is_file() and ".tmp." not in f.name]
 
+    def study_cache_files():
+        root = settings.study_cache_path()
+        return [f for f in root.rglob("*") if f.is_file() and ".tmp." not in f.name] if root.is_dir() else []
+
     @router.get("/settings/cache")
     def cache_info():
-        files = cache_files()
+        files, study_files = cache_files(), study_cache_files()
         return {"path": str(settings.cache_dir), "files": len(files),
-                "bytes": sum(f.stat().st_size for f in files)}
+                "bytes": sum(f.stat().st_size for f in files),
+                "study": {"path": str(settings.study_cache_path()), "files": len(study_files),
+                          "bytes": sum(f.stat().st_size for f in study_files)}}
+
+    @router.delete("/settings/study-cache", status_code=204)
+    def clear_study_cache():
+        if runner.busy("study"):
+            raise HTTPException(409, "a study is running; wait for it or cancel it")
+        for f in study_cache_files():
+            f.unlink(missing_ok=True)
+        return Response(status_code=204)
 
     @router.delete("/settings/cache", status_code=204)
     def clear_cache():

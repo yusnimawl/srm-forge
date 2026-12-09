@@ -106,9 +106,9 @@ def test_loss_only_uses_the_winding_the_rating_tries_first(monkeypatch):
 
 
 def test_loss_only_worst_check_is_not_a_loss_point_and_design_line_runs(monkeypatch):
-    from srmapp.bike_search import RunKey, design_line
+    from srmapp.study import RunKey, design_line
     proxy = {3000.0: LossPoint(3000, 2, 100, 50, 10), 6000.0: LossPoint(6000, 1, 40, 200, 30)}
     e, _ = _run(monkeypatch, proxy, loss_only=True)
     assert e.worst_check is None or hasattr(e.worst_check, "holds")
-    line = design_line(e, RunKey(ratio=1.0, cooling="jacket", seed=0), "h", 1.0, loss_only=True)
+    line = design_line(e, RunKey(ratio=1.0, cooling="jacket", seed=0), "h", 1.0, req=_req(), margin=1.05, loss_only=True)
     assert line["worst_holds"] is None

@@ -9,7 +9,7 @@ import numpy as np
 
 from srmcore.materials.library import load_material
 from srmcore.maps.validation import GRADE_ALLOWANCE, JS_STEP
-from srmcore.model.design import RegionMaterials
+from srmcore.model.design import Design, RegionMaterials
 
 from .cooling import TORQUE_FLOOR
 from .limits import SEARCH_REQUIRES_PASS, frequency_limit, hard_limits
@@ -45,6 +45,7 @@ class SearchSettings:
 
     stack_solve: bool = False       # solve each design's stack length for the target instead of sampling it
     rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
+    stack_target_override: float | None = field(default=None, repr=False)   # replaces the stack target; feasibility keeps resolved_margin
 
     def __post_init__(self):
         if self.loss_only and self.thermal:
@@ -57,6 +58,8 @@ class SearchSettings:
         """Worst ratio the stack solve aims for; None without `stack_solve`."""
         if not self.stack_solve:
             return None
+        if self.stack_target_override is not None:
+            return self.stack_target_override
         return max(self.resolved_margin, 1 + TORQUE_FLOOR) * (1 + self.rated_allowance)
 
     @property
@@ -197,11 +200,13 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                cancel: Callable[[], bool] | None = None,
                on_fields: "Callable[[str, ThermalFields], None] | None" = None,
                on_evaluation: Callable[[Evaluation, float], None] | None = None,
-               done: Mapping[str, PriorEvaluation] | None = None) -> SearchResult:
+               done: Mapping[str, PriorEvaluation] | None = None,
+               on_candidate: Callable[[Design], None] | None = None) -> SearchResult:
     """`progress(done, total)` after each stage-2 design; `point_progress(design, designs, points_done, points)`
     while each design's map is built; `on_evaluation(evaluation, seconds)` after each new evaluation. A design
     whose id is in `done` is not evaluated again: it counts toward the budget, the per-pole-set cap and the
-    same-failure stop, and appears in none of `evaluations`, `progress` or `on_evaluation`."""
+    same-failure stop, and appears in none of `evaluations`, `progress` or `on_evaluation`. `on_candidate(design)`
+    is called just before each new design is evaluated."""
     dropped_sets, pole_sets = {}, []
     for ns, nr, m in settings.pole_sets:
         lim = frequency_limit(nr, req)
@@ -264,6 +269,8 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
             prior = None if done is None else done.get(candidate.id)
             if prior is None:
                 started = time.monotonic()
+                if on_candidate is not None:
+                    on_candidate(candidate.design)
                 evaluation = evaluate_stage2(candidate, req, stage, grid=settings.grid, j_peak=settings.j_peak,
                                              j_limit=settings.j_limit, j_peak_max=settings.peak_cap,
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
