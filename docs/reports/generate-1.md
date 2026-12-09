@@ -55,4 +55,4 @@ Accuracy against the owner's 10 to 15 % target: this step changes no model numbe
 
 ## Evidence
 
-CI on PR #58 green before the merge. Smoke on the LattePanda 2026-12-08 to 2026-12-10 (import, one study through the CLI, Evaluate beside it). The Generate button was not clicked in a real browser on the LattePanda (no browser there); the form is covered by vitest only. Every task had an Opus review, and a whole-branch review and a re-review closed with no open Critical or Important finding.
+CI on PR #58 green before the merge. Smoke on the LattePanda 2026-12-08 to 2026-12-10 (import, one study through the CLI, Evaluate beside it). Browser check during the build (Task 11, headless Playwright on a temporary server): four pages at two widths, 0 console errors. The smoke itself did not click the Generate button in a browser; the study went through the same route from the CLI. Every task had an Opus review, and a whole-branch review and a re-review closed with no open Critical or Important finding.
