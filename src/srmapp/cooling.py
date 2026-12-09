@@ -223,7 +223,10 @@ def coefficients(setup: CoolingSetup, machine: RadialSRMParams, rpm: float,
     if not NOMEX_MM[0] <= t_mm <= NOMEX_MM[-1]:
         notes.append(f"liner thickness {t_mm:.3g} mm is outside DuPont Table IV; the nearest end value of Table IV is used")
     k_liner = K_LINER_LOW if u("liner") else float(np.interp(t_mm, NOMEX_MM, NOMEX_K))
-    k_cu = load_material("copper").thermal.conductivity     # 2: library value, 391.1
+    coil = load_material(machine.materials.coil)
+    if coil.thermal is None:
+        raise ValueError(f"coil material {machine.materials.coil} has no thermal data")
+    k_cu = coil.thermal.conductivity     # 2: library value of the coil material (copper 391.1)
     xi = next((v for k, v in MILTON_XI.items() if math.isclose(k, fill, abs_tol=1e-9)), None)
     if xi is None:
         # No cited xi at this fill (docs/r5-sources.md 6.8 and 8): the cited 0.37 value is carried over and

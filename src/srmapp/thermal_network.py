@@ -53,7 +53,9 @@ def build_network(domain: ThermalDomain, machine: RadialSRMParams, winding: Wind
     if not coeffs.h_air_gap > 0:
         raise ValueError("air-gap heat transfer coefficient must be positive")
     notes = list(coeffs.notes)
-    copper, shaft = load_material("copper"), load_material("steel_1010")
+    conductor, shaft = load_material(machine.materials.coil), load_material("steel_1010")
+    if conductor.thermal is None or conductor.thermal.specific_heat is None:
+        raise ValueError(f"coil material {machine.materials.coil} has no thermal data")
     cap_iron = {}
     for part, name in zip(("stator", "rotor"), iron_materials):
         m = load_material(name)
@@ -81,7 +83,7 @@ def build_network(domain: ThermalDomain, machine: RadialSRMParams, winding: Wind
     cap[kind == "shaft"] = shaft.thermal.specific_heat * shaft.density
     coil = kind == "coil"
     k[coil] = coeffs.k_cross_wire
-    cap[coil] = fill * copper.density * copper.thermal.specific_heat
+    cap[coil] = fill * conductor.density * conductor.thermal.specific_heat
 
     # liner: the marked band is the liner plus the fillet allowance; its full geometric width conducts at k_liner
     liner = np.flatnonzero(kind == "liner")
@@ -100,15 +102,15 @@ def build_network(domain: ThermalDomain, machine: RadialSRMParams, winding: Wind
     mtl = mean_turn_length(machine)
     l_end = (mtl - 2 * L) / 2
     geo = coil_geometry(machine)
-    k_along = copper.thermal.conductivity * fill
+    k_along = conductor.thermal.conductivity * fill
     # g_side counts one end although the merged lump stands for both: deliberately conservative
     g_side = k_along / (L / 2 + l_end / 2)
-    end_cu_mass = winding.turns * winding.copper_area * 2 * l_end * copper.density
+    end_cu_mass = winding.turns * winding.copper_area * 2 * l_end * conductor.density
     end_area = 2 * (geo.depth + geo.build) * l_end * 2
     h_end = coeffs.h_end_face
     end_lumps = {c: f"end_{c}" for c in coils}
 
-    lumps = [Lump(end_lumps[c], capacity=end_cu_mass * copper.thermal.specific_heat / coeffs.end_capacity_factor, hot_spot=True) for c in coils]
+    lumps = [Lump(end_lumps[c], capacity=end_cu_mass * conductor.thermal.specific_heat / coeffs.end_capacity_factor, hot_spot=True) for c in coils]
     lumps += [Lump("end_space"), Lump("airgap"), Lump("housing"), Lump("end_caps"),
               Lump("ambient", fixed_c=setup.ambient_c)]
     links: list = []

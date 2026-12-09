@@ -15,6 +15,7 @@ Grades: **A** measured on the owner's lot or a measured table, **B** a test or m
 | 1d' | 10JNEX900 through-stack conductivity; expansion | none | - | through-stack conductivity **not found**; expansion assumed 12e-6 1/K (owner 2026-11-29, no source read) |
 | 1e | Test temperature and cutting method of the 570 MPa test | Ou et al. ref. [24] (ICEMS 2019) | - | **not found** (paper not reachable) |
 | 2 | Copper k, c, expansion | National Bronze C11000 data sheet p. 2 | B | found |
+| 2a | Aluminium 1350 k, c, expansion (winding option) | k derived by Wiedemann-Franz (L0 2.44e-8, rho 2.7898e-8 from NBS Handbook 109 Table 1), likely high; c from NIST-JANAF Cp 24.20 J/(mol K) / 26.9815 g/mol; expansion from MWS Wire 1350(EC) 23.8 um/m/K | C | k derived, not measured (no printed value reachable); c and expansion found |
 | 3 | steel_1010 k, c, expansion, E, Poisson ratio, yield | Elgin Fasteners grade 1010 data sheet pp. 1-3 | C | found, cold-drawn condition |
 | 4 | Kt of a shoulder fillet in tension | AmesWeb calculator page quoting Pilkey 2005 | C | formula found, book page not recorded; its 2h/D = 0 limit is used in the root model (section 5) |
 | 5 | Rotor root and bore model, constants and validity range | derived from a converged 2D elastic FE sweep of this project, `tools/rotor_stress_sweep.py`, `docs/validation/rotor_sweep.json` | C (derived from this FE) | section 5 |
