@@ -39,6 +39,7 @@ Accuracy against the owner's 10 to 15 % target: this step changes no model numbe
 - 2026-12-07, owner: a status chip that links to a Server page, exports in the design sheet, Budget folded under a summary line, warnings at 16 GiB memory and under 100 GiB disk, slider minimum equal to the resolved margin (1.05 for 10JNEX900).
 - 2026-12-07, builder: the import route takes a request from the server's own machine only (it reads a server path).
 - 2026-12-07, builder: a study is always loss-only with rated finalists. An imported study cannot be resumed.
+- 2026-12-08, builder: one smoke study through the CLI instead of one from the web form and one from the CLI. Both use the same `POST /api/studies` route and each study takes about 15 h, so a second study adds no coverage.
 - 2026-12-09, builder: `srm-web.service` uses `Restart=always` (the SIGPIPE crash counted as a clean exit). Host and port moved into `~/.srmweb.env`, the file the CLI reads.
 - 2026-12-09, builder: the monitor shows anonymous memory as the headline and page cache apart (page cache turned the chip amber at 16 GiB with under 2 GB held).
 
@@ -54,4 +55,4 @@ Accuracy against the owner's 10 to 15 % target: this step changes no model numbe
 
 ## Evidence
 
-CI on PR #58 green before the merge. Smoke on the LattePanda 2026-12-08 to 2026-12-10 (import, CLI study, Evaluate beside it, browser check of four pages at two widths with no console errors). Every task had an Opus review, and a whole-branch review and a re-review closed with no open Critical or Important finding.
+CI on PR #58 green before the merge. Smoke on the LattePanda 2026-12-08 to 2026-12-10 (import, one study through the CLI, Evaluate beside it). The Generate button was not clicked in a real browser on the LattePanda (no browser there); the form is covered by vitest only. Every task had an Opus review, and a whole-branch review and a re-review closed with no open Critical or Important finding.
