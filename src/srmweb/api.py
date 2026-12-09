@@ -888,13 +888,13 @@ def create_app(settings: Settings,
             raise HTTPException(404, f"no study {study_id}")
         return study
 
-    def study_lines(study: dict) -> list[dict]:
-        """The design and rated lines of the study file with their file line numbers (`n`, from 1)."""
+    def study_lines(study: dict, kinds=("design", "rated")) -> list[dict]:
+        """The lines of the given kinds of the study file with their file line numbers (`n`, from 1)."""
         try:
             lines = read_lines(Path(study["dir"]) / OUTPUT)
         except ValueError as exc:
             raise HTTPException(500, str(exc)) from exc
-        return [{**d, "n": n} for n, d in enumerate(lines, 1) if d.get("kind") in ("design", "rated")]
+        return [{**d, "n": n} for n, d in enumerate(lines, 1) if d.get("kind") in kinds]
 
     def line_out(d: dict) -> DesignLineOut:
         return DesignLineOut.model_validate({**d, "key": design_key(d)})
@@ -990,7 +990,7 @@ def create_app(settings: Settings,
     @router.get("/studies/{study_id}", response_model=StudyOut)
     def get_study(study_id: str):
         study = study_or_404(study_id)
-        lines, job = study_lines(study), study_job(study)
+        lines, job = study_lines(study, ("design", "rated", "run")), study_job(study)
         spec = study["spec"]
         ws = winners(lines, None if spec is None else spec["finalists"])
         out = []

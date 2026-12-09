@@ -328,6 +328,12 @@ def test_import_fixture_folder(local):
     assert len(local.get(f"/api/studies/{s['id']}/designs").json()) == 5
 
 
+def test_import_report_lists_seeds_finished(local):
+    sid = _post(local, FIXTURE).json()["study_id"]
+    row = next(r for r in local.get(f"/api/studies/{sid}").json()["report"].splitlines() if r.startswith("seeds finished"))
+    assert row.split()[-1] == "1"
+
+
 def test_import_broken_line_is_422(local, tmp_path):
     d = _folder(tmp_path, lambda ls: [*ls[:2], '{"kind\n', *ls[3:]])
     assert _post(local, d).status_code == 422
