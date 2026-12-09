@@ -87,8 +87,23 @@ class BikeSpec(BaseModel):
                          finalists=self.finalists, preset_name="bike")
 
 
-DEFAULT_URL = os.environ.get("SRMWEB_URL") or (
-    f"http://{os.environ.get('SRMWEB_HOST') or '127.0.0.1'}:{os.environ.get('SRMWEB_PORT') or '8000'}")
+ENV_FILE = Path.home() / ".srmweb.env"
+
+
+def default_url(env=os.environ, env_file: Path = ENV_FILE) -> str:
+    """SRMWEB_URL, else host and port from the environment, else from the service's env file, else loopback."""
+    if env.get("SRMWEB_URL"):
+        return env["SRMWEB_URL"]
+    vals = {k: env[k] for k in ("SRMWEB_HOST", "SRMWEB_PORT") if env.get(k)}
+    if not vals and env_file.exists():
+        for line in env_file.read_text().splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() in ("SRMWEB_HOST", "SRMWEB_PORT") and v.strip():
+                vals.setdefault(k.strip(), v.strip().strip("'\""))
+    return f"http://{vals.get('SRMWEB_HOST', '127.0.0.1')}:{vals.get('SRMWEB_PORT', '8000')}"
+
+
+DEFAULT_URL = default_url()
 TOKEN_FILE = Path.home() / ".srmweb_token"
 TIMEOUT_S = 60    # the server sends a keep-alive every 15 s, so a silent minute is a dead connection
 
@@ -115,7 +130,7 @@ class Client:
                 detail = ""
             raise SystemExit(f"HTTP {e.code} {method} {path}: {detail}") from None
         except urllib.error.URLError as e:
-            raise SystemExit(f"cannot reach {self.url}: {e.reason}") from None
+            raise SystemExit(f"cannot reach {self.url}: {e.reason} (set SRMWEB_URL or pass --url)") from None
 
     def get(self, path: str) -> object:
         with self._open("GET", path) as r:

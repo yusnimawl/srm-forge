@@ -156,3 +156,17 @@ def test_ctrl_c_stops_following_cleanly(spec_file, monkeypatch, capsys):
     monkeypatch.setattr(Client, "events", events)
     main(["run", str(spec_file)])
     assert "keeps running" in capsys.readouterr().out
+
+
+def test_default_url_precedence_and_env_file(tmp_path):
+    f = tmp_path / "srmweb.env"
+    f.write_text("# comment\nSRMWEB_TOKEN=secret\nSRMWEB_HOST=100.1.2.3\nSRMWEB_PORT=8123\n")
+    assert bike_search.default_url({}, f) == "http://100.1.2.3:8123"
+    assert bike_search.default_url({"SRMWEB_URL": "http://x:1"}, f) == "http://x:1"
+    assert bike_search.default_url({"SRMWEB_HOST": "h"}, f) == "http://h:8000"
+    assert bike_search.default_url({}, tmp_path / "missing") == "http://127.0.0.1:8000"
+
+
+def test_cannot_reach_hints_at_url():
+    with pytest.raises(SystemExit, match=r"set SRMWEB_URL or pass --url"):
+        Client("http://127.0.0.1:1", token_file=Path("/nonexistent")).get("/api/health")
