@@ -7,7 +7,7 @@ import { jobHref } from "@/components/run/QueuePanel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
-  PAGE_INTERVAL_MS, cpuPercent, diskVerdict, gib, machineVerdict, unitVerdict, type Level, type Verdict,
+  PAGE_INTERVAL_MS, cpuPercent, diskVerdict, gib, machineVerdict, memoryUsed, unitVerdict, type Level, type Verdict,
 } from "@/lib/monitor"
 
 const ICON = { ok: CircleCheck, warn: TriangleAlert, critical: OctagonX }
@@ -78,19 +78,20 @@ function UnitCard({ u, prev, cpus, seconds, lanes }: {
   const cpu = prev && u.cpu_usage_usec != null && prev.cpu_usage_usec != null
     ? cpuPercent(prev.cpu_usage_usec, u.cpu_usage_usec, seconds, cpus) : null
   const scale = hard ?? soft
+  const used = memoryUsed(u)
   const valueText = soft != null
-    ? `${gib(u.memory_bytes)} of ${gib(soft)} soft limit${hard != null ? `, hard limit ${gib(hard)}` : ""}`
-    : gib(u.memory_bytes)
+    ? `${gib(used)} of ${gib(soft)} soft limit${hard != null ? `, hard limit ${gib(hard)}` : ""}`
+    : gib(used)
   return (
     <Section title={u.name} sub={u.own ? "this web app and its studies" : undefined} verdict={verdict}>
       <LimitMeter
-        label="Memory" value={u.memory_bytes} max={scale ?? Math.max(u.memory_bytes, 1)} level={verdict.level}
+        label="Memory" value={used} max={scale ?? Math.max(used, 1)} level={verdict.level}
         valueText={valueText}
         ticks={[...(soft != null ? [{ at: soft, label: `soft ${gib(soft)}` }] : []),
           ...(hard != null ? [{ at: hard, label: `hard ${gib(hard)}` }] : [])]}
       />
       <p className="num text-[13px] text-muted-foreground">
-        peak {gib(u.memory_peak_bytes)} · soft-limit hits {u.soft_hits ?? "–"} · hard-limit hits {u.hard_hits ?? "–"} ·
+        {u.file_bytes != null && <>cache {gib(u.file_bytes)} · </>}peak {gib(u.memory_peak_bytes)} · soft-limit hits {u.soft_hits ?? "–"} · hard-limit hits {u.hard_hits ?? "–"} ·
         kills {u.oom_kills ?? "–"} · swap {gib(u.swap_bytes)} of {gib(u.swap_max_bytes)} · CPU{" "}
         {cpu == null ? "–" : `${cpu.toFixed(0)} %`}
       </p>

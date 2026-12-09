@@ -8139,6 +8139,17 @@
       },
       "UnitOut": {
         "properties": {
+          "anon_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anon Bytes"
+          },
           "cpu_usage_usec": {
             "anyOf": [
               {
@@ -8149,6 +8160,17 @@
               }
             ],
             "title": "Cpu Usage Usec"
+          },
+          "file_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Bytes"
           },
           "hard_hits": {
             "anyOf": [
@@ -8255,6 +8277,8 @@
           "name",
           "own",
           "memory_bytes",
+          "anon_bytes",
+          "file_bytes",
           "memory_peak_bytes",
           "memory_high_bytes",
           "memory_max_bytes",

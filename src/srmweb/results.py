@@ -570,6 +570,8 @@ class UnitOut(_Out):
     name: str
     own: bool
     memory_bytes: int
+    anon_bytes: int | None
+    file_bytes: int | None
     memory_peak_bytes: int | None
     memory_high_bytes: int | None
     memory_max_bytes: int | None

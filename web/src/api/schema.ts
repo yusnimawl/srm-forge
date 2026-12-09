@@ -3837,8 +3837,12 @@ export interface components {
         };
         /** UnitOut */
         UnitOut: {
+            /** Anon Bytes */
+            anon_bytes: number | null;
             /** Cpu Usage Usec */
             cpu_usage_usec: number | null;
+            /** File Bytes */
+            file_bytes: number | null;
             /** Hard Hits */
             hard_hits: number | null;
             /** Memory Bytes */

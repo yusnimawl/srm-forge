@@ -2,7 +2,7 @@ import type { Monitor } from "@/api/monitor"
 
 const GiB = 2 ** 30
 const unit = (name: string, own: boolean, used: number, hits: number) => ({
-  name, own, memory_bytes: used * GiB, memory_peak_bytes: 20 * GiB, memory_high_bytes: 20 * GiB,
+  name, own, memory_bytes: used * GiB, anon_bytes: used * GiB, file_bytes: 0, memory_peak_bytes: 20 * GiB, memory_high_bytes: 20 * GiB,
   memory_max_bytes: 24 * GiB, soft_hits: hits, hard_hits: 0, oom_kills: 0, swap_bytes: 0,
   swap_max_bytes: 4 * GiB, cpu_usage_usec: 1_000_000,
 })
@@ -25,5 +25,5 @@ export const SAMPLE = {
 } as unknown as Monitor
 
 export const withBikeAt = (gib: number): Monitor => ({
-  ...SAMPLE, units: [SAMPLE.units[0], { ...SAMPLE.units[1], memory_bytes: gib * GiB }],
+  ...SAMPLE, units: [SAMPLE.units[0], { ...SAMPLE.units[1], memory_bytes: gib * GiB, anon_bytes: gib * GiB }],
 })

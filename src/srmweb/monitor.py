@@ -47,8 +47,10 @@ def read_unit(path: Path) -> dict | None:
     if current is None:
         return None
     events = _keyed(path / "memory.events")
+    stat = _keyed(path / "memory.stat")
     return {
         "name": path.name, "memory_bytes": current,
+        "anon_bytes": stat.get("anon"), "file_bytes": stat.get("file"),
         "memory_peak_bytes": _num(path / "memory.peak"),
         "memory_high_bytes": _num(path / "memory.high"), "memory_max_bytes": _num(path / "memory.max"),
         "soft_hits": events.get("high"), "hard_hits": events.get("max"), "oom_kills": events.get("oom_kill"),

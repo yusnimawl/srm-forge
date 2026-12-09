@@ -3,13 +3,16 @@ import type { DiskOut, MachineOut, UnitOut } from "@/api/monitor"
 import { cpuPercent, diskVerdict, gib, machineVerdict, unitVerdict, worst } from "./monitor"
 
 const GiB = 2 ** 30
-const U = { name: "bike-full.service", own: false, memory_bytes: 4.5 * GiB, memory_peak_bytes: 20 * GiB,
+const U = { name: "bike-full.service", own: false, memory_bytes: 4.5 * GiB, anon_bytes: null, file_bytes: null, memory_peak_bytes: 20 * GiB,
   memory_high_bytes: 20 * GiB, memory_max_bytes: 24 * GiB, soft_hits: 7297, hard_hits: 0, oom_kills: 0,
   swap_bytes: 0, swap_max_bytes: 4 * GiB, cpu_usage_usec: 0 } as UnitOut
 test("unit verdicts", () => {
   expect(unitVerdict(U)).toEqual({ level: "ok", word: "OK" })
   expect(unitVerdict({ ...U, memory_bytes: 16 * GiB }).word).toBe("near limit")
   expect(unitVerdict({ ...U, memory_bytes: 20 * GiB }).word).toBe("slowed")
+  // page cache does not count: 18 GiB total but 2 GiB anonymous is fine
+  expect(unitVerdict({ ...U, memory_bytes: 18 * GiB, anon_bytes: 2 * GiB, file_bytes: 16 * GiB }).word).toBe("OK")
+  expect(unitVerdict({ ...U, memory_bytes: 18 * GiB, anon_bytes: 17 * GiB, file_bytes: GiB }).word).toBe("near limit")
   expect(unitVerdict(U, { ...U, soft_hits: 7290 }).word).toBe("slowed")   // hits rose since the last read
   expect(unitVerdict({ ...U, swap_bytes: 4096 }).word).toBe("using swap")
   expect(unitVerdict({ ...U, oom_kills: 1 }, U)).toEqual({ level: "critical", word: "hard limit hit" })   // rose since the last read

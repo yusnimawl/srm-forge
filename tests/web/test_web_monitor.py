@@ -10,7 +10,7 @@ from srmweb.monitor import read_disks, read_machine, read_units
 
 APP = "sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"
 UNIT = {"memory.current": "5883170816\n", "memory.peak": "21477134336\n", "memory.high": "21474836480\n",
-        "memory.max": "25769803776\n", "memory.swap.current": "0\n", "memory.swap.max": "4294967296\n",
+        "memory.stat": "anon 1932735283\nfile 3950435533\nkernel 1000\n", "memory.max": "25769803776\n", "memory.swap.current": "0\n", "memory.swap.max": "4294967296\n",
         "memory.events": "low 0\nhigh 7297\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
         "cpu.stat": "usage_usec 1072942896478\nuser_usec 1\nsystem_usec 1\n"}
 FREE = {**UNIT, "memory.high": "max\n", "memory.max": "max\n"}
@@ -39,9 +39,16 @@ def test_own_unit_first_then_limited_siblings(tmp_path):
     assert (b["soft_hits"], b["hard_hits"], b["oom_kills"], b["cpu_usage_usec"]) == (7297, 0, 0, 1072942896478)
 
 
-def test_max_and_missing_files_read_as_none(tmp_path):
-    tree(tmp_path, {"srm-web.service": {k: v for k, v in FREE.items() if not k.startswith(("memory.peak", "memory.swap"))}})
+def test_anon_and_file_split_from_memory_stat(tmp_path):
+    tree(tmp_path, {"srm-web.service": UNIT})
     (u,) = read_units(tmp_path)
+    assert (u["anon_bytes"], u["file_bytes"], u["memory_bytes"]) == (1932735283, 3950435533, 5883170816)
+
+
+def test_max_and_missing_files_read_as_none(tmp_path):
+    tree(tmp_path, {"srm-web.service": {k: v for k, v in FREE.items() if not k.startswith(("memory.peak", "memory.swap", "memory.stat"))}})
+    (u,) = read_units(tmp_path)
+    assert u["anon_bytes"] is None and u["file_bytes"] is None
     assert u["memory_high_bytes"] is None and u["memory_peak_bytes"] is None and u["swap_bytes"] is None
 
 
