@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Evaluation } from "@/api/types"
-import { curveSpec, tabState, tempText, tornadoHeading, tornadoSpec, type Rating, type ShareRow } from "./thermal"
+import { boostCell, curveSpec, tabState, tempText, tornadoHeading, tornadoSpec, type Rating, type ShareRow } from "./thermal"
 
 const ev = (o: object) => o as Evaluation
 const sp = (rpm: number) => ({ rpm, nominal_continuous_nm: 10, nominal_peak_nm: 20, rated_continuous_nm: 8, rated_peak_nm: 18 })
@@ -63,5 +63,15 @@ describe("tornadoHeading", () => {
   it("shows the stack only when the rating carries it", () => {
     expect(tornadoHeading(1000, null)).not.toContain("stack")
     expect(tornadoHeading(1000, 12.3)).toContain("stack")
+  })
+})
+
+describe("boostCell", () => {
+  const r = { boost: [{ rpm: 3000, torque_nm: 40, power_w: 12566, binding: "heat" }] } as unknown as Rating
+  it("shows torque, kW and binding, or a dash", () => {
+    expect(boostCell(r, 3000)).toContain("12.6")
+    expect(boostCell(r, 3000)).toContain("heat")
+    expect(boostCell(r, 6000)).toBe("–")
+    expect(boostCell({} as Rating, 3000)).toBe("–")
   })
 })

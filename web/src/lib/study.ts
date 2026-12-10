@@ -23,6 +23,16 @@ export function cardNumbers(l: Line) {
 /** The plain name of a design: the card button, the Compare box, the sheet title and the compare heads. */
 export const designName = (l: Line): string => `${l.pole_set ?? "–"}, ratio ${l.ratio ?? "–"}, ${l.cooling ?? "–"}, seed ${l.seed ?? "–"}`
 
+export type BoostSpec = { bus_voltage_v: number; duration_s: number; power_w?: number } | null | undefined
+
+/** The boost line of a design: "Boost 10 s at 355 V: 41.2 kW (2.10 kW/kg) · meets 40 kW ✓ · heat"; a dash when the line has no boost. */
+export function boostText(l: Line, spec?: BoostSpec): string {
+  if (l.boost_kw_per_kg == null && l.boost_min_kw == null) return DASH
+  const head = spec ? `Boost ${fmt(spec.duration_s)} s at ${fmt(spec.bus_voltage_v)} V` : "Boost"
+  const meets = l.boost_meets == null ? "" : ` · ${l.boost_meets ? `meets ${spec?.power_w != null ? fmt(spec.power_w / 1000) : show(l.boost_min_kw)} kW ✓` : `misses (${show(l.boost_min_kw)} kW) ✗`}`
+  return `${head}: ${show(l.boost_min_kw)} kW (${show(l.boost_kw_per_kg)} kW/kg)${meets}${l.boost_binding ? ` · ${l.boost_binding}` : ""}`
+}
+
 /** What limits a feasible design, or why an infeasible one failed. */
 export function bindingText(l: Line): string {
   if (l.binding == null) return DASH

@@ -142,3 +142,16 @@ def test_rating_json_carries_worst_and_rule():
     new = results.RatingOut.model_validate(rating_json(dataclasses.replace(r, worst=r.rated)))
     assert new.rule == "statistical stack (root-sum-square, linked rows summed)"
     assert new.speeds[0].worst_continuous_nm == pytest.approx(2.4) and new.speeds[0].worst.envelope_nm == 5.0
+
+
+def test_boost_reaches_the_rating_and_evaluation_json():
+    from srmapp.thermal import BoostRating
+    r = dataclasses.replace(_rating(), boost=(BoostRating(3000.0, 40.0, 12566.0, "heat", HotSpot(170.0, "end_winding"), 20.0),),
+                            boost_n_strokes=3)
+    out = results.RatingOut.model_validate(rating_json(r))
+    assert out.boost[0].binding == "heat" and out.boost[0].hot_spot_at == "end_winding" and out.boost_nominal == []
+    old = results.RatingOut.model_validate(rating_json(_rating()))
+    assert old.boost == [] and old.boost_n_strokes == 0
+    ev = dataclasses.replace(evaluation("c0"), boost_kw_per_kg=float("nan"), boost_min_kw=40.5, boost_meets=True, boost_binding="heat")
+    got = results.EvaluationOut.model_validate(evaluation_json(ev))
+    assert got.boost_kw_per_kg is None and got.boost_min_kw == 40.5 and got.boost_meets is True

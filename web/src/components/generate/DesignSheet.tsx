@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { errorMessage } from "@/lib/errorMessage"
 import { download } from "@/lib/exports"
 import { fmt } from "@/lib/format"
-import { bindingText, cardNumbers, designName, type Line } from "@/lib/study"
+import { bindingText, boostText, cardNumbers, designName, type BoostSpec, type Line } from "@/lib/study"
 import { outlineUrl } from "./DesignCard"
 import { NOTE } from "./GalleryPlots"
 
@@ -19,8 +19,8 @@ const dash = (v: number | null | undefined) => (v == null ? "–" : fmt(v))
 const list = (v: string[] | null | undefined) => (v && v.length ? v.join(", ") : "none")
 
 /** One design in full. Export setup, Export DXF and Open as case live here, not in the selection bar. */
-export function DesignSheet({ studyId, hasSpec, line, open, onOpenChange }: {
-  studyId: string; hasSpec: boolean; line: Line; open: boolean; onOpenChange: (open: boolean) => void
+export function DesignSheet({ studyId, hasSpec, line, boost, open, onOpenChange }: {
+  studyId: string; hasSpec: boolean; boost?: BoostSpec; line: Line; open: boolean; onOpenChange: (open: boolean) => void
 }) {
   const navigate = useNavigate()
   const base = `/api/studies/${studyId}/designs/${encodeURIComponent(line.key)}`
@@ -65,6 +65,8 @@ export function DesignSheet({ studyId, hasSpec, line, open, onOpenChange }: {
             <dt className="text-muted-foreground">Failed limits</dt><dd>{list(line.failed_limits)}</dd>
             <dt className="text-muted-foreground">Not run</dt><dd>{list(line.not_run_limits)}</dd>
           </dl>
+          <p className="num text-sm">{boostText(line, boost)}</p>
+          {line.cooling_note ? <p className="text-sm text-muted-foreground">{line.cooling_note}</p> : null}
           {line.error ? <p role="note" className="text-sm text-destructive">{line.error}</p> : null}
           {losses.length > 0 && (
             <Table>

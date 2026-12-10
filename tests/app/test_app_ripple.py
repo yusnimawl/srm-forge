@@ -111,9 +111,7 @@ def test_note_present_when_the_ripple_binds_and_absent_when_it_does_not():
     assert ripple_note(r, MACHINE, bound, req, j_peak=100.0 / w.copper_area) == (
         f"current limit {bound.current:.1f} A: the 100 A device peak less half the {2 * half:.1f} A ripple "
         "(20 kHz, 400 V, hard chopping, lowest L_inc 0.748 mH)")
-    low = _winding(MACHINE.turns_per_pole, 50.0)
-    assert ripple_limited([low], r, MACHINE, req) == [low]
-    assert ripple_note(r, MACHINE, low, req, j_peak=50.0 / low.copper_area) is None
+    assert ripple_note(r, MACHINE, bound, _req(switching_frequency_hz=None), j_peak=0.0) is None
 
 
 def test_ripple_inductance_is_free_air_end_winding_over_one_plus_the_measured_lu_gap():

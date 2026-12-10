@@ -97,7 +97,7 @@ def disk_low(cache_dir: Path) -> int | None:
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
 SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance")   # the seed comes from `seeds`
 STUDY_SETTING_KEYS = SETTING_KEYS + ("pole_sets", "materials")
-NON_NUMERIC_REQUIREMENTS = ("wires", "cut_process", "insulation_class", "cooling", "bearing")   # the other `Requirements` fields are numbers
+NON_NUMERIC_REQUIREMENTS = ("wires", "cut_process", "insulation_class", "cooling", "bearing", "boost")   # the other `Requirements` fields are numbers
 INT_SETTINGS = ("n_candidates", "shortlist", "per_pole_set", "n_speeds")
 OPTIONAL_REQUIREMENTS = tuple(k for k, f in Requirements.model_fields.items() if type(None) in get_args(f.annotation))   # None means unset
 OPTIONAL_SETTINGS = ("per_pole_set",)   # None: no cap
@@ -161,6 +161,8 @@ class StudySpec(BaseModel):
             bad = [k for k in ("peak_torque_nm", "cooling") if k in keys]
             if bad:
                 raise ValueError(f"requirements keys not allowed: {sorted(bad)}")
+        for c in self.coolings:  # builds the Requirements, so a bad boost or bearing fails here
+            requirements_for(self, 1.0, c)
         return self
 
     @field_validator("settings")
@@ -329,6 +331,10 @@ def binding(line: dict, req: Requirements, margin: float) -> str:
     return min(room, key=room.get, default="")
 
 
+SPRAY_ONLY_NOTE = ("spray-only: no direct stator cooling modelled (owner's final cooling sprays the stator too); "
+                   "continuous rating is pessimistic")
+
+
 def design_line(ev, key: RunKey, rhash: str, seconds: float, *, req: Requirements, margin: float,
                 kind: str = "design", loss_only: bool = False, rank: int | None = None) -> dict:
     m = ev.design.machine
@@ -348,6 +354,9 @@ def design_line(ev, key: RunKey, rhash: str, seconds: float, *, req: Requirement
         worst_continuous_kw_per_kg=_num(ev.worst_continuous_kw_per_kg),
         worst_peak_kw_per_kg=_num(ev.worst_peak_kw_per_kg),
         worst_holds=None if worst is None else bool(worst.holds),
+        boost_kw_per_kg=_num(ev.boost_kw_per_kg), boost_min_kw=_num(ev.boost_min_kw), boost_meets=ev.boost_meets,
+        boost_binding=ev.boost_binding,
+        cooling_note=SPRAY_ONLY_NOTE if req.cooling.jacket is None and req.cooling.end_spray is not None else "",
         thermal_headroom_k=_num(check.headroom_k) if check else None,
         worst_headroom_k=_num(worst.headroom_k) if worst else None,
         em_peak_kw_per_kg=_num(ev.em_peak_kw_per_kg), continuous_loss_w_per_kg=_num(ev.continuous_loss_w_per_kg),
@@ -754,11 +763,14 @@ def _cells(w: Winner) -> list[str]:
             get("{:.2f}", "worst_continuous_kw_per_kg"), get("{:.2f}", "worst_peak_kw_per_kg"),
             get("{:.2f}", "nominal_continuous_kw_per_kg"), get("{:.2f}", "nominal_peak_kw_per_kg"),
             get("{:.2f}", "em_peak_kw_per_kg"), get("{:.0f}", "continuous_loss_w_per_kg"),
+            get("{:.1f}", "boost_min_kw"), get("{:.2f}", "boost_kw_per_kg"),
+            "-" if not d or d.get("boost_meets") is None else "yes" if d["boost_meets"] else "no",
+            (d.get("boost_binding") or "-") if d else "-",
             str(w.evaluated), ", ".join(map(str, w.seeds_finished)) or "-", "; ".join(w.stopped) or "-"]
 
 
 ROWS = ("winner", "pole set", "OD mm", "stack mm", "mass kg", "rated continuous kW/kg", "rated peak kW/kg",
-        "worst-case continuous kW/kg", "worst-case peak kW/kg", "nominal continuous kW/kg", "nominal peak kW/kg", "EM peak kW/kg", "continuous loss W/kg", "designs evaluated", "seeds finished", "stopped")
+        "worst-case continuous kW/kg", "worst-case peak kW/kg", "nominal continuous kW/kg", "nominal peak kW/kg", "EM peak kW/kg", "continuous loss W/kg", "boost kW", "boost kW/kg", "meets boost power", "boost binding", "designs evaluated", "seeds finished", "stopped")
 
 
 def format_report(ws: dict[tuple[float, str], Winner]) -> str:

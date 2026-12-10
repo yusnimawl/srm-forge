@@ -1233,6 +1233,39 @@ export interface components {
              */
             file: string;
         };
+        /**
+         * Boost
+         * @description A short boost: the largest shaft torque per speed held for `duration_s` at `bus_voltage_v`. `power_w` is the
+         *     reference the result is shown against; it never limits the design.
+         */
+        Boost: {
+            /** Bus Voltage V */
+            bus_voltage_v: number;
+            /** Duration S */
+            duration_s: number;
+            /** Power W */
+            power_w: number;
+        };
+        /** BoostRatingOut */
+        BoostRatingOut: {
+            /** Binding */
+            binding: string;
+            /**
+             * Hot Spot At
+             * @default
+             */
+            hot_spot_at: string;
+            /** Hot Spot C */
+            hot_spot_c?: number | null;
+            /** Power W */
+            power_w: number | null;
+            /** Rpm */
+            rpm: number | null;
+            /** Start Nm */
+            start_nm?: number | null;
+            /** Torque Nm */
+            torque_nm: number | null;
+        };
         /** BudgetOut */
         BudgetOut: {
             /** Rows */
@@ -1683,10 +1716,20 @@ export interface components {
         DesignLineOut: {
             /** Binding */
             binding?: string | null;
+            /** Boost Binding */
+            boost_binding?: string | null;
+            /** Boost Kw Per Kg */
+            boost_kw_per_kg?: number | null;
+            /** Boost Meets */
+            boost_meets?: boolean | null;
+            /** Boost Min Kw */
+            boost_min_kw?: number | null;
             /** Continuous Loss W Per Kg */
             continuous_loss_w_per_kg?: number | null;
             /** Cooling */
             cooling?: string | null;
+            /** Cooling Note */
+            cooling_note?: string | null;
             /** Design */
             design?: {
                 [key: string]: unknown;
@@ -1939,6 +1982,14 @@ export interface components {
         EvaluationOut: {
             /** Active Volume L */
             active_volume_l?: number | null;
+            /** Boost Binding */
+            boost_binding?: string | null;
+            /** Boost Kw Per Kg */
+            boost_kw_per_kg?: number | null;
+            /** Boost Meets */
+            boost_meets?: boolean | null;
+            /** Boost Min Kw */
+            boost_min_kw?: number | null;
             /** Continuous Loss W Per Kg */
             continuous_loss_w_per_kg?: number | null;
             curves?: components["schemas"]["MapCurvesOut"] | null;
@@ -2899,6 +2950,21 @@ export interface components {
         };
         /** RatingOut */
         RatingOut: {
+            /**
+             * Boost
+             * @default []
+             */
+            boost: components["schemas"]["BoostRatingOut"][];
+            /**
+             * Boost N Strokes
+             * @default 0
+             */
+            boost_n_strokes: number;
+            /**
+             * Boost Nominal
+             * @default []
+             */
+            boost_nominal: components["schemas"]["BoostRatingOut"][];
             cooling?: components["schemas"]["CoolingOut"] | null;
             gap?: components["schemas"]["GapOut"] | null;
             /** Insulation Class */
@@ -3031,6 +3097,7 @@ export interface components {
              *     }
              */
             bearing: components["schemas"]["BearingSetup"];
+            boost?: components["schemas"]["Boost"] | null;
             /**
              * Bus Voltage V
              * @default 400

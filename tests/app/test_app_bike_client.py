@@ -69,7 +69,7 @@ def server(tmp_path, monkeypatch):
 @pytest.fixture
 def spec_file(tmp_path):
     d = json.loads(SMOKE.read_text())
-    d.update(wheel_rpm=9000.0, requirements=dict(peak_power_w=630.0), ratios=[1.0], seeds=[1],
+    d.update(wheel_rpm=9000.0, requirements=dict(peak_power_w=630.0), ratios=[1.0], seeds=[1], coolings={"jacket": {}},
              settings=dict(n_candidates=12, shortlist=3))
     p = tmp_path / "smoke.json"
     p.write_text(json.dumps(d))

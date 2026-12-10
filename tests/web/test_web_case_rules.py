@@ -47,8 +47,8 @@ def test_rules_after_parsing_carry_their_locs():
     assert [w["loc"] for w in warnings] == [["design", "machine", "stator_pole_arc"]]
 
 
-def test_density_fixed_winding_over_the_current_limit_is_a_turns_error():
-    _, errors, _ = cases.check_case(_raw(winding={"turns": 10}) | {"requirements": {**_raw()["requirements"], "phase_current_a": 1.0}})
+def test_density_fixed_winding_over_the_peak_screen_is_a_turns_error():
+    _, errors, _ = cases.check_case(_raw(winding={"turns": 10}) | {"requirements": {**_raw()["requirements"], "phase_current_a": 1e6}})
     assert [e["loc"] for e in errors] == [["winding", "turns"]]
 
 

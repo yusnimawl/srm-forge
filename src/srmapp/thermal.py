@@ -1,14 +1,18 @@
 """Continuous and peak torque per speed from the hot-spot limit: root finding on a thermal solver, losses from a callable."""
+import copy
 import dataclasses
 import math
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Literal
+
+from concurrent.futures.process import BrokenProcessPool
 
 import numpy as np
 
 from srmapp.thermal_fields import KINDS, ThermalFields
 from srmcore.maps import build_map
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
+from srmcore.model.errors import WorkerCrashed
 from srmcore.maps.stroke import stroke_angles
 from srmcore.model.design import Design
 from srmcore.maps.validation import MEASURED_GAP, UncertaintyBudget
@@ -27,7 +31,7 @@ from .drive.envelope import envelope, min_copper_stroke
 from .evaluate import END_IMAGE_FACTOR, Evaluation
 from .losses import N_ANGLES, _capped, check_loss_data, phase_current_samples, stroke_losses
 from .mechanical import mechanical_loss
-from .requirements import Requirements
+from .requirements import Boost, Requirements
 from .sizing.estimates import coil_side_area
 from .sizing.generator import REFERENCE_TURNS
 from .sizing.winding import Winding
@@ -252,6 +256,36 @@ DRAG_MAX_STROKES = 6     # secant steps converge in a few solves; hitting the ca
 
 
 @dataclass(frozen=True)
+class BoostRating:
+    """The largest shaft torque held for the boost duration at the boost bus voltage. `binding`: `heat` when the hot spot
+    sets it; `current` when the envelope top is reached and its stroke peaks at the winding current limit; `voltage`
+    when the envelope top is reached below that limit. `start_nm` is the torque of the steady state the boost starts from."""
+    rpm: float
+    torque_nm: float
+    power_w: float
+    binding: Literal["heat", "current", "voltage"]
+    hot_spot: HotSpot
+    start_nm: float
+
+
+CURRENT_BINDING_REL = 0.01   # the top stroke is current-bound when its peak is within this of the winding current limit
+
+
+def _boost_search(envelope_nm: float, lo_nm: float, peak: Callable):
+    """The largest torque in [lo, envelope] whose peak excess `peak(torque)` -> (K over the limit, payload) is <= 0.
+    Returns (torque, payload, reached the envelope). Over the limit at `lo` the torque is `lo`."""
+    lo_nm = min(lo_nm, envelope_nm)
+    fp, pe = peak(envelope_nm)
+    if fp <= 0:
+        return envelope_nm, pe, True
+    fc, pc = peak(lo_nm)
+    if fc > 0:
+        return lo_nm, pc, False
+    t, _, payload = _illinois(peak, lo_nm, fc, pc, envelope_nm, fp, envelope_nm)
+    return t, payload, False
+
+
+@dataclass(frozen=True)
 class Rating:
     nominal: tuple[SpeedRating, ...]
     rated: tuple[SpeedRating, ...]        # the statistical stack (S6)
@@ -266,6 +300,9 @@ class Rating:
     notes: tuple[str, ...]
     srmapp_version: str
     worst: tuple[SpeedRating, ...] = ()   # every row at its unfavourable end at once (S7)
+    boost_n_strokes: int = 0                       # the boost pass's strokes, included in n_strokes
+    boost: tuple["BoostRating", ...] = ()          # rated set (statistical stack), per rating speed; empty without `Requirements.boost`
+    boost_nominal: tuple["BoostRating", ...] = ()  # no row unfavourable
 
 
 def iron_factor(coeffs, trace) -> float:
@@ -323,6 +360,14 @@ class ThermalContext:
         self.wire = req.wires[w.wire] if w.wire is not None and req.wire_mode else None
         self._env: dict = {}
         self._reach: dict = {}
+
+    def with_boost(self, boost: Boost, progress: Callable[[str, int, int], None] | None = None) -> "ThermalContext":
+        """A copy for the boost: the boost bus voltage and duration, the mesh, domain, coefficient and network cache,
+        band fractions and rescaled map shared, own stroke, envelope and reach caches (all depend on the voltage)."""
+        c = copy.copy(self)
+        c.req = self.req.model_copy(update={"bus_voltage_v": boost.bus_voltage_v, "peak_duration_s": boost.duration_s})
+        c.strokes, c.warm, c._env, c._reach, c.progress = {}, list(self.warm), {}, {}, progress
+        return c
 
     def check(self) -> None:
         if self.cancel is not None and self.cancel():
@@ -718,6 +763,33 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
             progress("thermal", k + 1, len(speeds))
         check()
 
+    boost_n, boost_r, boost_strokes = [], [], 0
+    bctx = None
+    if req.boost is not None:
+        # an output only: any failure here leaves the rating without boost and never fails the evaluation
+        try:
+            offset = len(strokes)
+            bprog = None if progress is None else (lambda step, done, total: progress(step, offset + done, offset + total))
+            bctx = ctx.with_boost(req.boost, bprog)
+            benv = bctx.envelope_at(speeds)
+            for rpm, nom, rt in zip(speeds, nominal, rated):
+                omega = max(rpm, req.base_speed_rpm) * 2 * math.pi / 60
+                start = None if req.continuous_power_w is None else req.continuous_power_w / omega
+                bn, br = _rate_boost(ctx, bctx, rpm, benv[rpm], start, nom.continuous_nm, rt.continuous_nm, notes)
+                boost_n.append(bn)
+                boost_r.append(br)
+                check()
+            boost_strokes = sum(v is not None for v in bctx.strokes.values())
+            if req.boost.bus_voltage_v != req.bus_voltage_v:
+                notes.append(f"boost at {req.boost.bus_voltage_v:g} V is an estimate of the battery voltage under load "
+                             f"(bus_voltage_v is {req.bus_voltage_v:g} V)")
+        except (InterruptedError, MemoryError, BrokenProcessPool, WorkerCrashed):
+            raise
+        except Exception as exc:  # noqa: BLE001
+            notes.append(f"boost not rated: {exc}")
+            boost_n, boost_r = [], []
+            boost_strokes = sum(v is not None for v in bctx.strokes.values()) if bctx is not None else 0
+
     if fields_out is not None:
         fields_out(_fields(ctx, speeds, kept))
     notes.append(f"rated set: {STACK_RULE}; liner and contact summed first; the worst case (every row at its "
@@ -757,8 +829,89 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
         notes.append(f"gap closure: centrifugal growth raised by 1/(1 - {GROWTH_LOW}) for the FE comparison")
     coeffs_top = at(speeds[-1], frozenset(ROWS))[0]
     return Rating(tuple(nominal), tuple(rated), tuple(shares), limit, req.insulation_class, setup, stress, gaps,
-                  coeffs_top.torque_factor, sum(v is not None for v in strokes.values()), tuple(dict.fromkeys(notes)), __version__,
-                  tuple(worst))
+                  coeffs_top.torque_factor, sum(v is not None for v in strokes.values()) + boost_strokes,
+                  tuple(dict.fromkeys(notes)), __version__, tuple(worst), boost_strokes, tuple(boost_r), tuple(boost_n))
+
+
+def _rate_boost(ctx, bctx, rpm: float, em_top: float, start_nm: float | None, cont_nominal: float,
+                cont_rated: float, notes: list[str]) -> tuple[BoostRating, BoostRating]:
+    """Nominal and rated (statistical stack) boost at one speed. Only the peak side is searched. The start is the steady
+    state of the normal context (normal bus voltage) at the required continuous torque, or at the continuous rating when
+    that is lower or there is no requirement; the transients and the strokes behind them are the boost context's. The
+    bracket starts at that start torque (not at the continuous rating), so a speed that is heat-bound already at its start
+    gives that start torque. A failed start state or a torque no stroke covers counts as over the limit; a speed with no
+    boost torque is 0 with binding `heat`. A top with no stroke adds a note and is labelled `voltage`."""
+    duration, w = bctx.req.peak_duration_s, ctx.w
+    omega = rpm * 2 * math.pi / 60
+    top = bctx.stroke(rpm, em_top)    # the envelope top's own stroke tells which limit binds there
+    current_bound = top is not None and float(np.max(top[0].current)) >= (1.0 - CURRENT_BINDING_REL) * w.current
+    limit, nan = bctx.limit, float("nan")
+    failures = (ThermalRunaway, RuntimeError)
+
+    def fell(fell_back):
+        if (fell_back or top is None) and not any("no stroke reaches the boost EM top" in n for n in notes):
+            notes.append("no stroke reaches the boost EM top at some speed: the boost shaft envelope there ignores the loss torque")
+
+    def record(torque, hot, at_top, lo):
+        binding = ("current" if current_bound else "voltage") if at_top else "heat"
+        return BoostRating(rpm, torque, torque * omega, binding, hot, lo)
+
+    def failed(lo, why):
+        notes.append(f"{rpm:.0f} rpm: boost 0, {why}")
+        return BoostRating(rpm, 0.0, 0.0, "heat", HotSpot(nan, "none"), lo)
+
+    # nominal set
+    lo = min(cont_nominal, start_nm) if start_nm is not None else cont_nominal
+    try:
+        load0 = ctx.load_at(rpm, frozenset())(lo)
+        t_start = None if load0 is None else ctx.solver_for(rpm, frozenset())().steady(load0)
+    except failures as exc:
+        load0, t_start = None, None
+        why = f"the start state failed ({exc})"
+    else:
+        why = "no stroke covers the start torque"
+    if t_start is None:
+        nominal = failed(lo, why)
+    else:
+        solver = bctx.solver_for(rpm, frozenset())()
+        load_at = bctx.load_at(rpm, frozenset())
+
+        def peak_n(torque):
+            try:
+                load = load_at(torque)
+                if load is None:
+                    return BIG_K, None
+                _, _, hs = peak_transient(solver, t_start, load, duration)
+            except failures:
+                return BIG_K, None
+            return hs.temperature_c - limit, hs
+
+        shaft, fb = bctx.shaft_top(rpm, frozenset(), em_top)
+        fell(fb)
+        t, hs, at_top = _boost_search(shaft, lo, peak_n)
+        nominal = record(t, hs if hs is not None else HotSpot(nan, "none"), at_top, lo)
+
+    # rated set
+    lo = min(cont_rated, start_nm) if start_nm is not None else cont_rated
+    try:
+        start = stack_steady(ctx, rpm, lo)
+        why = "no stroke covers the start torque"
+    except failures as exc:
+        start, why = None, f"the start state failed ({exc})"
+    if start is None:
+        return nominal, failed(lo, why)
+
+    def peak_r(torque):
+        try:
+            p = stack_peak(bctx, rpm, torque, start, duration)
+        except failures:
+            return BIG_K, None
+        return (BIG_K, None) if p is None else (p.hot.temperature_c - limit, p)
+
+    shaft, fb = bctx.stack_top(rpm, em_top)
+    fell(fb)
+    t, p, at_top = _boost_search(shaft, lo, peak_r)
+    return nominal, record(t, p.hot if p is not None else HotSpot(nan, "none"), at_top, lo)
 
 
 def ratings_notes(*sets) -> list[str]:

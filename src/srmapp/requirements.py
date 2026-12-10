@@ -13,6 +13,16 @@ _OD_RANGE = (0.01, 2.0)
 _POWER_TOLERANCE = 0.10
 
 
+class Boost(BaseModel):
+    """A short boost: the largest shaft torque per speed held for `duration_s` at `bus_voltage_v`. `power_w` is the
+    reference the result is shown against; it never limits the design."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    power_w: float = Field(gt=0)
+    bus_voltage_v: float = Field(gt=0)
+    duration_s: float = Field(gt=0)
+
+
 class Requirements(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -37,6 +47,7 @@ class Requirements(BaseModel):
     insulation_class: Literal["B", "F", "H"] = "H"
     cooling: CoolingSetup = CoolingSetup()
     bearing: BearingSetup = BearingSetup()                          # friction and windage; placeholder until chosen
+    boost: Boost | None = None                                      # a rated output only; None: no boost pass. The boost bus voltage also enters the ripple limit of the device peak, so it can lower winding currents when it is the highest voltage
 
     @field_validator("max_outer_diameter_m", "max_length_m")
     @classmethod
@@ -51,6 +62,9 @@ class Requirements(BaseModel):
             raise ValueError("wire mode (wires given) needs phase_current_a")
         if self.max_bus_voltage_v is not None and self.max_bus_voltage_v < self.bus_voltage_v:
             raise ValueError("max_bus_voltage_v must not be below bus_voltage_v")
+        if (self.boost is not None and self.max_bus_voltage_v is not None
+                and self.boost.bus_voltage_v > self.max_bus_voltage_v):
+            raise ValueError("boost.bus_voltage_v must not exceed max_bus_voltage_v")
         if self.max_speed_rpm < self.base_speed_rpm:
             raise ValueError("max_speed_rpm must not be below base_speed_rpm")
         power_at_base = self.peak_torque_nm * self.base_speed_rpm * 2 * math.pi / 60

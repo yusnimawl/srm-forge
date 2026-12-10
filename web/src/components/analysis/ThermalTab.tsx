@@ -4,7 +4,7 @@ import type { Evaluation } from "@/api/types"
 import { Plot, plotTheme, useColors } from "@/components/PlotlyPlot"
 import ThermalMap from "./ThermalMap"
 import { fmt } from "@/lib/format"
-import { coolingText, curveSpec, passedSpeeds, ratedHeading, rotorText, tabState, tempText, tornadoHeading, tornadoSpec, worstLine, type Rating } from "@/lib/thermal"
+import { coolingText, curveSpec, passedSpeeds, ratedHeading, rotorText, tabState, tempText, tornadoHeading, tornadoSpec, worstLine, boostCell, type Rating } from "@/lib/thermal"
 
 const HEADING = "text-xs font-medium uppercase tracking-[0.06em] text-muted-foreground"
 const CFG = { responsive: true, displaylogo: false }
@@ -46,6 +46,7 @@ function SpeedTable({ ev, expanded, onToggle }: { ev: Evaluation; expanded: numb
             <th className={th}>Binds cont/peak</th>
             <th className={`${th} ${WIDE}`}>Hot spot</th>
             <th className={`${th} ${WIDE}`}>Rotor</th>
+            <th className={`${th} ${WIDE}`}>Boost</th>
           </tr>
         </thead>
         <tbody>
@@ -66,6 +67,7 @@ function SpeedTable({ ev, expanded, onToggle }: { ev: Evaluation; expanded: numb
                   <td className="px-2 py-1">{n ? `${n.binds_continuous} / ${n.binds_peak}` : "–"}</td>
                   <td className={`px-2 py-1 ${WIDE}`}>{hot}{n?.headroom_k != null && ` · ${fmt(n.headroom_k, 2)} K headroom`}</td>
                   <td className={`px-2 py-1 font-mono ${WIDE}`}>{rotor}</td>
+                  <td className={`px-2 py-1 font-mono ${WIDE}`}>{boostCell(rating, s.rpm as number)}</td>
                 </tr>
                 {open && (
                   <tr className="min-[641px]:hidden">

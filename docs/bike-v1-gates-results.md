@@ -373,3 +373,16 @@ Rated values of an infeasible finalist are from its first checked winding. The t
 What it means: the best design is the ratio 15 winner, an 8/6 of 196.9 mm OD and 96.4 mm stack, 16.05 kg, rated 1.00 kW/kg continuous and 1.87 kW/kg peak (nominal 1.35 / 2.07). It is lighter and denser than the ratio 12 winner (19.09 kg, 0.91 / 1.58). Its worst case is 0.56 / 0.56 kW/kg: with every row at once its peak is no higher than its continuous. Winners and finalists are setup files in `runs/bike-full/setups/` (`r12-jacket-winner`, `r15-jacket-winner`). Next: confirm the top designs at full accuracy.
 
 Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target; peak kW/kg is a band from rated to nominal; the thermal rating is a band until a prototype is measured.
+
+## Boost and device peak (2026-12-11)
+
+What changed (owner decisions 2026-12-10 and 2026-12-11; srmapp 0.20.0, srmweb and `web/` 0.14.0):
+
+- Density-mode windings carry the device peak current (`phase_current_a`) up to the peak screen. Before, they stopped at the 20 A/mm² density, which cut the peak.
+- The rating adds a boost value: 40 kW at 355 V for 10 s (355 V is an estimate). It is an output. The binding limit is heat, current or voltage. A boost problem never fails an evaluation.
+- The ripple limit uses the highest of the max bus, bus and boost voltage.
+- The bike specs add two spray-only coolings, `spray_nozzle` and `spray_shaft` (no jacket), beside `jacket`.
+
+Why: the 2026-12-08 winner (ratio 15, 8/6; EM 2.08, rated 1.87 and continuous 1.00 kW/kg) was limited by the density cap and had no boost figure.
+
+Results: to follow from the bike study. Accuracy against the 10 to 15 % target is unchanged: EM is 15 % (La, psi_max) and 19.2 % (peak torque); boost and rating are bands until a prototype is measured.

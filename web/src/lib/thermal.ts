@@ -113,3 +113,9 @@ export function rotorText(rating: Rating): string {
     : ""
   return `Rotor: ${stress}${closure}`
 }
+
+/** The boost cell of a speed row: "40.0 N·m · 12.6 kW · heat"; a dash when the rating has no boost at that speed. */
+export function boostCell(rating: Rating, rpm: number): string {
+  const b = rating.boost?.find((x) => x.rpm === rpm)
+  return b ? `${fmt(b.torque_nm)} N·m · ${fmt(b.power_w == null ? null : b.power_w * 1e-3)} kW · ${b.binding}` : "–"
+}

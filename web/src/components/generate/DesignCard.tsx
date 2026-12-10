@@ -2,14 +2,14 @@ import { CircleCheck, CircleX } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { bindingText, cardNumbers, designName, type Line } from "@/lib/study"
+import { bindingText, boostText, cardNumbers, designName, type BoostSpec, type Line } from "@/lib/study"
 import { cn } from "@/lib/utils"
 
 export const outlineUrl = (studyId: string, key: string) => `/api/studies/${studyId}/designs/${encodeURIComponent(key)}/outline.svg`
 
 /** One design of the gallery. The title button's hit area covers the card; the Compare box sits above it. */
-export function DesignCard({ studyId, line, selected, onSelect, onOpen }: {
-  studyId: string; line: Line; selected: boolean; onSelect: (on: boolean) => void; onOpen: () => void
+export function DesignCard({ studyId, line, boost, selected, onSelect, onOpen }: {
+  studyId: string; line: Line; boost?: BoostSpec; selected: boolean; onSelect: (on: boolean) => void; onOpen: () => void
 }) {
   const n = cardNumbers(line)
   const name = designName(line)
@@ -41,6 +41,8 @@ export function DesignCard({ studyId, line, selected, onSelect, onOpen }: {
               <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
+          {boostText(line, boost) !== "–" && <p className="num text-xs">{boostText(line, boost)}</p>}
+          {line.cooling_note ? <p className="text-xs text-muted-foreground">{line.cooling_note}</p> : null}
         </CardContent>
         <CardFooter className="relative z-10 @[20rem]:col-span-2">
           <label className="flex min-h-11 items-center gap-2 text-sm">
