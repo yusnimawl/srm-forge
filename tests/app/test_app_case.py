@@ -38,12 +38,12 @@ def test_fixed_winding_density_mode():
     assert (w.turns, w.strands, w.paths, w.wire) == (10, 1, 2, None)
 
 
-def test_fixed_winding_density_mode_respects_the_phase_current_limit():
-    carried = fixed_winding(P, _req(), turns=10, strands=1, paths=1, wire=None, j_peak=8e6).current
-    ok = fixed_winding(P, _req(phase_current_a=carried), turns=10, strands=1, paths=1, wire=None, j_peak=8e6)
-    assert ok.current == pytest.approx(carried)
-    with pytest.raises(ValueError, match="^turns .*phase current limit"):
-        fixed_winding(P, _req(phase_current_a=carried * 0.9), turns=10, strands=1, paths=1, wire=None, j_peak=8e6)
+def test_fixed_winding_density_mode_carries_the_phase_current_and_respects_the_screen():
+    ok = fixed_winding(P, _req(phase_current_a=100.0), turns=10, strands=1, paths=1, wire=None, j_peak=8e6)
+    assert ok.current == 100.0
+    with pytest.raises(ValueError, match="^turns .*peak screen"):
+        fixed_winding(P, _req(phase_current_a=100.0), turns=10, strands=1, paths=1, wire=None, j_peak=8e6,
+                      j_peak_max=0.1e6)
 
 
 def test_fixed_winding_wire_mode():

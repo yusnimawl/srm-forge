@@ -115,10 +115,11 @@ def test_density_mode_prefers_the_series_winding_over_the_same_machine_on_two_pa
     assert c.point.winding.paths == min(s.winding.paths for s in feasible if _equivalent(s) == _equivalent(c.point))
 
 
-def test_density_current_cap_limits_the_scan():
+def test_density_device_peak_and_peak_cap_shape_the_scan():
     req = _req(phase_current_a=200.0)
-    c = choose_turns(_map_for(req), MACHINE, req, max_turns=40)
-    assert c.scan and all(s.winding.current <= 200.0 * (1 + 1e-9) for s in c.scan)
+    c = choose_turns(_map_for(req), MACHINE, req, j_peak_max=40e6, max_turns=500)
+    assert c.scan and all(s.winding.current == 200.0 and s.winding.current_density <= 40e6 * (1 + 1e-9)
+                          for s in c.scan)
 
 
 def test_infeasible_requirement_reports_the_closest_winding():

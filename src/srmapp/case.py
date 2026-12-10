@@ -69,7 +69,7 @@ def _fixed(inputs: CaseInputs) -> Winding | None:
     if w == "auto":
         return None
     return fixed_winding(inputs.design.machine, inputs.requirements, w.turns, w.strands, w.paths, w.wire,
-                         inputs.search_settings().j_peak)
+                         inputs.search_settings().j_peak, inputs.search_settings().peak_cap)
 
 
 def map_request(inputs: CaseInputs) -> tuple[Design, float, Stage1]:

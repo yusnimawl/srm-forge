@@ -183,11 +183,10 @@ def ripple_half(result: MapResult, machine: RadialSRMParams, w: Winding, req: Re
 def ripple_note(result: MapResult, machine: RadialSRMParams, w: Winding, req: Requirements,
                 j_peak: float) -> str | None:
     """The evaluation note for the ripple-limited winding `w`; None when no limit is set or it does not bind. It
-    binds when `ripple_limited` lowered the winding's own current (the device peak in wire mode, `j_peak` over the
-    copper in density mode, as the winding builders set it) or left it within one grid step of the device peak."""
+    binds when `ripple_limited` lowered the winding's own current (the device peak) or left it within one grid step of the device peak."""
     if req.switching_frequency_hz is None or req.phase_current_a is None:
         return None
-    own = req.phase_current_a if w.wire is not None else j_peak * w.copper_area * w.paths
+    own = req.phase_current_a   # every winding is built at the device peak
     half, low = ripple_half(result, machine, w, req, w.current)
     if w.current > own * (1 - 0.5 / _RIPPLE_GRID) and w.current + half <= req.phase_current_a - own / _RIPPLE_GRID:
         return None
@@ -221,7 +220,7 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
                  progress: Callable[[int, int], None] | None = None,
                  cancel: Callable[[], bool] | None = None) -> TurnsChoice:
     """Scan every allowed winding on the map of `machine` (built at `machine.turns_per_pole`). `j_limit` caps the
-    conductor RMS current density, `j_peak_max` (default None: `J_PEAK_SCREEN`) the peak density in wire mode. A winding is
+    conductor RMS current density, `j_peak_max` (default None: `J_PEAK_SCREEN`) the peak density (wire mode, and density mode with a device peak). A winding is
     feasible when its worst ratio is at least `margin`. Wire mode keeps the feasible winding with the lowest
     resistance; density mode keeps the feasible winding with the most equivalent turns (turns / paths), then the fewest paths, among
     the windings whose single-pulse strokes alone meet the margin (`ScanPoint.single_pulse`) while any exists: mutual
@@ -241,7 +240,7 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
         windings = [w for i in range(len(req.wires)) for w in wire_windings(machine, req, i, cap)]
         capped = len(windings) < sum(len(wire_windings(machine, req, i, math.inf)) for i in range(len(req.wires)))
     else:
-        windings = density_windings(machine, req, j_peak, max_turns)
+        windings = density_windings(machine, req, j_peak, max_turns, cap)
     windings = ripple_limited(windings, result, machine, req)
     grid = speed_grid(req)
     band = grid[grid >= req.base_speed_rpm]

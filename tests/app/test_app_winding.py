@@ -93,10 +93,9 @@ def test_density_windings():
         assert w.current == pytest.approx(20e6 * w.copper_area * w.paths)
 
 
-def test_density_current_cap():
+def test_density_device_peak_replaces_the_density_current():
     ws = density_windings(P, _req(phase_current_a=200.0), 20e6, max_turns=50)
-    assert ws and all(w.current <= 200.0 * (1 + 1e-9) for w in ws)
-    assert ws[0].turns == math.ceil(20e6 * P.fill_factor * A / 200.0 - 1e-9)
+    assert ws and all(w.current == 200.0 for w in ws)
 
 
 @pytest.mark.parametrize("wires", [[THIN], [THICK], [THIN, THICK]])
