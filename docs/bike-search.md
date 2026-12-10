@@ -32,7 +32,11 @@ The heat proxy comes from the winding the rating tries first (the EM-best windin
 
 ## Maps and cooling
 
-Coolings share maps (the cooling changes only the rating). The ratios do not share maps. The coolings of one design set run back to back, so a second cooling reads the maps from the cache. The example specs have one cooling.
+Coolings share maps (the cooling changes only the rating). The ratios do not share maps. The coolings of one design set run back to back, so a second cooling reads the maps from the cache. The example specs have three: `jacket`, `spray_nozzle` and `spray_shaft`. The two spray coolings have no jacket (spray only) and carry a note saying so.
+
+## Boost
+
+The example specs set `peak_duration_s` 10 and a boost of 40 kW at 355 V for 10 s (355 V is an estimate). Boost is an output, not a constraint: each rated design gets a boost power at the boost bus voltage and duration, and the report row shows it with the limit that binds (heat, current or voltage). A boost problem never makes a design infeasible. Density-mode windings carry the device peak current, so a design's peak is not capped at the 20 A/mm² density. Compare designs across coolings by rated kW/kg and boost kW/kg; the cooling note on a spray-only design says there is no jacket.
 
 ## Stack solve
 
