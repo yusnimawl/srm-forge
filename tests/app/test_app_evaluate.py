@@ -138,8 +138,9 @@ def test_single_pulse_evaluation_has_no_coupling_note():
     assert "continuous conduction" not in e.error
 
 
-@pytest.mark.parametrize("device_peak, binds", [(110.0, True), (1000.0, False)])
-def test_ripple_note_only_where_the_ripple_lowers_the_current(device_peak, binds):
+@pytest.mark.parametrize("device_peak", [110.0, 1000.0])
+def test_ripple_note_where_the_ripple_lowers_the_device_peak(device_peak):
+    """Density windings carry the device peak, so any ripple lowers their current and the note names it."""
     req = _req(phase_current_a=device_peak, switching_frequency_hz=20e3)
     stage = stage1(req, make_8_6())
     r = _map(stage)
@@ -147,9 +148,8 @@ def test_ripple_note_only_where_the_ripple_lowers_the_current(device_peak, binds
     l_inc[..., r.circuits.index(r.excited)] = inductance(r.angles)[:, None] + 0 * r.currents[None, :]
     with mock.patch("srmapp.evaluate.build_map", return_value=dataclasses.replace(r, l_inc=l_inc)):
         e = evaluate_stage2(_cand(), req, stage, max_turns=30, thermal=False)
-    own = est.J_PEAK * e.winding.copper_area * e.winding.paths
-    assert (e.winding.current < own) == binds
-    assert (f"current limit {e.winding.current:.1f} A: the {device_peak:.0f} A device peak less half the" in e.error) == binds
+    assert e.winding.current < device_peak
+    assert f"current limit {e.winding.current:.1f} A: the {device_peak:.0f} A device peak less half the" in e.error
 
 
 def test_density_mode_evaluation_fills_the_metrics():
