@@ -297,7 +297,7 @@ def test_rate_context_wires_stack_to_rated_and_worst_to_the_rest(monkeypatch):
     monkeypatch.setattr(thermal_mod, "load_material", lambda n: types.SimpleNamespace(mechanical=None, density=7600.0))
     monkeypatch.setattr(thermal_mod, "rotor_stress", lambda m, d, mech, rpm, t: stress_t.append(t) or "STRESS")
     ctx = types.SimpleNamespace(
-        req=types.SimpleNamespace(base_speed_rpm=1000.0, continuous_power_w=None, peak_duration_s=1.0, max_speed_rpm=1000.0, insulation_class="H",
+        req=types.SimpleNamespace(base_speed_rpm=1000.0, continuous_power_w=None, peak_duration_s=1.0, boost=None, max_speed_rpm=1000.0, insulation_class="H",
                                   bearing=None),
         machine=types.SimpleNamespace(materials=types.SimpleNamespace(rotor="r", stator="s")), limit=160.0,
         setup=types.SimpleNamespace(placeholder=False), envelope_at=lambda sp: {1000.0: 50.0},

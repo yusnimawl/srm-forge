@@ -100,6 +100,10 @@ class Evaluation:
     worst_check: "RequirementCheck | None" = None   # all-rows check of the winding thermal_check describes
     worst_continuous_kw_per_kg: float = _NAN   # as rated_*, from Rating.worst
     worst_peak_kw_per_kg: float = _NAN
+    boost_kw_per_kg: float = _NAN              # lowest rated boost power over the rating speeds from base up / mass; NaN without boost
+    boost_min_kw: float = _NAN                 # that lowest power, kW
+    boost_meets: bool | None = None            # boost_min_kw reaches `Requirements.boost.power_w`; None without boost
+    boost_binding: str = ""                    # what binds at the speed of the lowest boost power; "" without boost
 
     @property
     def nominal_holds(self) -> bool:
@@ -122,6 +126,16 @@ def _rated_kw_per_kg(rating, req: Requirements, field: str, mass: float, which: 
     if not len(rs):
         return _NAN
     return min(getattr(r, field) * r.rpm * 2 * math.pi / 60 for r in rs if r.rpm >= req.base_speed_rpm) / 1000 / mass
+
+
+def _boost_fields(rating, req: Requirements, mass: float) -> dict:
+    """The boost outputs from the rated boost set (see `Evaluation.boost_*`); the defaults without one."""
+    rs = [b for b in getattr(rating, "boost", ()) if b.rpm >= req.base_speed_rpm]
+    if not rs:
+        return {}
+    low = min(rs, key=lambda b: b.power_w)
+    return dict(boost_kw_per_kg=low.power_w / 1000 / mass, boost_min_kw=low.power_w / 1000,
+                boost_meets=low.power_w >= req.boost.power_w, boost_binding=low.binding)
 
 
 def _stack_note(stack, worst) -> str:
@@ -376,4 +390,5 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                       nominal_check=nominal, em_peak_kw_per_kg=_em_peak(env, req, mass),
                       continuous_loss_w_per_kg=loss_w, loss_points=loss_points, worst_check=worst,
                       worst_continuous_kw_per_kg=_rated_kw_per_kg(rating, req, "continuous_nm", mass, "worst"),
-                      worst_peak_kw_per_kg=_rated_kw_per_kg(rating, req, "peak_nm", mass, "worst"))
+                      worst_peak_kw_per_kg=_rated_kw_per_kg(rating, req, "peak_nm", mass, "worst"),
+                      **_boost_fields(rating, req, mass))
