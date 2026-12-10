@@ -188,3 +188,12 @@ def test_end_winding_model_row_raises_the_short_end_rise_by_r():
     (h0, r0), (h1, r1) = out[frozenset()], out[frozenset({"end_winding_model"})]
     assert h1 == pytest.approx(h0, abs=1e-9)
     assert (r1 / r0 - 1) == pytest.approx(R, rel=0.05)
+
+
+@pytest.mark.parametrize("rig", ["nozzle_hairpin", "shaft_spray"])
+def test_spray_only_cooling_builds_without_a_jacket(rig):
+    n, co = net(CoolingSetup(jacket=None, end_spray=EndSpray(inlet_c=60.0, flow_m3s=6.67e-5, rig=rig)))
+    assert co.h_jacket is None and co.h_end_spray > 0
+    s = ThermalSolver(n.problem)
+    t = s.steady(coil_load(0))
+    assert sum(s.heat_to_fixed(t).values()) > 0

@@ -57,7 +57,8 @@ _LINE_REQ = requirements_for(spec(), 8.0, "jacket")
 
 def test_requirements_for_matches_bound_share_bike():
     got = requirements_for(spec(), 12.0, "jacket")
-    assert got.model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
+    assert got.model_copy(
+        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0}) == bike(12.0)
 
 
 def test_spec_rejects_derived_fields():
@@ -336,9 +337,10 @@ def test_example_specs_load():
     ex = Path(__file__).resolve().parents[2] / "examples"
     smoke = BikeSpec.model_validate_json((ex / "bike_search_smoke.json").read_text()).to_study("t")
     full = BikeSpec.model_validate_json((ex / "bike_search.json").read_text()).to_study("t")
-    assert len(run_keys(smoke)) == 1 and len(run_keys(full)) == 6
+    assert len(run_keys(smoke)) == 3 and len(run_keys(full)) == 18
     assert smoke.finalists == 2 and full.finalists == 5
-    assert requirements_for(full, 12, "jacket").model_copy(update={"cooling": CoolingSetup()}) == bike(12.0)
+    assert requirements_for(full, 12, "jacket").model_copy(
+        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0}) == bike(12.0)
 
 
 class FakeRate:
@@ -738,3 +740,49 @@ def test_snapshot_of_another_cache_is_ignored(tmp_path):
         {"item": "finalist:X", "cache": "/elsewhere", "files": ["old.npz"]}))
     assert _run_loss(tmp_path, _lspec(), FakeRate())
     assert _names(s) == ["late.npz", "old.npz"]
+
+
+def _boost_ev(design, **kw):
+    return Evaluation("c1", design, "ok", "", 5.0, None, 1.0, 1.0, 1.0, 1.0, 1.0, False, None, None, **kw)
+
+
+def test_design_line_carries_boost_and_spray_note(srm_8_6):
+    from srmapp.study import SPRAY_ONLY_NOTE
+    design = Design(machine=srm_8_6, mesh=MeshSettings(preset="screening"))
+    ev = _boost_ev(design, boost_kw_per_kg=8.0, boost_min_kw=41.5, boost_meets=True, boost_binding="heat")
+    spray = CoolingSetup(jacket=None, end_spray=EndSpray(inlet_c=60.0, flow_m3s=6.67e-5))
+    line = design_line(ev, RunKey(8.0, "spray_nozzle", 0), "abc", 1.5, req=_LINE_REQ.model_copy(update={"cooling": spray}), margin=1.05)
+    json.dumps(line, allow_nan=False)
+    assert (line["boost_kw_per_kg"], line["boost_min_kw"], line["boost_meets"], line["boost_binding"]) == (8.0, 41.5, True, "heat")
+    assert line["cooling_note"] == SPRAY_ONLY_NOTE and SPRAY_ONLY_NOTE.startswith("spray-only: no direct stator cooling")
+    jacket = design_line(_boost_ev(design), RunKey(8.0, "jacket", 0), "abc", 1.5, req=_LINE_REQ, margin=1.05)
+    assert jacket["cooling_note"] == "" and jacket["boost_kw_per_kg"] is None and jacket["boost_meets"] is None
+
+
+def test_example_specs_hold_three_coolings_and_boost():
+    ex = Path(__file__).resolve().parents[2] / "examples"
+    for name in ("bike_search.json", "bike_search_smoke.json"):
+        s = BikeSpec.model_validate_json((ex / name).read_text()).to_study("t")
+        assert list(s.coolings) == ["jacket", "spray_nozzle", "spray_shaft"]
+        assert s.coolings["jacket"] == CoolingSetup()
+        assert s.coolings["spray_shaft"].jacket is None and s.coolings["spray_shaft"].end_spray.rig == "shaft_spray"
+        assert s.coolings["spray_nozzle"].end_spray.rig == "nozzle_hairpin"
+        r = requirements_for(s, 15, "spray_nozzle")
+        assert r.peak_duration_s == 10.0 and r.boost.power_w == 40_000.0 and r.boost.bus_voltage_v == 355.0
+
+
+def test_study_spec_takes_boost_dict_and_refuses_junk():
+    d = BikeSpec(**BIKE).model_dump()
+    ok = {"power_w": 40_000.0, "bus_voltage_v": 300.0, "duration_s": 10.0}
+    BikeSpec(**{**d, "requirements": {**d["requirements"], "boost": ok}}).to_study("t")
+    bad = BikeSpec(**{**d, "requirements": {**d["requirements"], "boost": {**ok, "power_w": -1}}}).to_study("t")
+    with pytest.raises(ValidationError):
+        requirements_for(bad, 8, "jacket")
+
+
+def test_report_prints_boost_per_winner():
+    d = _dl("x", 8, "jacket", 0, 1.0)
+    d.update(boost_min_kw=41.2, boost_kw_per_kg=7.5, boost_meets=True, boost_binding="current")
+    text = format_report(winners([d]))
+    for want in ("boost kW ", "41.2", "7.50", "meets boost power", "yes", "current"):
+        assert want in text

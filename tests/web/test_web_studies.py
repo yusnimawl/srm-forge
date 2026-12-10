@@ -407,3 +407,10 @@ def test_import_without_client_is_403(make, tmp_path):
     c = make()
     c.app.state.settings = c.app.state.settings
     assert TestClient(c.app, client=("", 0)).post("/api/studies/import", json={"path": str(FIXTURE), "name": "n"}).status_code == 403
+
+
+def test_bike_preset_has_three_coolings_and_boost(client):
+    spec = client.get("/api/studies/presets/bike").json()["spec"]
+    assert list(spec["coolings"]) == ["jacket", "spray_nozzle", "spray_shaft"]
+    assert spec["coolings"]["spray_nozzle"]["jacket"] is None
+    assert spec["requirements"]["peak_duration_s"] == 10.0 and spec["requirements"]["boost"]["power_w"] == 40000.0
