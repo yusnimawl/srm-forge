@@ -32,3 +32,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, stroke pruning | Search deletes each step's strokes, stops at 60 GB free | 2026-12-05 | #56 | [bike-v1-stroke-pruning.md](bike-v1-stroke-pruning.md) |
 | Generate stage 1 | Bike search as a study in the web app, server monitor, CLI as a client | 2026-12-10 | #58 | [generate-1.md](generate-1.md) |
 | Aluminium coils | Aluminium 1350 coil material; thermal network and cooling follow the coil material | 2026-12-10 | #59 | [aluminium-coils.md](aluminium-coils.md) |
+| Bike v1, boost and device peak | Boost power as a 10 s output at 355 V; coils up to the 170 A device peak; spray-only coolings | 2026-12-11 | #60 | [bike-v1-boost.md](bike-v1-boost.md) |
