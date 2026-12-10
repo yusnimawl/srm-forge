@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { errorMessage } from "@/lib/errorMessage"
-import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, updateCount, type Filters, type Goal, type SortKey } from "@/lib/study"
+import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, updateCount, type BoostSpec, type Filters, type Goal, type SortKey } from "@/lib/study"
 
 const NO_RANGES = Object.fromEntries(GOALS.map((g) => [g, null])) as Ranges
 const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
@@ -100,6 +100,7 @@ export function StudyPage() {
   const ratios = [...new Set(all.map((l) => l.ratio).filter((r): r is number => r != null))].sort((a, b) => a - b)
   const chosen = all.filter((l) => selected.includes(l.key))
   const hasSpec = !study.data || !!study.data.spec
+  const boost = (study.data?.spec?.requirements as { boost?: BoostSpec } | undefined)?.boost
   const name = study.data?.name ?? "Study"
   const sheetLine = all.find((l) => l.key === sheetKey)
 
@@ -159,7 +160,7 @@ export function StudyPage() {
       {ev.lines.length === 0 && <p className="text-sm text-muted-foreground">No designs yet.</p>}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {shown.map((l) => (
-          <DesignCard key={l.key} studyId={id} line={l} selected={selected.includes(l.key)} onSelect={(on) => select(l.key, on)} onOpen={() => openSheet(l.key)} />
+          <DesignCard key={l.key} studyId={id} line={l} boost={boost} selected={selected.includes(l.key)} onSelect={(on) => select(l.key, on)} onOpen={() => openSheet(l.key)} />
         ))}
       </ul>
 
@@ -180,7 +181,7 @@ export function StudyPage() {
           <CompareTable lines={chosen} />
         </DialogContent>
       </Dialog>
-      {sheetLine && <DesignSheet studyId={id} hasSpec={hasSpec} line={sheetLine} open={sheetOpen} onOpenChange={setSheetOpen} />}
+      {sheetLine && <DesignSheet studyId={id} hasSpec={hasSpec} boost={boost} line={sheetLine} open={sheetOpen} onOpenChange={setSheetOpen} />}
     </div>
   )
 }

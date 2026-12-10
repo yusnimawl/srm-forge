@@ -52,6 +52,11 @@ def _cooling(c) -> dict:
             "shaft_oil": c.shaft_oil, "slot_oil": c.slot_oil}
 
 
+def _boost(b) -> dict:
+    return {"rpm": b.rpm, "torque_nm": b.torque_nm, "power_w": b.power_w, "binding": b.binding, "start_nm": b.start_nm,
+            "hot_spot_c": b.hot_spot.temperature_c, "hot_spot_at": b.hot_spot.location}
+
+
 def rating_json(r, air_gap_m: float | None = None) -> dict:
     """The whole rating. The flat per-speed keys and the stress status are the R5c summary, kept for older readers."""
     speeds = [{"rpm": n.rpm, "nominal_continuous_nm": n.continuous_nm, "nominal_peak_nm": n.peak_nm,
@@ -71,7 +76,9 @@ def rating_json(r, air_gap_m: float | None = None) -> dict:
         "stress": {"status": st.status, "safety_factor": st.safety_factor, "governing": st.governing,
                    "speed_limit_rpm": st.speed_limit_rpm, "check_speed_rpm": st.check_speed_rpm, "note": st.note},
         "torque_factor": r.torque_factor, "cooling": _cooling(r.cooling), "srmapp_version": r.srmapp_version,
-        "rule": STACK_RULE if r.worst else None})
+        "rule": STACK_RULE if r.worst else None,
+        "boost": [_boost(b) for b in r.boost], "boost_nominal": [_boost(b) for b in r.boost_nominal],
+        "boost_n_strokes": r.boost_n_strokes})
 
 
 def evaluation_json(ev, *, waveforms: bool = True, fields_key: str | None = None, requirements=None) -> dict:

@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest"
-import { applyFilters, bindingText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, updateCount, type Filters, type Line } from "./study"
+import { describe, expect, it, test } from "vitest"
+import { applyFilters, bindingText, boostText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, updateCount, type Filters, type Line } from "./study"
 
 const L = (o: Partial<Line>): Line => ({ n: 1, key: "k", ...o }) as Line
 const NONE: Filters = { feasible: false, rated: false, poleSet: "all", ratio: "all", ranges: { mass: null, torque: null, power: null, ripple: null } }
@@ -79,4 +79,17 @@ test("updateCount counts new and changed cards, not lines", () => {
   const late = L({ n: 5, key: "a", kind: "design" })                         // a design line after the rating changes nothing
   expect(updateCount(held, held)).toBe(0)
   expect(updateCount(held, [...held, rated, c, late])).toBe(2)
+})
+
+describe("boostText", () => {
+  it("is a dash without boost", () => expect(boostText({ n: 1, key: "k" } as Line)).toBe("–"))
+  it("reads the spec and the line", () => {
+    const l = { n: 1, key: "k", boost_kw_per_kg: 2.1, boost_min_kw: 41.2, boost_meets: true, boost_binding: "heat" } as Line
+    const t = boostText(l, { bus_voltage_v: 355, duration_s: 10 })
+    expect(t).toContain("Boost 10 s at 355 V")
+    expect(t).toContain("meets")
+    expect(t).toContain("✓")
+    expect(t).toContain("heat")
+    expect(boostText({ ...l, boost_meets: false }, null)).toContain("✗")
+  })
 })

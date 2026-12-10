@@ -269,6 +269,110 @@
         "title": "Body_dxf_import_api_cases__case_id__dxf_post",
         "type": "object"
       },
+      "Boost": {
+        "additionalProperties": false,
+        "description": "A short boost: the largest shaft torque per speed held for `duration_s` at `bus_voltage_v`. `power_w` is the\nreference the result is shown against; it never limits the design.",
+        "properties": {
+          "bus_voltage_v": {
+            "exclusiveMinimum": 0.0,
+            "title": "Bus Voltage V",
+            "type": "number"
+          },
+          "duration_s": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "power_w": {
+            "exclusiveMinimum": 0.0,
+            "title": "Power W",
+            "type": "number"
+          }
+        },
+        "required": [
+          "power_w",
+          "bus_voltage_v",
+          "duration_s"
+        ],
+        "title": "Boost",
+        "type": "object"
+      },
+      "BoostRatingOut": {
+        "properties": {
+          "binding": {
+            "title": "Binding",
+            "type": "string"
+          },
+          "hot_spot_at": {
+            "default": "",
+            "title": "Hot Spot At",
+            "type": "string"
+          },
+          "hot_spot_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hot Spot C"
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power W"
+          },
+          "rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpm"
+          },
+          "start_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Nm"
+          },
+          "torque_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torque Nm"
+          }
+        },
+        "required": [
+          "rpm",
+          "torque_nm",
+          "power_w",
+          "binding"
+        ],
+        "title": "BoostRatingOut",
+        "type": "object"
+      },
       "BudgetOut": {
         "properties": {
           "rows": {
@@ -1739,6 +1843,50 @@
             ],
             "title": "Binding"
           },
+          "boost_binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Binding"
+          },
+          "boost_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Kw Per Kg"
+          },
+          "boost_meets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Meets"
+          },
+          "boost_min_kw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Min Kw"
+          },
           "continuous_loss_w_per_kg": {
             "anyOf": [
               {
@@ -1760,6 +1908,17 @@
               }
             ],
             "title": "Cooling"
+          },
+          "cooling_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooling Note"
           },
           "design": {
             "anyOf": [
@@ -2847,6 +3006,50 @@
               }
             ],
             "title": "Active Volume L"
+          },
+          "boost_binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Binding"
+          },
+          "boost_kw_per_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Kw Per Kg"
+          },
+          "boost_meets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Meets"
+          },
+          "boost_min_kw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boost Min Kw"
           },
           "continuous_loss_w_per_kg": {
             "anyOf": [
@@ -5744,6 +5947,27 @@
       },
       "RatingOut": {
         "properties": {
+          "boost": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BoostRatingOut"
+            },
+            "title": "Boost",
+            "type": "array"
+          },
+          "boost_n_strokes": {
+            "default": 0,
+            "title": "Boost N Strokes",
+            "type": "integer"
+          },
+          "boost_nominal": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BoostRatingOut"
+            },
+            "title": "Boost Nominal",
+            "type": "array"
+          },
           "cooling": {
             "anyOf": [
               {
@@ -6102,6 +6326,16 @@
               "lubrication": "grease",
               "type": "deep_groove_ball"
             }
+          },
+          "boost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Boost"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bus_voltage_v": {
             "default": 400.0,
@@ -8872,7 +9106,7 @@
   },
   "info": {
     "title": "srmweb",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "openapi": "3.1.0",
   "paths": {

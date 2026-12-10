@@ -23,6 +23,12 @@ describe("DesignCard", () => {
     expect(host.querySelector("img")!.getAttribute("alt")).toBe("8/6 lamination")
     expect(host.querySelector("h3 button")!.textContent).toBe("8/6, ratio 12, jacket, seed 1")
   })
+  it("shows the boost line and the spray-only note only when present", () => {
+    expect(card(RATED_LINE).textContent).not.toContain("Boost")
+    const host = card({ ...RATED_LINE, boost_kw_per_kg: 2.1, boost_min_kw: 41.2, boost_meets: true, boost_binding: "heat", cooling_note: "spray-only: x" })
+    expect(host.textContent).toContain("Boost: 41.2 kW")
+    expect(host.textContent).toContain("spray-only: x")
+  })
   it("keeps entry motion opt-in", () => {
     const li = card(RATED_LINE).querySelector("li")!
     const cls = `${li.className} ${li.firstElementChild!.className}`

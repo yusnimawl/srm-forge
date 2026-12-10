@@ -173,6 +173,16 @@ class CoolingOut(_Out):
     slot_oil: dict[str, Any] | None = None
 
 
+class BoostRatingOut(_Out):
+    rpm: F
+    torque_nm: F
+    power_w: F
+    binding: str      # heat, current or voltage
+    start_nm: F = None
+    hot_spot_c: F = None
+    hot_spot_at: str = ""
+
+
 class RatingOut(_Out):
     speeds: list[SpeedRatingOut]
     limit_c: F
@@ -187,6 +197,9 @@ class RatingOut(_Out):
     cooling: CoolingOut | None = None
     srmapp_version: str | None = None
     rule: str | None = None     # STACK_RULE; null for ratings stored before 0.18.0
+    boost: list[BoostRatingOut] = []           # empty without a boost requirement and before 0.14.0
+    boost_nominal: list[BoostRatingOut] = []
+    boost_n_strokes: int = 0
 
 
 class ThermalCheckOut(_Out):
@@ -293,6 +306,10 @@ class EvaluationOut(_Out):
     nominal_peak_kw_per_kg: F = None
     nominal_check: ThermalCheckOut | None = None
     thermal_fields: str | None = None   # key of the temperature-field file; null when not rated and before R5d
+    boost_kw_per_kg: F = None   # null without a boost requirement and for evaluations stored before 0.14.0
+    boost_min_kw: F = None
+    boost_meets: bool | None = None
+    boost_binding: str | None = None
     active_volume_l: F = None
     rated_continuous_kw_per_l: F = None
     rated_peak_kw_per_l: F = None
@@ -519,6 +536,11 @@ class DesignLineOut(_Out):
     length_m: F = None
     thermal_rpm: F = None
     binding: str | None = None
+    boost_kw_per_kg: F = None
+    boost_min_kw: F = None
+    boost_meets: bool | None = None
+    boost_binding: str | None = None
+    cooling_note: str | None = None
     srmapp_version: str | None = None
     srmcore_version: str | None = None
     seconds: F = None
