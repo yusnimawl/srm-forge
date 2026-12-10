@@ -775,9 +775,8 @@ def test_study_spec_takes_boost_dict_and_refuses_junk():
     d = BikeSpec(**BIKE).model_dump()
     ok = {"power_w": 40_000.0, "bus_voltage_v": 300.0, "duration_s": 10.0}
     BikeSpec(**{**d, "requirements": {**d["requirements"], "boost": ok}}).to_study("t")
-    bad = BikeSpec(**{**d, "requirements": {**d["requirements"], "boost": {**ok, "power_w": -1}}}).to_study("t")
-    with pytest.raises(ValidationError):
-        requirements_for(bad, 8, "jacket")
+    with pytest.raises(ValidationError):   # refused when the study is made, not when a run starts
+        BikeSpec(**{**d, "requirements": {**d["requirements"], "boost": {**ok, "power_w": -1}}}).to_study("t")
 
 
 def test_report_prints_boost_per_winner():
