@@ -85,9 +85,9 @@ describe("boostText", () => {
   it("is a dash without boost", () => expect(boostText({ n: 1, key: "k" } as Line)).toBe("–"))
   it("reads the spec and the line", () => {
     const l = { n: 1, key: "k", boost_kw_per_kg: 2.1, boost_min_kw: 41.2, boost_meets: true, boost_binding: "heat" } as Line
-    const t = boostText(l, { bus_voltage_v: 355, duration_s: 10 })
+    const t = boostText(l, { bus_voltage_v: 355, duration_s: 10, power_w: 40000 })
     expect(t).toContain("Boost 10 s at 355 V")
-    expect(t).toContain("meets")
+    expect(t).toContain("meets 40 kW")
     expect(t).toContain("✓")
     expect(t).toContain("heat")
     expect(boostText({ ...l, boost_meets: false }, null)).toContain("✗")

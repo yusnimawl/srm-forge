@@ -5,11 +5,14 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Literal
 
+from concurrent.futures.process import BrokenProcessPool
+
 import numpy as np
 
 from srmapp.thermal_fields import KINDS, ThermalFields
 from srmcore.maps import build_map
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
+from srmcore.model.errors import WorkerCrashed
 from srmcore.maps.stroke import stroke_angles
 from srmcore.model.design import Design
 from srmcore.maps.validation import MEASURED_GAP, UncertaintyBudget
@@ -761,6 +764,7 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
         check()
 
     boost_n, boost_r, boost_strokes = [], [], 0
+    bctx = None
     if req.boost is not None:
         # an output only: any failure here leaves the rating without boost and never fails the evaluation
         try:
@@ -779,11 +783,12 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
             if req.boost.bus_voltage_v != req.bus_voltage_v:
                 notes.append(f"boost at {req.boost.bus_voltage_v:g} V is an estimate of the battery voltage under load "
                              f"(bus_voltage_v is {req.bus_voltage_v:g} V)")
-        except InterruptedError:
+        except (InterruptedError, MemoryError, BrokenProcessPool, WorkerCrashed):
             raise
         except Exception as exc:  # noqa: BLE001
             notes.append(f"boost not rated: {exc}")
-            boost_n, boost_r, boost_strokes = [], [], 0
+            boost_n, boost_r = [], []
+            boost_strokes = sum(v is not None for v in bctx.strokes.values()) if bctx is not None else 0
 
     if fields_out is not None:
         fields_out(_fields(ctx, speeds, kept))

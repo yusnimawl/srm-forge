@@ -172,7 +172,9 @@ def _lower_inductance(cur: np.ndarray, low: np.ndarray, x: np.ndarray) -> np.nda
 
 
 def ripple_volts(req: Requirements) -> float:
-    """The highest bus voltage the drive switches at: the largest of `max_bus_voltage_v`, `bus_voltage_v` and the boost voltage."""
+    """The highest bus voltage the drive switches at: the largest of `max_bus_voltage_v`, `bus_voltage_v` and the boost voltage.
+    The boost voltage stays in because the device peak must hold whenever the drive runs at it, so it can lower winding
+    currents when it is the highest voltage."""
     return max(req.max_bus_voltage_v or 0.0, req.bus_voltage_v, req.boost.bus_voltage_v if req.boost else 0.0)
 
 

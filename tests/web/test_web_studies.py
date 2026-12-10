@@ -414,3 +414,8 @@ def test_bike_preset_has_three_coolings_and_boost(client):
     assert list(spec["coolings"]) == ["jacket", "spray_nozzle", "spray_shaft"]
     assert spec["coolings"]["spray_nozzle"]["jacket"] is None
     assert spec["requirements"]["peak_duration_s"] == 10.0 and spec["requirements"]["boost"]["power_w"] == 40000.0
+
+
+def test_bad_boost_gives_422(client):
+    req = {**SPEC["requirements"], "boost": {"power_w": -1.0, "bus_voltage_v": 355.0, "duration_s": 10.0}}
+    assert client.post("/api/studies", json={**SPEC, "requirements": req}).status_code == 422

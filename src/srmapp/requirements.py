@@ -47,7 +47,7 @@ class Requirements(BaseModel):
     insulation_class: Literal["B", "F", "H"] = "H"
     cooling: CoolingSetup = CoolingSetup()
     bearing: BearingSetup = BearingSetup()                          # friction and windage; placeholder until chosen
-    boost: Boost | None = None                                      # a rated output only; None: no boost pass
+    boost: Boost | None = None                                      # a rated output only; None: no boost pass. The boost bus voltage also enters the ripple limit of the device peak, so it can lower winding currents when it is the highest voltage
 
     @field_validator("max_outer_diameter_m", "max_length_m")
     @classmethod

@@ -219,3 +219,22 @@ def test_ripple_uses_the_highest_bus_voltage():
     assert ripple_volts(r) == 450.0
     r = Requirements(**BASE, switching_frequency_hz=20e3, boost=Boost(power_w=1.0, bus_voltage_v=440.0, duration_s=10.0))
     assert ripple_volts(r) == 440.0 and ripple_volts(r.model_copy(update={"boost": None})) == 400.0
+
+
+@pytest.mark.parametrize("exc", [InterruptedError("x"), MemoryError(), __import__("concurrent.futures.process", fromlist=["x"]).BrokenProcessPool("x"),
+                                 __import__("srmcore.model.errors", fromlist=["x"]).WorkerCrashed([1])])
+def test_boost_interrupts_and_crashes_pass_through(monkeypatch, exc):
+    def broken(boost, progress=None):
+        raise exc
+    with pytest.raises(type(exc)):
+        _rate_context(monkeypatch, BOOST, broken)
+
+
+def test_boost_strokes_made_before_a_failure_are_counted(monkeypatch):
+    bc = types.SimpleNamespace(envelope_at=lambda sp: {1000.0: 60.0}, strokes={("b", 1): 1, ("b", 2): 1})
+
+    def fail(*a):
+        raise ValueError("late")
+    plain = _rate_context(monkeypatch, None, None)
+    bad = _rate_context(monkeypatch, BOOST, lambda b, progress=None: bc, rate_boost=fail)
+    assert bad.boost == () and bad.boost_n_strokes == 2 and bad.n_strokes == plain.n_strokes + 2

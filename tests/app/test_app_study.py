@@ -249,3 +249,11 @@ def test_study_spec_accepts_none_for_optional_values_only():
         StudySpec(**{**SWEEP, "requirements": {**REQ, "bus_voltage_v": None}})
     with pytest.raises(ValidationError, match="settings.shortlist"):
         StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), "shortlist": None}})
+
+
+@pytest.mark.parametrize("boost", [dict(power_w=-1.0, bus_voltage_v=355.0, duration_s=10.0),
+                                   dict(power_w=40e3, bus_voltage_v=355.0, duration_s=10.0, extra=1),
+                                   dict(power_w=40e3, bus_voltage_v=500.0, duration_s=10.0)])
+def test_study_spec_refuses_a_bad_boost(boost):
+    with pytest.raises(ValidationError, match="boost"):
+        StudySpec(**{**SWEEP, "requirements": {**REQ, "boost": boost}})

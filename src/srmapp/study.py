@@ -161,6 +161,8 @@ class StudySpec(BaseModel):
             bad = [k for k in ("peak_torque_nm", "cooling") if k in keys]
             if bad:
                 raise ValueError(f"requirements keys not allowed: {sorted(bad)}")
+        for c in self.coolings:  # builds the Requirements, so a bad boost or bearing fails here
+            requirements_for(self, 1.0, c)
         return self
 
     @field_validator("settings")
