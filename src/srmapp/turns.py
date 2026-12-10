@@ -171,12 +171,17 @@ def _lower_inductance(cur: np.ndarray, low: np.ndarray, x: np.ndarray) -> np.nda
     return np.where(i >= len(cur), low.min(), lower)
 
 
+def ripple_volts(req: Requirements) -> float:
+    """The highest bus voltage the drive switches at: the largest of `max_bus_voltage_v`, `bus_voltage_v` and the boost voltage."""
+    return max(req.max_bus_voltage_v or 0.0, req.bus_voltage_v, req.boost.bus_voltage_v if req.boost else 0.0)
+
+
 def ripple_half(result: MapResult, machine: RadialSRMParams, w: Winding, req: Requirements,
                 current: float) -> tuple[float, float]:
     """(half the peak-to-peak ripple in A, lowest L_inc in H) at winding current `current`."""
     cur, low = _ripple_inductance(result, machine, w)
     inductance = float(_lower_inductance(cur, low, np.asarray(current)))
-    volts = req.max_bus_voltage_v or req.bus_voltage_v
+    volts = ripple_volts(req)
     return RIPPLE_HALF_SHARE * volts / (inductance * req.switching_frequency_hz), inductance
 
 
@@ -192,7 +197,7 @@ def ripple_note(result: MapResult, machine: RadialSRMParams, w: Winding, req: Re
         return None
     return (f"current limit {w.current:.1f} A: the {req.phase_current_a:.0f} A device peak less half the "
             f"{2 * half:.1f} A ripple ({req.switching_frequency_hz / 1e3:g} kHz, "
-            f"{req.max_bus_voltage_v or req.bus_voltage_v:g} V, hard chopping, lowest L_inc {low * 1e3:.3g} mH)")
+            f"{ripple_volts(req):g} V, hard chopping, lowest L_inc {low * 1e3:.3g} mH)")
 
 
 def ripple_limited(windings: list[Winding], result: MapResult, machine: RadialSRMParams,
@@ -202,7 +207,7 @@ def ripple_limited(windings: list[Winding], result: MapResult, machine: RadialSR
     peak. A map with no incremental inductance raises ValueError."""
     if req.switching_frequency_hz is None or req.phase_current_a is None:
         return list(windings)
-    volts = req.max_bus_voltage_v or req.bus_voltage_v
+    volts = ripple_volts(req)
     out = []
     for w in windings:
         cur, low = _ripple_inductance(result, machine, w)
