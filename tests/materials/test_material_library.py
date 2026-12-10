@@ -74,7 +74,7 @@ def test_m5e2_materials_are_in_the_library():
     assert set(NEW) <= set(available_materials())
 
 
-@pytest.mark.parametrize("name", [n for n in available_materials() if n != "copper"])
+@pytest.mark.parametrize("name", [n for n in available_materials() if load_material(n).kind != "conductor"])
 def test_soft_magnetic_record_processes_and_reproduces_its_points(name):
     """Every soft-magnetic record passes the B-H pipeline and its fit goes through every data point."""
     m = load_material(name)
@@ -84,7 +84,7 @@ def test_soft_magnetic_record_processes_and_reproduces_its_points(name):
     np.testing.assert_allclose(curve.h_of_b(b_eff), m.bh.h, rtol=1e-9)
 
 
-@pytest.mark.parametrize("name", [n for n in available_materials() if n != "copper"])
+@pytest.mark.parametrize("name", [n for n in available_materials() if load_material(n).kind != "conductor"])
 def test_digitised_grade_b_records_state_their_digitisation_error(name):
     m = load_material(name)
     if m.confidence == "B":

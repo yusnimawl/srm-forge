@@ -1,0 +1,25 @@
+{
+  "kind": "conductor",
+  "name": "aluminium_1350",
+  "provenance": {
+    "source": "NBS Handbook 109, Aluminum Wire Tables (1972), Table 1, printed p. 5, PDF p. 13, column EC-O 61.8 % IACS: resistivity 2.7898e-08 ohm m at 20 degC, temperature coefficient 0.00408 per degC at 20 degC; cross-check Kanthal 1350 Aluminum datasheet (2021-02-04): 0.00408, 2.703 g/cm3, 61.8 % IACS",
+    "typical": true
+  },
+  "resistivity": 2.7898e-08,
+  "reference_temperature_c": 20.0,
+  "temperature_coefficient": 0.00408,
+  "density": 2703.0,
+  "density_source": "NBS Handbook 109 (1972), Table 1, row 'Density at 20 degC' (2703 kg/m3)",
+  "thermal": {
+    "conductivity": 256.0,
+    "specific_heat": 896.9,
+    "expansion": 2.38e-05,
+    "provenance": {
+      "source": "Conductivity: DERIVED, not measured: Wiedemann-Franz k = L0 T / rho with L0 = 2.44e-08 W ohm/K2 (Sommerfeld), T = 293.15 K, rho = 2.7898e-08 ohm m; measured Lorenz numbers of aluminium are lower, so the value is likely high (optimistic sign); no printed value was reachable. Specific heat: NIST-JANAF (Chase 1998, NIST Chemistry WebBook, aluminum, solid) Cp 24.20 J/(mol K) at 298 K divided by 26.9815 g/mol (pure aluminium; 1350 is 99.5 % Al). Expansion: MWS Wire 'Aluminum and Aluminum Alloys' data sheet (mwswire.com, 2024-01), row 1350(EC), 23.8 um/m per K at 20 degC. See docs/r5-sources.md",
+      "date": "2026-12-10",
+      "typical": true
+    },
+    "confidence": "C",
+    "temperature_c": 25.0
+  }
+}
