@@ -194,9 +194,9 @@ def test_run_writes_one_line_per_design_and_a_summary_per_run(tmp_path):
 def test_coolings_share_the_designs(tmp_path):
     fake = Fake()
     _run(tmp_path, _bspec(), fake)
-    first, second = fake.calls[:3], fake.calls[3:]
-    assert [c[0] for c in first] == [c[0] for c in second]
-    assert not any(c[1] for c in first) and all(c[1] for c in second)
+    assert len(fake.calls) == 3 and not any(c[1] for c in fake.calls)   # the second cooling is derived, not evaluated
+    d = [x for x in _lines(tmp_path) if x["kind"] == "design"]
+    assert [x["id"] for x in d[:3]] == [x["id"] for x in d[3:]] and {x.get("shared_from") for x in d[3:]} == {"jacket"}
 
 
 def test_resume_after_partial_run_writes_no_duplicates(tmp_path):
@@ -211,7 +211,7 @@ def test_resume_after_partial_run_writes_no_duplicates(tmp_path):
     fake = Fake()
     assert _run(tmp_path, _bspec(), fake)
     assert [(x["kind"], x.get("id")) for x in _lines(tmp_path)] == want
-    assert len(fake.calls) == 5      # 6 designs in all, 1 already written
+    assert len(fake.calls) == 2      # 3 designs searched, 1 already written; the second cooling is derived
 
 
 def test_finished_output_is_not_rerun(tmp_path):

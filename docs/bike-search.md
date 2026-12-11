@@ -4,7 +4,7 @@ The bike search runs as a study in the web app (`srmweb`), on its own lane besid
 
 ## Run key
 
-One run key is (ratio, cooling, seed). The ratio sets the top speed (wheel rpm x ratio), the base speed and the peak torque. The other requirements come from the spec. A run key gives one search.
+One run key is (ratio, cooling, seed). The ratio sets the top speed (wheel rpm x ratio), the base speed and the peak torque. The other requirements come from the spec. A run key gives one search, but the loss-only search runs once per (ratio, seed), under the first cooling of the spec: the later coolings get the same design lines, copied with their own key fields, cooling note and binding and marked `shared_from`, and only the finalist ratings run per cooling.
 
 ## Output
 
@@ -32,7 +32,7 @@ The heat proxy comes from the winding the rating tries first (the EM-best windin
 
 ## Maps and cooling
 
-Coolings share maps (the cooling changes only the rating). The ratios do not share maps. The coolings of one design set run back to back, so a second cooling reads the maps from the cache. The example specs have three: `jacket`, `spray_nozzle` and `spray_shaft`. The two spray coolings have no jacket (spray only) and carry a note saying so.
+Coolings share the search and the maps (the cooling changes only the rating). The ratios do not share maps. The coolings of one design set run back to back, so a second cooling reads the maps from the cache. The example specs have three: `jacket`, `spray_nozzle` and `spray_shaft`. The two spray coolings have no jacket (spray only) and carry a note saying so.
 
 ## Boost
 

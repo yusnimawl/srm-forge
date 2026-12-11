@@ -382,6 +382,21 @@ def summary_line(result: SearchResult, key: RunKey, rhash: str, skipped: int) ->
                 evaluated=len(result.evaluations), skipped=skipped)
 
 
+def derive_lines(source: list[dict], key: RunKey, rhash: str, req: Requirements, margin: float,
+                 first_cooling: str, skip: frozenset = frozenset()) -> list[dict]:
+    """The lines a search under `key.cooling` would write, from the design lines of the same (ratio, seed) searched
+    under `first_cooling`: the loss-only evaluation does not depend on the cooling, so only the key fields, the
+    cooling note and the binding change. Ids in `skip` are left out; `seconds` is 0."""
+    note = SPRAY_ONLY_NOTE if req.cooling.jacket is None and req.cooling.end_spray is not None else ""
+    out = []
+    for d in source:
+        if d["id"] in skip:
+            continue
+        line = {**d, **_key_fields(key, rhash), "cooling_note": note, "seconds": 0.0, "shared_from": first_cooling}
+        out.append({**line, "binding": binding(line, req, margin)})
+    return out
+
+
 @dataclass(frozen=True)
 class DesignLine:
     """A design line read back, with the attributes the winner rule ranks by."""
@@ -631,7 +646,10 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
     only for a design that finished while `stop` was false, so a resume evaluates exactly the designs an
     uninterrupted run would. `on_line(line)` follows every line appended; `on_current(design, points_done,
     points_total)` follows the map of the design or finalist being evaluated and gets None between them.
-    RunHashMismatch when the folder holds lines of another run_hash."""
+    RunHashMismatch when the folder holds lines of another run_hash. The loss-only search does not depend on the
+    cooling, so it runs once per (ratio, seed), under the first cooling of the spec; the later coolings get its
+    design lines and summary derived (`derive_lines`, `shared_from`), and only the finalist ratings run per cooling.
+    A cooling the thermal model refuses shows at its finalist rating as "not thermally rated"."""
     path = Path(out_dir) / OUTPUT
     LOW_DISK.clear()
     if (msg := check_run_hashes(spec, out_dir)) is not None:
@@ -649,6 +667,22 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
         rhash = run_hash(req, settings)
         mine = [d for d in lines if (d["ratio"], d["cooling"], d["seed"]) == tuple(key)]
         if any(d["kind"] == "run" for d in mine):
+            if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
+                    spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes, on_line, on_current):
+                return False
+            continue
+        first = next(iter(spec.coolings))
+        if key.cooling != first:
+            if stop():
+                return False
+            margin = settings_for(spec, key.seed).resolved_margin
+            src = [d for d in read_lines(path) if (d["ratio"], d["cooling"], d["seed"]) == (key.ratio, first, key.seed)]
+            new = derive_lines([d for d in src if d["kind"] == "design"], key, rhash, req, margin, first,
+                               frozenset(d["id"] for d in mine))
+            for line in new:
+                write(line)
+            (run,) = [d for d in src if d["kind"] == "run"]
+            write({**run, **_key_fields(key, rhash), "evaluated": len(new), "skipped": len(mine), "shared_from": first})
             if key == [k for k in keys if k.ratio == key.ratio][-1] and not _finish_ratio(
                     spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes, on_line, on_current):
                 return False
