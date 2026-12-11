@@ -257,3 +257,80 @@ def test_study_spec_accepts_none_for_optional_values_only():
 def test_study_spec_refuses_a_bad_boost(boost):
     with pytest.raises(ValidationError, match="boost"):
         StudySpec(**{**SWEEP, "requirements": {**REQ, "boost": boost}})
+
+
+# --- shared search ---
+
+from srmapp.cooling import EndSpray
+from srmapp.study import SPRAY_ONLY_NOTE
+import srmapp.study as study_mod
+
+SPRAY = CoolingSetup(jacket=None, end_spray=EndSpray(inlet_c=60.0, flow_m3s=6.67e-5))
+SHARED = STUDY.model_copy(update={"coolings": {"jacket": CoolingSetup(), "spray": SPRAY, "spray2": SPRAY.model_copy(
+    update={"end_spray": EndSpray(inlet_c=60.0, flow_m3s=6.67e-5, rig="shaft_spray")})}, "seeds": (1, 2)})
+
+
+def _run(spec, d, stop=lambda: False):
+    d.mkdir(parents=True, exist_ok=True)
+    run_all(spec, d, cache_dir=d / "c", workers=1, stop=stop)
+    return read_lines(d / OUTPUT)
+
+
+def _strip(line):
+    return {k: v for k, v in line.items() if k not in ("seconds", "shared_from")}
+
+
+def test_shared_search_runs_once_per_ratio_and_seed(tmp_path, fake_search):
+    with mock.patch.object(study_mod, "run_search", wraps=study_mod.run_search) as rs:
+        lines = _run(SHARED, tmp_path)
+    assert rs.call_count == 2
+    assert {d["cooling"] for d in lines if d["kind"] == "run"} == set(SHARED.coolings)
+    rated = [(d["cooling"], d["id"]) for d in lines if d["kind"] == "rated"]
+    assert len(rated) == len(set(rated)) and {c for c, _ in rated} == set(SHARED.coolings)
+
+
+def test_derived_lines_equal_fresh_lines(tmp_path, fake_search):
+    shared = _run(SHARED, tmp_path / "s")
+    for cooling in SHARED.coolings:
+        one = SHARED.model_copy(update={"coolings": {cooling: SHARED.coolings[cooling]}})
+        fresh = [_strip(d) for d in _run(one, tmp_path / cooling) if d["kind"] in ("design", "run")]
+        got = [_strip(d) for d in shared if d["cooling"] == cooling and d["kind"] in ("design", "run")]
+        key = lambda d: (d["seed"], d["kind"], d.get("id", ""))
+        assert sorted(got, key=key) == sorted(fresh, key=key)
+    derived = [d for d in shared if d.get("shared_from") == "jacket"]
+    assert derived and all(d["seconds"] == 0.0 for d in derived if d["kind"] == "design")
+
+
+def test_derived_summary_key_fields_and_note(tmp_path, fake_search):
+    lines = _run(SHARED, tmp_path)
+    for cooling in SHARED.coolings:
+        req = requirements_for(SHARED, 1.0, cooling)
+        for seed in SHARED.seeds:
+            (run,) = [d for d in lines if d["kind"] == "run" and (d["cooling"], d["seed"]) == (cooling, seed)]
+            assert run["run_hash"] == run_hash(req, settings_for(SHARED, seed))
+        notes = {d["cooling_note"] for d in lines if d["kind"] == "design" and d["cooling"] == cooling}
+        assert notes == ({""} if cooling == "jacket" else {SPRAY_ONLY_NOTE})
+
+
+def test_resume_while_deriving_writes_each_id_once(tmp_path, fake_search):
+    full = _run(SHARED, tmp_path / "full")
+    n = []
+
+    def stop():   # stop at the first derived line of the later coolings
+        return False
+
+    real = study_mod.append_line
+
+    def cut(path, line):
+        real(path, line)
+        if line.get("shared_from") and line["kind"] == "design" and not n:
+            n.append(1)
+            raise KeyboardInterrupt
+
+    with mock.patch.object(study_mod, "append_line", cut), pytest.raises(KeyboardInterrupt):
+        (tmp_path / "r").mkdir()
+        run_all(SHARED, tmp_path / "r", cache_dir=tmp_path / "c", workers=1, stop=stop)
+    again = _run(SHARED, tmp_path / "r")
+    ids = [(d["cooling"], d["seed"], d["id"]) for d in again if d["kind"] == "design"]
+    assert len(ids) == len(set(ids))
+    assert sorted(ids) == sorted((d["cooling"], d["seed"], d["id"]) for d in full if d["kind"] == "design")
