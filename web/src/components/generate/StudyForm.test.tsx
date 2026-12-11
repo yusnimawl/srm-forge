@@ -19,7 +19,11 @@ const PRESET = {
       phase_current_a: 170, switching_frequency_hz: 20000, continuous_power_w: 12000,
     },
     speed: { wheel_rpm: 1326, base_share: 1 / 3, ratios: [8, 12, 15] },
-    coolings: { jacket: {} },
+    coolings: {
+      jacket: {},
+      spray_nozzle: { jacket: null, end_spray: { inlet_c: 60, flow_m3s: 6.67e-5, rig: "nozzle_hairpin" } },
+      spray_shaft: { jacket: null, end_spray: { inlet_c: 60, flow_m3s: 6.67e-5, rig: "shaft_spray" } },
+    },
     seeds: [0, 1],
     settings: { preset: "screening", stack_solve: true, n_candidates: 200, shortlist: 12, per_pole_set: 3 },
     margin: null,
@@ -72,6 +76,8 @@ const setValue = async (el: HTMLInputElement, value: string) => {
     el.dispatchEvent(new Event("input", { bubbles: true }))
   })
 }
+/** The visible checkbox that a hidden input (which carries the id) stands for. */
+const box = (id: string) => document.querySelector(`[role="checkbox"][aria-labelledby="${id}-label"]`) as HTMLElement
 const click = (el: HTMLElement) => act(async () => { el.click() })
 const slider = () => document.querySelector('input[type="range"]') as HTMLInputElement
 const submit = async () => {
@@ -242,5 +248,64 @@ describe("StudyForm", () => {
     await submit()
     expect(post()).toBeUndefined()
     expect($("peak-kw").getAttribute("aria-invalid")).toBe("true")
+  })
+  it("offers every cooling of the preset, ticked, and sends them all with their setups", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    const boxes = ["cooling-0", "cooling-1", "cooling-2"].map($)
+    for (const b of boxes) {
+      expect(b.checked).toBe(true)
+      expect(b.disabled).toBe(false)
+    }
+    expect(boxes[0].labels![0].textContent).toBe("Water jacket")
+    expect(boxes[1].labels![0].textContent).toBe("End spray, nozzle rig")
+    expect(boxes[2].labels![0].textContent).toBe("End spray, shaft rig")
+    expect(document.getElementById(box("cooling-1").getAttribute("aria-describedby")!)!.textContent).toContain("no jacket")
+    expect(box("cooling-0").hasAttribute("aria-describedby")).toBe(false)
+    expect(document.body.textContent).not.toContain("Refused: no oil data")
+    await submit()
+    expect(post()!.body.coolings).toEqual(PRESET.spec.coolings)
+    expect(Object.keys(post()!.body.coolings)).toEqual(["jacket", "spray_nozzle", "spray_shaft"])
+  })
+
+  it("leaves out a cooling that is unticked and keeps the spec order", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    await click($("cooling-0"))
+    await submit()
+    expect(post()!.body.coolings).toEqual({ spray_nozzle: PRESET.spec.coolings.spray_nozzle, spray_shaft: PRESET.spec.coolings.spray_shaft })
+    calls.length = 0
+    await click($("cooling-0"))
+    await click($("cooling-2"))
+    await submit()
+    expect(Object.keys(post()!.body.coolings)).toEqual(["jacket", "spray_nozzle"])
+  })
+
+  it("needs at least one cooling", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount()
+    for (const n of [0, 1, 2]) await click($(`cooling-${n}`))
+    await submit()
+    expect(post()).toBeUndefined()
+    expect(document.getElementById("coolings-error")!.textContent).toBe("Tick at least one cooling.")
+    for (const n of [0, 1, 2]) expect(box(`cooling-${n}`).getAttribute("aria-invalid")).toBe("true")
+    expect(box("cooling-1").getAttribute("aria-describedby")).toBe("coolings-error cooling-1-hint")
+  })
+
+  it("shows a 422 on the coolings under the cooling section", async () => {
+    routes["POST /api/studies"] = () => json(422, { detail: [{ loc: ["body", "coolings", "spray_nozzle", "end_spray"], msg: "Value error, bad spray", type: "value_error" }] })
+    await mount()
+    await submit()
+    expect(document.getElementById("coolings-error")!.textContent).toBe("bad spray")
+  })
+
+  it("counts one search per ratio and seed and one rating per finalist and cooling in the estimate", async () => {
+    await mount()
+    // 3 ratios x 2 seeds = 6 searches of 12 designs at 768 s; 3 ratios x 3 coolings x 5 finalists at 9334 s = 16.5 nights, rounded to 17
+    expect(document.body.textContent).toContain("6 runs of up to 12 designs, about 17 nights")
+    await click($("cooling-1"))
+    await click($("cooling-2"))
+    // one cooling: 55296 s + 15 x 9334 s = 6.8 nights
+    expect(document.body.textContent).toContain("6 runs of up to 12 designs, about 7 nights")
   })
 })
