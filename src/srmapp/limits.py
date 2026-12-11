@@ -9,7 +9,8 @@ from srmcore.model.design import RadialSRMParams
 from srmcore.post.rotor_stress import OVERSPEED, SAFETY_FACTOR, rotor_stress
 
 from .cooling import K_IRON_HI
-from .mechanical import BEARING_SPEED_RPM, DB_PRELOAD_A, SPAN_NOTE, bearing_span, first_bending_rpm
+from .mechanical import (BEARING_SPEED_RPM, CANDIDATE_PRELOAD, PRELOAD_SPEED_FACTOR, SPAN_NOTE, bearing_span,
+                         first_bending_rpm)
 from .sizing.estimates import active_length
 from .requirements import Requirements
 
@@ -78,25 +79,33 @@ def bending_limit(machine: RadialSRMParams, req: Requirements) -> Limit:
 
 
 def bearing_limit(req: Requirements) -> Limit:
-    """Overspeed x top speed against the catalogue limiting speed of the bearing candidate x `DB_PRELOAD_A`. Without a
-    candidate the lowest of the three for the lubrication is used, so the check holds for whichever one is ordered."""
+    """Overspeed x top speed against the catalogue limiting speed of the bearing candidate x the speed factor of its
+    preload class (`CANDIDATE_PRELOAD`, `PRELOAD_SPEED_FACTOR`). Without a candidate the lowest of the three set limits
+    for the lubrication is used, so the check holds for whichever one is ordered."""
     b = req.bearing
     idx = 0 if b.lubrication == "grease" else 1
-    name = b.candidate or min(BEARING_SPEED_RPM, key=lambda n: BEARING_SPEED_RPM[n][idx])
+
+    def set_limit(n: str) -> float:
+        return BEARING_SPEED_RPM[n][idx] * PRELOAD_SPEED_FACTOR[CANDIDATE_PRELOAD[n]]
+    name = b.candidate or min(BEARING_SPEED_RPM, key=set_limit)
     cat = BEARING_SPEED_RPM[name][idx]
-    limit = cat * DB_PRELOAD_A
+    preload = CANDIDATE_PRELOAD[name]
+    factor = PRELOAD_SPEED_FACTOR[preload]
+    limit = cat * factor
     need = OVERSPEED * req.max_speed_rpm
     lube = "grease" if idx == 0 else "oil-air"
     def rpm(x: float) -> str:
         return f"{x:,.0f}".replace(",", " ")
-    note = (f"{name} on {lube}: catalogue {rpm(cat)} r/min x set factor {DB_PRELOAD_A:g} = {rpm(limit)} r/min, "
-            f"against {rpm(need)} r/min ({OVERSPEED:g} x top speed)")
+    note = (f"{name} on {lube}: catalogue {rpm(cat)} r/min x set factor {factor:g} (preload {preload}) = "
+            f"{rpm(limit)} r/min, against {rpm(need)} r/min ({OVERSPEED:g} x top speed)")
     if not b.candidate:
         note += "; no bearing is chosen, so this is the lowest of the three candidates"
     caveat = ""
     if name.startswith("NSK"):
-        caveat = (f"the NSK set factor {DB_PRELOAD_A:g} is assumed (not read for NSK) and is unsafe if the set has "
-                  f"medium preload: 0.65 gives a top speed of {cat * 0.65 / OVERSPEED:,.0f} r/min".replace(",", " "))
+        light = cat * PRELOAD_SPEED_FACTOR["A"] / OVERSPEED
+        caveat = (f"the NSK set is checked at medium preload (designation read as M, not confirmed) with the SKF "
+                  f"moderate factor {factor:g} (no NSK factor found); top speed at most {rpm(limit / OVERSPEED)} r/min, "
+                  f"or {rpm(light)} r/min if the set is ordered at extra-light preload")
         note += "; " + caveat
     return Limit("bearing_speed", "pass" if need <= limit else "fail", need, limit, note, caveat)
 
@@ -108,7 +117,7 @@ def hard_limits(req: Requirements, machine: RadialSRMParams) -> tuple[Limit, ...
 def gap_limit(machine: RadialSRMParams, rating) -> Limit:
     """Larger gap closure of the continuous and peak overspeed cases (`Rating.gap`) against `GAP_SHARE` x the air gap.
     Without expansion data the closure is None: with one material for stator and rotor, the rotor not hotter than the
-    bore and the bore at or above 20 degC in both cases, the thermal part opens the gap (the bore radius exceeds the tip
+    bore and the bore at or above 20 degC in both cases at every rated speed, the thermal part opens the gap (the bore radius exceeds the tip
     radius), so the centrifugal part alone is an upper bound and is checked; otherwise the check is not run."""
     limit = GAP_SHARE * machine.air_gap
     cases = [] if rating is None else [rating.gap.get(k) for k in ("continuous_overspeed", "peak_overspeed")]
@@ -118,10 +127,11 @@ def gap_limit(machine: RadialSRMParams, rating) -> Limit:
     what = "gap closure"
     if any(c.closure is None for c in cases):
         sets = rating.worst or rating.rated
-        last = sets[-1] if sets else None
         same = machine.materials.stator == machine.materials.rotor
-        if not (same and last and last.rotor_c <= last.bore_c and last.rotor_peak_c <= last.bore_peak_c
-                    and min(last.bore_c, last.bore_peak_c) >= 20.0):
+        # The thermal part must open the gap at every rated speed, not only the last: the rotor may reach overspeed
+        # from the hottest state of any of them.
+        if not (same and sets and all(s.rotor_c <= s.bore_c and s.rotor_peak_c <= s.bore_peak_c
+                                      and min(s.bore_c, s.bore_peak_c) >= 20.0 for s in sets)):
             return Limit("gap_closure", "not_run", None, limit,
                          "gap closure not checked: no thermal expansion data for the stator and rotor materials")
         values = [c.centrifugal for c in cases]
