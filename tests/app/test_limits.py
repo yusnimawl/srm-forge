@@ -356,3 +356,38 @@ def test_gap_cases_take_the_speed_that_closes_the_gap_most():
         assert both[key].closure > only_top[key].closure
         assert both[key].centrifugal == pytest.approx(only_top[key].centrifugal)
     assert both["peak_overspeed"].centrifugal > both["peak_max"].centrifugal
+
+
+def test_gap_closure_fails_on_a_lower_speed_when_the_top_speed_has_no_temperature(monkeypatch):
+    import types
+
+    from srmapp import thermal
+    from srmapp.cooling import ROWS
+    from srmapp.limits import GAP_SHARE, gap_limit
+    from srmapp.thermal import HotSpot, SpeedRating, rate_context
+
+    m = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))
+    low, top, nan = 1000.0, 2000.0, float("nan")
+    # rotor growth alone three times the allowed closure, bore at the reference temperature
+    rotor_c = 20.0 + 3 * GAP_SHARE * m.air_gap / (12e-6 * m.rotor_outer_radius)
+
+    def mk(rpm, rotor, bore):
+        return SpeedRating(rpm, 5.0, 1.0, 2.0, HotSpot(100.0, "c"), HotSpot(100.0, "c"), rotor, rotor, bore, bore, 1, 1)
+    sets = {low: mk(low, rotor_c, 20.0), top: mk(top, nan, nan)}
+    monkeypatch.setattr(thermal, "rate_speed", lambda rpm, *a, **k: sets[rpm])
+    monkeypatch.setattr(thermal, "rate_speed_stack", lambda ctx, rpm, env, start: (sets[rpm], {r: 1.0 for r in ROWS}))
+    monkeypatch.setattr(thermal, "rating_speeds", lambda req, n: [low, top])
+    monkeypatch.setattr(thermal, "mechanical_loss", lambda *a, **k: types.SimpleNamespace(notes=()))
+    monkeypatch.setattr(thermal, "rotor_stress", lambda *a: None)
+    ctx = types.SimpleNamespace(
+        req=types.SimpleNamespace(base_speed_rpm=low, continuous_power_w=None, peak_duration_s=1.0, boost=None,
+                                  bus_voltage_v=400.0, max_speed_rpm=top, insulation_class="H", bearing=None),
+        machine=m, limit=180.0, setup=types.SimpleNamespace(placeholder=False),
+        envelope_at=lambda sp: {s: 50.0 for s in sp},
+        at=lambda rpm, rows: (types.SimpleNamespace(notes=(), torque_factor=1.0), types.SimpleNamespace(notes=())),
+        strokes={}, check=lambda: None, solver_for=lambda rpm, rows: None, load_at=lambda rpm, rows: None,
+        domain=None, shaft_top=lambda rpm, rows, t: (t, False), stack_top=lambda rpm, t: (t, False))
+    rating = rate_context(ctx)
+    assert rating.gap and any("2000 r/min" in n for n in rating.notes)
+    lim = gap_limit(m, rating)
+    assert lim.status == "fail" and lim.value > GAP_SHARE * m.air_gap and "2000" in lim.note
