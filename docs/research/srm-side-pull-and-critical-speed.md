@@ -158,7 +158,7 @@ The cheaper analytic route, from the centred map `pole_force` with a 1/g² scali
 - Half-pole sector function: `rotor_sector_fe(machine, density, youngs_modulus, poisson_ratio, omega, per_radius=30, element=None, body=None)`.
   - Model: its own curved gmsh mesh with a refined fillet. This is the V6 reference.
   - Returns `SectorStress`: bore_peak, root_peak, peak, peak_xy, tip_displacement, fillet and rim stresses.
-  - Note: the dataclass has a `closure` field, but `sector_fe` passes the DOF count in that position. That looks like a bug: closure is not computed.
+  - Note: `SectorStress` has no `closure` field; its last field is `n_dofs`, and `sector_fe` passes the DOF count there correctly (checked 2026-12-11). The sector FE gives the tip displacement, not a gap closure; the closure is computed only by the analytic `gap_closure`.
 - Run on a finalist with ω = 1.2 x 19 890 x 2π/60. Take E, ν and density from `load_material("10JNEX900").mechanical`, as the test does (`MECH`). Use the `PYTHONPATH` of the tests (`src;tests;tests/post`).
 - **Load: centrifugal only.** The only body force is ρω²r (`LinearForm load`). There is no temperature field and no thermal strain. The hottest-temperature part of the owner's check today exists only in the analytic `gap_closure` (uniform α ΔT expansion of rotor and bore). A uniform rotor temperature with a free bore gives no thermal stress. A radial gradient, or a shaft fit, would need a thermal-strain term and a shaft interference, and neither exists.
 - The material strength at temperature is not in the FE either. `rotor_stress` handles the strength and the grade allowance.
@@ -175,7 +175,7 @@ The cheaper analytic route, from the centred map `pole_force` with a 1/g² scali
 8. Subtract k_m from the bearing stiffness in the critical-speed model.
 9. Add the pull deflection F/(k_sys − k_m) to the `gap_limit` closure.
 10. The owner sets the eccentricity tolerance (no source found; Dorrell tested 30 to 45 %).
-11. Owner Q1: the existing FE is centrifugal only. Hot temperatures enter through `gap_closure` only. Fix the `SectorStress.closure` argument order before using it.
+11. Owner Q1: the existing FE is centrifugal only. Hot temperatures enter through `gap_closure` only. (An earlier version of this note claimed a `SectorStress.closure` argument-order bug; there is no such field, so there is nothing to fix.)
 
 ## Not found / not done
 

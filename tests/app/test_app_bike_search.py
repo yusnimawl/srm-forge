@@ -19,6 +19,7 @@ from srmapp.study import (MIN_FREE_BYTES, disk_low, prune_strokes, stroke_files,
 from srmcore.model.design import Design, MeshSettings
 from srmapp.case import evaluate_design
 from srmapp.cooling import CoolingSetup, EndSpray
+from srmapp.mechanical import BearingSetup
 from srmapp.stack import RATED_ALLOWANCE
 from srmapp.drive.envelope import Envelope
 from srmapp.evaluate import Evaluation
@@ -58,7 +59,7 @@ _LINE_REQ = requirements_for(spec(), 8.0, "jacket")
 def test_requirements_for_matches_bound_share_bike():
     got = requirements_for(spec(), 12.0, "jacket")
     assert got.model_copy(
-        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0}) == bike(12.0)
+        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0, "bearing": BearingSetup()}) == bike(12.0)
 
 
 def test_spec_rejects_derived_fields():
@@ -340,7 +341,8 @@ def test_example_specs_load():
     assert len(run_keys(smoke)) == 3 and len(run_keys(full)) == 18
     assert smoke.finalists == 2 and full.finalists == 5
     assert requirements_for(full, 12, "jacket").model_copy(
-        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0}) == bike(12.0)
+        update={"cooling": CoolingSetup(), "boost": None, "peak_duration_s": 30.0, "bearing": BearingSetup()}) == bike(12.0)
+    assert requirements_for(full, 15, "jacket").bearing.candidate == "SKF 7005 CD/HCP4A"   # owner, 2026-12-11
 
 
 class FakeRate:

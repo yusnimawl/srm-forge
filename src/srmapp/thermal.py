@@ -18,7 +18,7 @@ from srmcore.model.design import Design
 from srmcore.maps.validation import MEASURED_GAP, UncertaintyBudget
 from srmcore.materials.library import load_material
 from srmcore.mesh import build_machine_mesh
-from srmcore.post.rotor_stress import GapClosure, RotorStress, gap_closure, rotor_stress
+from srmcore.post.rotor_stress import OVERSPEED, GapClosure, RotorStress, gap_closure, rotor_stress
 from srmcore.thermal.domain import thermal_domain
 from srmcore.thermal.model import Temperatures, ThermalLoad, ThermalRunaway
 from srmcore.thermal.solve import HotSpot, ThermalSolver
@@ -303,6 +303,29 @@ class Rating:
     boost_n_strokes: int = 0                       # the boost pass's strokes, included in n_strokes
     boost: tuple["BoostRating", ...] = ()          # rated set (statistical stack), per rating speed; empty without `Requirements.boost`
     boost_nominal: tuple["BoostRating", ...] = ()  # no row unfavourable
+
+
+def gap_cases(machine, rotor, stator, max_speed_rpm: float, sets) -> dict[str, GapClosure]:
+    """Gap closure at top speed and overspeed, continuous and peak. Each case takes the temperatures of the rated speed
+    whose thermal growth closes the gap most, since the rotor may reach top speed hot from any speed of the set; a speed
+    whose temperatures for that case are not finite is left out, and when no speed has them the last set is kept (its
+    closure is then not finite). Without expansion data every speed gives the same centrifugal growth and the last set
+    is kept. The centrifugal growth is raised by 1/(1 - `GROWTH_LOW`) for the FE comparison."""
+    def exp(m):
+        return getattr(m.thermal, "expansion", None) if m.thermal is not None else None
+    out: dict[str, GapClosure] = {}
+    for key, factor, temps in (("continuous_max", 1.0, lambda r: (r.rotor_c, r.bore_c)),
+                               ("continuous_overspeed", OVERSPEED, lambda r: (r.rotor_c, r.bore_c)),
+                               ("peak_max", 1.0, lambda r: (r.rotor_peak_c, r.bore_peak_c)),
+                               ("peak_overspeed", OVERSPEED, lambda r: (r.rotor_peak_c, r.bore_peak_c))):
+        seen = [r for r in sets if all(math.isfinite(t) for t in temps(r))] or [sets[-1]]
+        cands = [gap_closure(machine, rotor.density, rotor.mechanical, exp(rotor), exp(stator),
+                             factor * max_speed_rpm, *temps(r)) for r in seen]
+        gc = cands[-1] if cands[-1].closure is None else max(cands, key=lambda c: c.closure)
+        grown = gc.centrifugal / (1.0 - GROWTH_LOW)
+        out[key] = dataclasses.replace(gc, centrifugal=grown,
+                                       closure=None if gc.closure is None else gc.closure + grown - gc.centrifugal)
+    return out
 
 
 def iron_factor(coeffs, trace) -> float:
@@ -812,20 +835,17 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
     gaps: dict[str, GapClosure] = {}
     if rotor.mechanical is None:
         notes.append("the rotor material has no mechanical data: no gap closure")
-    elif not known:
-        notes.append("rotor temperature unknown (no steady state): no gap closure")
     else:
+        # Every speed with temperatures counts, whatever the top speed gives: a known lower-speed closure above the
+        # limit fails the gap check even when the top speed has no steady state.
         stator = load_material(machine.materials.stator)
-        exp = lambda m: getattr(m.thermal, "expansion", None) if m.thermal is not None else None  # noqa: E731
-        for key, factor, (t_r, t_s) in (("continuous_max", 1.0, (last.rotor_c, last.bore_c)),
-                                        ("continuous_overspeed", 1.2, (last.rotor_c, last.bore_c)),
-                                        ("peak_max", 1.0, (last.rotor_peak_c, last.bore_peak_c)),
-                                        ("peak_overspeed", 1.2, (last.rotor_peak_c, last.bore_peak_c))):
-            gc = gap_closure(machine, rotor.density, rotor.mechanical, exp(rotor), exp(stator),
-                             factor * req.max_speed_rpm, t_r, t_s)
-            grown = gc.centrifugal / (1.0 - GROWTH_LOW)
-            gaps[key] = dataclasses.replace(gc, centrifugal=grown,
-                                            closure=None if gc.closure is None else gc.closure + grown - gc.centrifugal)
+        def finite(r):
+            return all(math.isfinite(t) for t in (r.rotor_c, r.bore_c, r.rotor_peak_c, r.bore_peak_c))
+        if not all(finite(r) for r in worst):
+            gone = ", ".join(f"{r.rpm:.0f}" for r in worst if not finite(r))
+            notes.append(f"gap closure: no steady or peak temperature at {gone} r/min, so those speeds are not covered "
+                         f"and the gap check cannot pass")
+        gaps = gap_cases(machine, rotor, stator, req.max_speed_rpm, worst)
         notes.append(f"gap closure: centrifugal growth raised by 1/(1 - {GROWTH_LOW}) for the FE comparison")
     coeffs_top = at(speeds[-1], frozenset(ROWS))[0]
     return Rating(tuple(nominal), tuple(rated), tuple(shares), limit, req.insulation_class, setup, stress, gaps,

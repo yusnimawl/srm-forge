@@ -26,14 +26,26 @@ BearingType = Literal["deep_groove_ball", "angular_contact_ball", "self_aligning
 assert set(BearingType.__args__) == set(BEARING_MU)
 
 BearingCandidate = Literal["SKF 7005 CD/HCP4A", "NSK 30BNR19HTSUMP3", "SKF 7006 CD/HCP4A"]
-# Catalogue limiting speeds in r/min, (grease, oil-air), single bearing (docs/bearing-candidates.md; SKF "attainable",
-# NSK the page of the YN variant).
+# Catalogue limiting speeds in r/min, (grease, oil-air) (docs/r5-sources.md section 11; SKF "attainable", single bearing;
+# NSK the limiting speed on the page of the exact designation, which does not say whether it is for a single bearing or a set).
 BEARING_SPEED_RPM: dict[str, tuple[float, float]] = {
     "SKF 7005 CD/HCP4A": (43_000, 67_000),
-    "NSK 30BNR19HTSUMP3": (32_000, 37_000),
+    "NSK 30BNR19HTSUMP3": (46_800, 72_800),
     "SKF 7006 CD/HCP4A": (38_000, 56_000),
 }
-DB_PRELOAD_A = 0.81    # SKF Table 39: speed factor of a two-bearing DB set at preload A (docs/r5-sources.md section 11)
+# SKF Table 39: speed factor of a two-bearing DB set at preload A (extra light) to D (heavy), grade B
+# (docs/r5-sources.md section 11).
+PRELOAD_SPEED_FACTOR: dict[str, float] = {"A": 0.81, "B": 0.75, "C": 0.65, "D": 0.40}
+DB_PRELOAD_A = PRELOAD_SPEED_FACTOR["A"]
+# The preload class each candidate is checked at until the ordered set's preload is chosen. The SKF designations carry
+# no preload suffix; A is kept by owner decision (2026-11-28). The NSK designation's "M" before the accuracy class is the
+# preload code (its DB/DF table lists EL, L and M; sibling designations end SUELP4 and SULP4), so medium; no NSK set speed
+# factor was found, so it takes the nearest SKF class, C (moderate), and a result resting on it is provisional.
+CANDIDATE_PRELOAD: dict[str, str] = {
+    "SKF 7005 CD/HCP4A": "A",
+    "NSK 30BNR19HTSUMP3": "C",
+    "SKF 7006 CD/HCP4A": "A",
+}
 
 PLACEHOLDER_NOTE = ("bearing type, size and load are placeholders (the bearing is not chosen): deep groove ball "
                     "bearings, bore equal to the shaft diameter, load equal to the rotor weight")

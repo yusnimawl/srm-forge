@@ -226,7 +226,7 @@ def test_passing_limit_caveats_are_in_the_notes():
     req = _req(wires=[THICK], phase_current_a=100.0)
     e, _ = _evaluate(req)
     assert all(lim.status != "fail" for lim in e.limits if lim.name in ("bending", "bearing_speed"))
-    assert "bearing span is estimated" in e.error and "unsafe if the set has medium preload" in e.error
+    assert "bearing span is estimated" in e.error and "checked at medium preload" in e.error
 
 
 @pytest.mark.slow

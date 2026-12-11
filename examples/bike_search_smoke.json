@@ -13,6 +13,9 @@
     "switching_frequency_hz": 20000.0,
     "continuous_power_w": 12000.0,
     "peak_duration_s": 10.0,
+    "bearing": {
+      "candidate": "SKF 7005 CD/HCP4A"
+    },
     "boost": {
       "power_w": 40000.0,
       "bus_voltage_v": 355.0,

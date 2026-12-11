@@ -1,3 +1,4 @@
+import dataclasses
 import math
 from unittest import mock
 
@@ -171,19 +172,43 @@ def test_given_span_drops_the_span_note_but_not_the_friction_placeholder():
 def test_bearing_limit_edges_for_each_candidate_and_lubrication():
     from srmapp.limits import bearing_limit
     from srmapp.mechanical import BearingSetup
-    assert bearing_limit(_req(max_speed_rpm=21590.0)).status == "pass"
-    nsk = bearing_limit(_req(max_speed_rpm=21610.0))
-    assert nsk.status == "fail" and nsk.limit == pytest.approx(25920.0)
-    assert "NSK 30BNR19HTSUMP3" in nsk.note and "assumed" in nsk.note
+    # No candidate: the NSK at medium preload (46 800 x 0.65 = 30 420 r/min) is the lowest set limit on grease.
+    assert bearing_limit(_req(max_speed_rpm=25350.0)).status == "pass"
+    nsk = bearing_limit(_req(max_speed_rpm=25360.0))
+    assert nsk.status == "fail" and nsk.limit == pytest.approx(30420.0)
+    assert "NSK 30BNR19HTSUMP3" in nsk.note and "preload C" in nsk.note and "medium preload" in nsk.caveat
+    assert nsk.caveat.startswith("provisional")
     skf = BearingSetup(candidate="SKF 7005 CD/HCP4A")
     assert bearing_limit(_req(max_speed_rpm=29000.0, bearing=skf)).status == "pass"
     lim = bearing_limit(_req(max_speed_rpm=29050.0, bearing=skf))
-    assert lim.status == "fail" and lim.limit == pytest.approx(34830.0) and "assumed" not in lim.note
+    assert lim.status == "fail" and lim.limit == pytest.approx(34830.0) and lim.caveat == "" and "preload A" in lim.note
     oil = BearingSetup(candidate="SKF 7005 CD/HCP4A", lubrication="oil_air")
     assert bearing_limit(_req(max_speed_rpm=45000.0, bearing=oil)).limit == pytest.approx(54270.0)
+    # No candidate on oil-air: the SKF 7006 is lowest (56 000 x 0.81 = 45 360 r/min; the NSK 72 800 x 0.65 = 47 320).
+    oil_any = bearing_limit(_req(max_speed_rpm=6000.0, bearing=BearingSetup(lubrication="oil_air")))
+    assert oil_any.limit == pytest.approx(45360.0) and "SKF 7006" in oil_any.note and oil_any.caveat == ""
     assert bearing_limit(_req(max_speed_rpm=6000.0)).status == "pass"
     assert "bearing_speed" in {x.name for x in hard_limits(_req(), make_8_6())}
     assert "bearing_speed" not in SEARCH_REQUIRES_PASS
+
+
+def test_bike_ratio_15_top_speed_passes_the_skf_sets_and_provisionally_with_no_bearing():
+    """Wheel 1326 r/min x ratio 15 = 19 890 r/min top speed; 1.2 x that is 23 868 r/min."""
+    from srmapp.limits import bearing_limit
+    from srmapp.mechanical import BearingSetup
+    top = 1326.0 * 15
+    any_set = bearing_limit(_req(max_speed_rpm=top))
+    assert any_set.status == "pass" and any_set.caveat.startswith("provisional")   # rests on the unverified NSK derating
+    for name in ("SKF 7005 CD/HCP4A", "SKF 7006 CD/HCP4A"):
+        assert bearing_limit(_req(max_speed_rpm=top, bearing=BearingSetup(candidate=name))).status == "pass"
+    assert bearing_limit(_req(max_speed_rpm=1326.0 * 12)).status == "pass"
+
+
+def test_preload_factors_follow_skf_table_39():
+    from srmapp.mechanical import CANDIDATE_PRELOAD, DB_PRELOAD_A, PRELOAD_SPEED_FACTOR, BEARING_SPEED_RPM
+    assert PRELOAD_SPEED_FACTOR == {"A": 0.81, "B": 0.75, "C": 0.65, "D": 0.40} and DB_PRELOAD_A == 0.81
+    assert set(CANDIDATE_PRELOAD) == set(BEARING_SPEED_RPM)
+    assert CANDIDATE_PRELOAD["NSK 30BNR19HTSUMP3"] == "C"
 
 
 def test_candidate_and_lubrication_leave_the_friction_placeholder_alone():
@@ -200,7 +225,7 @@ def test_search_above_the_bearing_speed_rejects_every_stage1_pass(monkeypatch):
         return hard_limits(req, machine)
     monkeypatch.setattr(pipeline, "hard_limits", counting)
     with mock.patch("srmapp.pipeline.evaluate_stage2") as ev:
-        res = run_search(_req(max_speed_rpm=24000.0),
+        res = run_search(_req(max_speed_rpm=26000.0),
                          SearchSettings(n_candidates=8, shortlist=3, seed=1, materials=JNEX))
     assert ev.call_count == 0 and res.evaluations == ()
     assert calls and res.limit_rejected["bearing_speed"] == len(calls)
@@ -258,14 +283,53 @@ def test_gap_limit_centrifugal_only_and_not_run():
     other = make_8_6(materials=RegionMaterials(stator="M19", rotor="10JNEX900"))
     assert gap_limit(other, _gap_rating(cases(0.5 * half), rotor_c=70.0)).status == "not_run"
     assert gap_limit(m, None).note.endswith("no rating")
+    # The rotor is cooler than the bore at the top speed but hotter at a lower speed: not run.
+    from srmapp.thermal import SpeedRating
+    hot = SpeedRating(1000.0, 1.0, 1.0, 1.0, None, None, 90.0, 90.0, 80.0, 80.0, 3, 10)
+    cool = _gap_rating(cases(0.5 * half), rotor_c=70.0)
+    mixed = dataclasses.replace(cool, rated=(hot, *cool.rated))
+    assert gap_limit(m, mixed).status == "not_run"
     assert gap_limit(m, _gap_rating({})).status == "not_run"
+
+
+def test_gap_limit_never_passes_with_a_speed_left_out():
+    # A lower speed without a steady state and a top speed that passes: the check reports incomplete coverage.
+    from srmapp.limits import GAP_SHARE, gap_limit
+    from srmapp.thermal import SpeedRating
+    nan = float("nan")
+    m = make_8_6()
+    half = GAP_SHARE * m.air_gap
+    gone = SpeedRating(1000.0, 1.0, 1.0, 1.0, None, None, nan, nan, nan, nan, 3, 10)
+    ok = {"continuous_overspeed": _gc(0.9 * half, 0.0), "peak_overspeed": _gc(0.5 * half, 0.0)}
+    top = _gap_rating(ok)
+    assert gap_limit(m, top).status == "pass"
+    lim = gap_limit(m, dataclasses.replace(top, rated=(gone, *top.rated)))
+    assert lim.status == "not_run" and lim.value == pytest.approx(0.9 * half)
+    assert "incomplete" in lim.note and "1000 r/min" in lim.note
+    # Only the peak temperature missing counts too.
+    peak_gone = SpeedRating(1000.0, 1.0, 1.0, 1.0, None, None, 90.0, nan, 80.0, nan, 3, 10)
+    assert gap_limit(m, dataclasses.replace(top, rated=(peak_gone, *top.rated))).status == "not_run"
+    # A known closure already above the limit still fails.
+    bad = _gap_rating({"continuous_overspeed": _gc(1.1 * half, 0.0), "peak_overspeed": _gc(0.5 * half, 0.0)})
+    lim = gap_limit(m, dataclasses.replace(bad, rated=(gone, *bad.rated)))
+    assert lim.status == "fail" and lim.value == pytest.approx(1.1 * half) and "1000 r/min" in lim.note
+    # The worst set is used when present.
+    assert gap_limit(m, dataclasses.replace(top, worst=(gone, *top.rated))).status == "not_run"
+    # Centrifugal-only path: the known speeds have the rotor cooler than the bore, one speed is missing.
+    j = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))
+    jhalf = 0.5 * j.air_gap
+    cool = _gap_rating({"continuous_overspeed": _gc(None, 0.5 * jhalf), "peak_overspeed": _gc(None, 0.5 * jhalf)},
+                       rotor_c=70.0)
+    assert gap_limit(j, cool).status == "pass"
+    lim = gap_limit(j, dataclasses.replace(cool, rated=(gone, *cool.rated)))
+    assert lim.status == "not_run" and "incomplete" in lim.note
 
 
 def test_nsk_and_estimated_span_caveats_are_set_on_a_passing_design():
     from srmapp.limits import bearing_limit, bending_limit
     m = make_8_6(materials=JNEX)
     b = bearing_limit(_req(max_speed_rpm=6000.0))
-    assert b.status == "pass" and "0.65 gives a top speed of 17 333 r/min" in b.caveat
+    assert b.status == "pass" and "top speed at most 25 350 r/min" in b.caveat and "31 590 r/min" in b.caveat
     g = bending_limit(m, _req(max_speed_rpm=3000.0))
     assert g.status == "pass" and "bearing span is estimated" in g.caveat
 
@@ -276,3 +340,54 @@ def test_span_shorter_than_the_active_length_fails_bending():
     m = make_8_6(materials=JNEX)
     lim = bending_limit(m, _req(max_speed_rpm=3000.0, bearing=BearingSetup(span_m=0.01)))
     assert lim.status == "fail" and "shorter than" in lim.note and lim.caveat == ""
+
+
+def test_gap_cases_take_the_speed_that_closes_the_gap_most():
+    from srmapp.thermal import SpeedRating, gap_cases
+    m = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))
+    mat = load_material("10JNEX900")
+    hot = SpeedRating(1000.0, 1.0, 1.0, 1.0, None, None, 150.0, 160.0, 80.0, 85.0, 3, 10)    # rotor far above the bore
+    top = SpeedRating(6000.0, 1.0, 1.0, 1.0, None, None, 90.0, 95.0, 85.0, 90.0, 3, 10)
+    both = gap_cases(m, mat, mat, 6000.0, [hot, top])
+    only_top = gap_cases(m, mat, mat, 6000.0, [top])
+    only_hot = gap_cases(m, mat, mat, 6000.0, [hot])
+    for key in ("continuous_max", "continuous_overspeed", "peak_max", "peak_overspeed"):
+        assert both[key].closure == pytest.approx(only_hot[key].closure)
+        assert both[key].closure > only_top[key].closure
+        assert both[key].centrifugal == pytest.approx(only_top[key].centrifugal)
+    assert both["peak_overspeed"].centrifugal > both["peak_max"].centrifugal
+
+
+def test_gap_closure_fails_on_a_lower_speed_when_the_top_speed_has_no_temperature(monkeypatch):
+    import types
+
+    from srmapp import thermal
+    from srmapp.cooling import ROWS
+    from srmapp.limits import GAP_SHARE, gap_limit
+    from srmapp.thermal import HotSpot, SpeedRating, rate_context
+
+    m = make_8_6(materials=RegionMaterials(stator="10JNEX900", rotor="10JNEX900"))
+    low, top, nan = 1000.0, 2000.0, float("nan")
+    # rotor growth alone three times the allowed closure, bore at the reference temperature
+    rotor_c = 20.0 + 3 * GAP_SHARE * m.air_gap / (12e-6 * m.rotor_outer_radius)
+
+    def mk(rpm, rotor, bore):
+        return SpeedRating(rpm, 5.0, 1.0, 2.0, HotSpot(100.0, "c"), HotSpot(100.0, "c"), rotor, rotor, bore, bore, 1, 1)
+    sets = {low: mk(low, rotor_c, 20.0), top: mk(top, nan, nan)}
+    monkeypatch.setattr(thermal, "rate_speed", lambda rpm, *a, **k: sets[rpm])
+    monkeypatch.setattr(thermal, "rate_speed_stack", lambda ctx, rpm, env, start: (sets[rpm], {r: 1.0 for r in ROWS}))
+    monkeypatch.setattr(thermal, "rating_speeds", lambda req, n: [low, top])
+    monkeypatch.setattr(thermal, "mechanical_loss", lambda *a, **k: types.SimpleNamespace(notes=()))
+    monkeypatch.setattr(thermal, "rotor_stress", lambda *a: None)
+    ctx = types.SimpleNamespace(
+        req=types.SimpleNamespace(base_speed_rpm=low, continuous_power_w=None, peak_duration_s=1.0, boost=None,
+                                  bus_voltage_v=400.0, max_speed_rpm=top, insulation_class="H", bearing=None),
+        machine=m, limit=180.0, setup=types.SimpleNamespace(placeholder=False),
+        envelope_at=lambda sp: {s: 50.0 for s in sp},
+        at=lambda rpm, rows: (types.SimpleNamespace(notes=(), torque_factor=1.0), types.SimpleNamespace(notes=())),
+        strokes={}, check=lambda: None, solver_for=lambda rpm, rows: None, load_at=lambda rpm, rows: None,
+        domain=None, shaft_top=lambda rpm, rows, t: (t, False), stack_top=lambda rpm, t: (t, False))
+    rating = rate_context(ctx)
+    assert rating.gap and any("2000 r/min" in n for n in rating.notes)
+    lim = gap_limit(m, rating)
+    assert lim.status == "fail" and lim.value > GAP_SHARE * m.air_gap and "2000" in lim.note
