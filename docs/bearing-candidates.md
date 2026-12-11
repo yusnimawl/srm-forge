@@ -2,7 +2,7 @@
 
 Owner choice (core spec §11, 2026-11-27). Web research of the makers' catalogues; each value is marked sourced (with its source) or inferred. The bearing-speed check of Bike motor v1 step 1 reads these limits.
 
-Sources: SKF = SKF Super-precision bearings catalogue 13383_2 EN (skf.com media hub, https://cdn.skfmediahub.skf.com/api/public/0901d19680495562/pdf_preview_medium/Super-precision_bearings_catalogue_-_13383_2_EN_pdf_preview_medium.pdf, product table p.~192 ff., designation system p.196-198, Table 39 p.192). NSK = https://www.nsk.com/engineering/30bnr19htynsump3-apn.html (NSK page for 30BNR19HTYNSUMP3, NOT the exact designation). Distributor (fallback): https://www.skdin.com/products/productid-7005 CD/HCP4A.
+Sources: SKF = SKF Super-precision bearings catalogue 13383_2 EN (skf.com media hub, https://cdn.skfmediahub.skf.com/api/public/0901d19680495562/pdf_preview_medium/Super-precision_bearings_catalogue_-_13383_2_EN_pdf_preview_medium.pdf, product table p.~192 ff., designation system p.196-198, Table 39 p.192). NSK = https://www.nsk.com/engineering/30bnr19htynsump3-apn.html (NSK page for 30BNR19HTYNSUMP3, NOT the exact designation). Update 2026-12-11: the exact designation's page, https://www.nsk.com/engineering/30bnr19htsump3-apn.html, gives 46 800 r/min grease and 72 800 r/min oil-air and lists preload codes EL, L and M (224 N) for DB and DF sets; `docs/r5-sources.md` section 11 uses it. Distributor (fallback): https://www.skdin.com/products/productid-7005 CD/HCP4A.
 
 | Item | SKF 7005 CD/HCP4A | NSK 30BNR19HTSUMP3 | SKF 7006 CD/HCP4A |
 |---|---|---|---|

@@ -837,9 +837,13 @@ def rate_context(ctx: ThermalContext, *, em_budget: UncertaintyBudget | None = N
         notes.append("rotor temperature unknown (no steady state): no gap closure")
     else:
         stator = load_material(machine.materials.stator)
-        hot = [r for r in worst if math.isfinite(r.rotor_c) and math.isfinite(r.bore_c)]
+        def finite(r):
+            return all(math.isfinite(t) for t in (r.rotor_c, r.bore_c, r.rotor_peak_c, r.bore_peak_c))
+        hot = [r for r in worst if finite(r)]
         if len(hot) < len(worst):
-            notes.append("gap closure: speeds without a steady state are left out of the hottest-set choice")
+            gone = ", ".join(f"{r.rpm:.0f}" for r in worst if not finite(r))
+            notes.append(f"gap closure: no steady or peak temperature at {gone} r/min, so those speeds are not covered "
+                         f"and the gap check cannot pass")
         gaps = gap_cases(machine, rotor, stator, req.max_speed_rpm, hot or [last])
         notes.append(f"gap closure: centrifugal growth raised by 1/(1 - {GROWTH_LOW}) for the FE comparison")
     coeffs_top = at(speeds[-1], frozenset(ROWS))[0]
