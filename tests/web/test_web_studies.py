@@ -419,3 +419,10 @@ def test_bike_preset_has_three_coolings_and_boost(client):
 def test_bad_boost_gives_422(client):
     req = {**SPEC["requirements"], "boost": {"power_w": -1.0, "bus_voltage_v": 355.0, "duration_s": 10.0}}
     assert client.post("/api/studies", json={**SPEC, "requirements": req}).status_code == 422
+
+
+def test_bike_preset_posted_back_keeps_every_cooling(client):
+    """The Generate form sends the preset's coolings back as it got them; the study must keep all three."""
+    spec = client.get("/api/studies/presets/bike").json()["spec"]
+    sid = _created(client, spec)
+    assert client.get(f"/api/studies/{sid}").json()["spec"]["coolings"] == spec["coolings"]
