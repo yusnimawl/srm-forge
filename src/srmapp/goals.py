@@ -6,8 +6,9 @@ The goal points are those of spec 7.2: base speed with the required peak torque 
 power. At each point the drive model's least-copper stroke is taken at EM torque = required x (1 + `RATED_ALLOWANCE`)
 (the allowance stands in for the loss torque), first with no coupling (`drive.coupled.uncoupled_on_map`, no field
 solve) and then, on the stacks chosen for it, with every phase solved at once (`drive.coupled.coupled_on_map`). The
-coupling factor of a point, (coupled - uncoupled) / uncoupled mean shaft torque, scales the envelope torque at base and
-the envelope power at top (C4). Under `couple = "pareto"` only the stacks on the cross-section's Pareto set before
+coupling of a point is reported as (coupled - uncoupled) / uncoupled mean shaft torque; the envelope torque at base and
+the envelope power at top are EM numbers, so they are scaled by the same change over the uncoupled EM torque (shaft
+plus the loss torque), `em_coupling` (C4). Under `couple = "pareto"` only the stacks on the cross-section's Pareto set before
 coupling get their own coupled strokes; the others carry the factor of the nearest coupled stack (C3)."""
 from __future__ import annotations
 
@@ -61,8 +62,10 @@ class GoalSettings(BaseModel):
 
 @dataclass(frozen=True)
 class PointGoal:
-    """One goal point of one stack: shaft torques in N·m, ripples (max - min) / mean of shaft torque. The coupled
-    fields are NaN where the stack has no coupled stroke of its own."""
+    """One goal point of one stack: shaft torques in N·m, ripples (max - min) / mean of shaft torque.
+    `coupling_rel` is the change of the mean shaft torque over the uncoupled one, `coupling_em_rel` the same change
+    over the uncoupled EM torque (`em_coupling`). The coupled fields are NaN where the stack has no coupled stroke of
+    its own."""
     name: str                      # "base" or "top"
     rpm: float
     required_nm: float
@@ -71,6 +74,7 @@ class PointGoal:
     torque_coupled_nm: float = _NAN
     ripple_coupled: float = _NAN
     coupling_rel: float = _NAN
+    coupling_em_rel: float = _NAN
     passes: int = 0
     last_change: float = _NAN
     unsettled: bool = False
@@ -80,8 +84,9 @@ class PointGoal:
 @dataclass(frozen=True)
 class Goals:
     """The goal values of one swept stack. `torque_base_nm` is the envelope torque at base speed and `power_top_w`
-    the envelope power at top speed, each times 1 + its point's coupling factor (`coupling_rel_*`; the stack's own,
-    or that of the stack `coupling_from` names). `ripple` is the larger of `ripple_base` and `ripple_top` (coupled),
+    the envelope power at top speed, each times 1 + its point's EM coupling (`PointGoal.coupling_em_rel`; the
+    stack's own, or that of the stack `coupling_from` names); `coupling_rel_*` is the shaft-torque change shown
+    beside them. `ripple` is the larger of `ripple_base` and `ripple_top` (coupled),
     `ripple_uncoupled` the larger of the uncoupled two. `coupling_spread` is the largest difference of the coupling
     factor (base or top) between the cross-section's own coupled stacks, None with fewer than two.
     `i_ripple_limited_a` is the winding current the ripple rule left and `l_inc_min_h` the lowest incremental
@@ -139,6 +144,13 @@ def stack_values(stacks: Sequence[float], top: float, n: int) -> list[float]:
             out.append(s)
     out[-1] = float(top)
     return out
+
+
+def em_coupling(coupled_nm: float, uncoupled_nm: float, loss_nm: float) -> float:
+    """The coupled-minus-uncoupled mean shaft torque over the uncoupled EM torque (shaft plus `loss_nm`): the
+    relative change of the EM torque, which scales the EM envelope. NaN when the uncoupled EM torque is not positive."""
+    em = uncoupled_nm + loss_nm
+    return (coupled_nm - uncoupled_nm) / em if em > 0 else _NAN
 
 
 def _worst(x: float) -> float:
@@ -229,7 +241,9 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
                                       error=f"{type(exc).__name__}: {exc}")
                 continue
             got[name] = PointGoal(name, rpm, t, c.torque_uncoupled_nm, c.ripple_uncoupled, c.torque_coupled_nm,
-                                  c.ripple_coupled, c.coupling_rel, c.passes, c.last_change, c.unsettled)
+                                  c.ripple_coupled, c.coupling_rel,
+                                  em_coupling(c.torque_coupled_nm, c.torque_uncoupled_nm, u.loss_torque_nm),
+                                  c.passes, c.last_change, c.unsettled)
         coupled[k] = got
     rels = [[coupled[k][p].coupling_rel for k in own] for p in POINTS]
     spread = (max(float(np.nanmax(r) - np.nanmin(r)) if np.isfinite(r).any() else 0.0 for r in map(np.array, rels))
@@ -255,6 +269,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
         if k in coupled:
             pts = coupled[k]
             rel = {p: pts[p].coupling_rel for p in POINTS}
+            em = {p: pts[p].coupling_em_rel for p in POINTS}
             rip = {p: pts[p].ripple_coupled for p in POINTS}
             src, unsettled = "own", any(pts[p].unsettled for p in POINTS)
             passes = max(pts[p].passes for p in POINTS)
@@ -264,6 +279,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
         elif (j := nearest(k, own, stacks)) is not None:
             pts = coupled[j]
             rel = {p: pts[p].coupling_rel for p in POINTS}
+            em = {p: pts[p].coupling_em_rel for p in POINTS}
             rip = {p: ur[p] + pts[p].ripple_coupled - pts[p].ripple_uncoupled for p in POINTS}
             src, unsettled, passes = f"s{j}", any(pts[p].unsettled for p in POINTS), None
             why = f"coupling unsettled at s{j}" if unsettled else ""
@@ -271,13 +287,13 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
                     "cross-section's Pareto set before coupling")
             points_out = tuple(PointGoal(p, rpm, t, u[p].torque_nm, ur[p]) for p, rpm, t in points)
         else:
-            rel = {p: 0.0 for p in POINTS}
+            rel = em = {p: 0.0 for p in POINTS}
             rip = dict(ur)
             src, unsettled, passes, why = "", False, None, ""
             points_out = tuple(PointGoal(p, rpm, t, u[p].torque_nm, ur[p]) for p, rpm, t in points)
         env = e.envelope
-        torque = float(env.torque[_base_index(env, req)]) * (1 + rel["base"])
-        power = float(env.power[-1]) * (1 + rel["top"])
+        torque = float(env.torque[_base_index(env, req)]) * (1 + em["base"])
+        power = float(env.power[-1]) * (1 + em["top"])
         if not why and not torque >= margin * req.peak_torque_nm:
             why = "coupled torque"
         if not why and not power >= margin * req.peak_power_w:

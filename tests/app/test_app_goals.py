@@ -45,10 +45,25 @@ def test_zero_coupling_keeps_the_envelope_and_the_uncoupled_ripple(plain):
     assert (e.torque_ratio, e.power_ratio, e.mass_kg, e.winding) == (plain.torque_ratio, plain.power_ratio, plain.mass_kg, plain.winding)
 
 
-def test_coupling_factor_scales_torque_power_and_ripple():
+def test_em_coupling_is_the_change_over_the_em_torque():
+    # shaft 9.5 coupled against 10 uncoupled with 1.2 loss torque: EM 10.7 against 11.2
+    assert gl.em_coupling(9.5, 10.0, 1.2) == pytest.approx(-0.5 / 11.2, rel=1e-15)
+    assert gl.em_coupling(10.0, 10.0, 1.2) == 0.0
+    assert math.isnan(gl.em_coupling(1.0, -1.2, 1.2))
+
+
+def test_coupling_factor_scales_the_em_envelope_by_the_em_change():
     e0, e = evaluate_with(factor=0.0), evaluate_with(factor=-0.05, ripple_factor=1.5)
-    assert e.goals.torque_base_nm == pytest.approx(e0.goals.torque_base_nm * 0.95, rel=1e-12)
-    assert e.goals.power_top_w == pytest.approx(e0.goals.power_top_w * 0.95, rel=1e-12)
+    base, top = e.goals.points
+    # the stand-in's shaft torque is the uncoupled one x 0.95; the envelope is EM torque, so it moves by the
+    # same N·m over the uncoupled EM torque (shaft + 12 % of the required as the loss torque)
+    for p, loss in ((base, 0.12 * 3.2), (top, 0.12 * 1000.0 / (6000 * 2 * math.pi / 60))):
+        assert p.coupling_rel == -0.05
+        assert p.coupling_em_rel == pytest.approx(-0.05 * p.torque_uncoupled_nm / (p.torque_uncoupled_nm + loss),
+                                                  rel=1e-12)
+    assert e.goals.coupling_rel_base == -0.05 and e.goals.coupling_rel_top == -0.05   # shown as shaft change
+    assert e.goals.torque_base_nm == pytest.approx(e0.goals.torque_base_nm * (1 + base.coupling_em_rel), rel=1e-12)
+    assert e.goals.power_top_w == pytest.approx(e0.goals.power_top_w * (1 + top.coupling_em_rel), rel=1e-12)
     assert e.goals.ripple == pytest.approx(1.5 * e0.goals.ripple, rel=1e-12)
     assert e.goals.ripple_uncoupled == e0.goals.ripple_uncoupled
 
@@ -57,7 +72,10 @@ def test_coupled_torque_below_the_margin_makes_the_design_infeasible():
     e0 = evaluate_with(factor=0.0)
     assert e0.feasible
     worst = min(e0.goals.torque_base_nm / 3.2, e0.goals.power_top_w / 1000.0)
-    e = evaluate_with(factor=0.99 / worst - 1)        # coupled worst ratio 0.99 at margin 1.0
+    # a shaft factor whose EM change brings the worse goal ratio to 0.99 at margin 1.0 (or below, at the other point)
+    loss = (0.12 * 3.2, 0.12 * 1000.0 / (6000 * 2 * math.pi / 60))
+    scale = max((p.torque_uncoupled_nm + x) / p.torque_uncoupled_nm for p, x in zip(e0.goals.points, loss))
+    e = evaluate_with(factor=(0.99 / worst - 1) * scale)
     assert not e.feasible and not e.goals.meets
     assert e.goals.reason in ("coupled torque", "coupled power") and "stage-2 goals: coupled" in e.error
 
