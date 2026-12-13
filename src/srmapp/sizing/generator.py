@@ -77,6 +77,12 @@ def _stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
     return top
 
 
+def stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
+    """The longest stack a design of this cross-section may have: 1.2 x outer diameter, or less so that stack plus both
+    end windings stay within `max_length` (the top of the stack range of `sample_candidates`)."""
+    return _stack_top(machine.model_copy(update={"stack_length": 1.2 * machine.stator_outer_diameter}), max_length)
+
+
 def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POLE_SETS,
                       materials: RegionMaterials = RegionMaterials(),
                       preset: Literal["screening", "full"] = "full", stack_solve: bool = False) -> tuple[list[Candidate], dict[str, int]]:

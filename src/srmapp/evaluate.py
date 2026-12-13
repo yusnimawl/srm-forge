@@ -25,10 +25,10 @@ from .drive.envelope import Envelope
 from .limits import Limit, gap_limit, hard_limits
 from .requirements import Requirements
 from .sizing.estimates import active_length, active_mass, active_volume, J_LIMIT, J_PEAK, J_PEAK_SCREEN, coil_side_area, peak_cap_text
-from .sizing.generator import Candidate
+from .sizing.generator import Candidate, stack_top
 from .sizing.stage1 import Stage1
 from .sizing.winding import DENSITY_MAX_TURNS, Winding
-from .goals import GoalSettings, Goals, SolveFactory, stack_goals
+from .goals import GoalSettings, Goals, SolveFactory, stack_goals, stack_values
 from .stack import at_stack, lower_stack, solve_stack
 from .turns import END_IMAGE_FACTOR, _envelope, ripple_note, ScanCancelled, ScanPoint, choose_turns, requirement_ratios, rescale_turns, restack, speed_grid, turns_scale  # noqa: F401
 
@@ -254,10 +254,32 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     finish = dict(req=req, cap=cap, j_limit=j_limit, j_peak=j_peak, max_turns=max_turns, thermal=thermal,
                   loss_only=loss_only, n_speeds=n_speeds, solver=solver, workers=workers, cache_dir=cache_dir,
                   cancel=cancel, thermal_progress=thermal_progress, fields_out=fields_out, rate_failed=rate_failed)
+    stacks = [machine.stack_length]
+    if goals is not None:
+        stacks = stack_values(stacks, stack_top(raw_machine, req.max_length_m), goals.stacks)
+        if len(stacks) > 1:
+            notes.append(f"stack sweep 1 of {len(stacks)}: {machine.stack_length * 1e3:.1f} mm")
     first = _finish(candidate, stage, design, machine, result, l_end, choice, notes, **finish)
-    if goals is None:
+    if goals is None or first.status == "cancelled":
         return first
     evals, machines, results = [first], [machine], [result]
+    try:
+        for k, s in enumerate(stacks[1:], 1):
+            m_k, r_k, c_k = at(s)
+            d_k = ref.model_copy(update={"machine": m_k})
+            e_k = _finish(dataclasses.replace(candidate, design=d_k), dataclasses.replace(base_stage, mass=active_mass(m_k)),
+                          d_k, m_k, r_k, end_winding_inductance(m_k, image_factor=END_IMAGE_FACTOR), c_k,
+                          [f"stack sweep {k + 1} of {len(stacks)}: {s * 1e3:.1f} mm"], **finish)
+            if e_k.status == "cancelled":
+                return e_k
+            evals.append(e_k)
+            machines.append(m_k)
+            results.append(r_k)
+    except ScanCancelled:
+        return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
+    except Exception as exc:  # batch boundary, as for the map
+        _log.exception("stack sweep of candidate %s failed", candidate.id)
+        return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
     try:
         g = stack_goals(evals, machines, results, raw, ref, req, margin, goals, cross_section=candidate.id,
                         solver=solver, workers=workers, cache_dir=cache_dir, cancel=cancel, coupled_solve=coupled_solve)

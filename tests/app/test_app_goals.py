@@ -3,88 +3,25 @@ stroke by a known coupling factor, so the bookkeeping (goal torque, power and ri
 reasons, the current headroom) is checked against hand numbers without a field solve."""
 import dataclasses
 import math
-from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
 import pytest
 from conftest import make_8_6
-from map_fixtures import inductance, synthetic_map
+from goal_fixtures import candidate, evaluate_with, make_req, raw_map, run_eval
 
 from srmapp import goals as gl
-from srmapp.evaluate import evaluate_stage2
-from srmapp.requirements import Requirements
-from srmapp.sizing.generator import Candidate
 from srmapp.sizing.stage1 import stage1
-from srmapp.turns import choose_turns, lowest_l_inc, ripple_half
-from srmcore.model.design import Design, MeshSettings
-
-GOALS1 = gl.GoalSettings(stacks=1)
-MAX_TURNS = 6
-
-
-def _req(**kw):
-    values = dict(peak_power_w=1000.0, peak_torque_nm=3.2, base_speed_rpm=3000.0, max_speed_rpm=6000.0)
-    values.update(kw)
-    return Requirements(**values)
-
-
-def _cand():
-    return Candidate("c0", Design(machine=make_8_6(), mesh=MeshSettings(preset="screening")))
-
-
-def _fake_coupled(factor=0.0, ripple_factor=1.0, unsettled=False, error=None, calls=None):
-    """A stand-in for `coupled_on_map`: the uncoupled stroke with its torque times 1 + factor."""
-    def coupled(wm, m, bus, r, limit, rpm, t, solve, angles, *, allowance, max_passes):
-        if calls is not None:
-            calls.append((m.stack_length, rpm))
-        if error is not None:
-            raise error
-        u = gl.uncoupled_on_map(wm, m, bus, r, limit, rpm, t, angles, allowance=allowance)
-        return SimpleNamespace(torque_uncoupled_nm=u.torque_nm, ripple_uncoupled=u.ripple,
-                               torque_coupled_nm=u.torque_nm * (1 + factor), ripple_coupled=u.ripple * ripple_factor,
-                               coupling_rel=factor, passes=2, last_change=0.001, unsettled=unsettled)
-    return coupled
-
-
-_SCANS = {}
-
-
-def _scan(result, machine, req, **kw):
-    """The winding scan, once per (stack, requirements): the goal tests vary only the coupled stand-in."""
-    key = (machine.stack_length, req.model_dump_json())
-    if key not in _SCANS:
-        _SCANS[key] = choose_turns(result, machine, req, **kw)
-    return _SCANS[key]
-
-
-def _raw(stage):
-    """The synthetic map with an incremental inductance on the excited column (the ripple rule needs one)."""
-    r = synthetic_map(n_angles=24, currents=np.linspace(0.0, stage.i_map, 9))
-    l_inc = np.full(r.l_inc.shape, np.nan)
-    l_inc[..., r.circuits.index(r.excited)] = inductance(r.angles)[:, None] + 0 * r.currents[None, :]
-    return dataclasses.replace(r, l_inc=l_inc)
-
-
-def _run(req, **kw):
-    stage = stage1(req, make_8_6())
-    raw = _raw(stage)
-    with mock.patch("srmapp.evaluate.build_map", return_value=raw), mock.patch("srmapp.evaluate.choose_turns", _scan):
-        return evaluate_stage2(_cand(), req, stage, max_turns=MAX_TURNS, thermal=False, margin=1.0, **kw)
-
-
-def _evaluate(req=None, goals=GOALS1, **fake):
-    with mock.patch("srmapp.goals.coupled_on_map", side_effect=_fake_coupled(**fake)):
-        return _run(req or _req(), goals=goals, coupled_solve=lambda *a: None)
+from srmapp.turns import lowest_l_inc, ripple_half
 
 
 @pytest.fixture(scope="module")
 def plain():
-    return _run(_req())
+    return run_eval(make_req())
 
 
 def test_goal_points_are_base_torque_and_top_power():
-    (b, rb, tb), (t, rt, tt) = gl.goal_points(_req())
+    (b, rb, tb), (t, rt, tt) = gl.goal_points(make_req())
     assert (b, rb, tb) == ("base", 3000.0, 3.2)
     assert (t, rt) == ("top", 6000.0) and tt == pytest.approx(1000.0 / (6000 * 2 * math.pi / 60))
 
@@ -94,7 +31,7 @@ def test_no_goals_is_the_plain_evaluation(plain):
 
 
 def test_zero_coupling_keeps_the_envelope_and_the_uncoupled_ripple(plain):
-    e = _evaluate(factor=0.0)
+    e = evaluate_with(factor=0.0)
     g = e.goals
     assert e.id == "c0-s0" and g.cross_section == "c0" and g.stack_index == 0 and e.sweep == ()
     at_base = int(np.argmin(np.abs(e.envelope.speeds_rpm - 3000.0)))
@@ -107,7 +44,7 @@ def test_zero_coupling_keeps_the_envelope_and_the_uncoupled_ripple(plain):
 
 
 def test_coupling_factor_scales_torque_power_and_ripple():
-    e0, e = _evaluate(factor=0.0), _evaluate(factor=-0.05, ripple_factor=1.5)
+    e0, e = evaluate_with(factor=0.0), evaluate_with(factor=-0.05, ripple_factor=1.5)
     assert e.goals.torque_base_nm == pytest.approx(e0.goals.torque_base_nm * 0.95, rel=1e-12)
     assert e.goals.power_top_w == pytest.approx(e0.goals.power_top_w * 0.95, rel=1e-12)
     assert e.goals.ripple == pytest.approx(1.5 * e0.goals.ripple, rel=1e-12)
@@ -115,24 +52,24 @@ def test_coupling_factor_scales_torque_power_and_ripple():
 
 
 def test_coupled_torque_below_the_margin_makes_the_design_infeasible():
-    e0 = _evaluate(factor=0.0)
+    e0 = evaluate_with(factor=0.0)
     assert e0.feasible
     worst = min(e0.goals.torque_base_nm / 3.2, e0.goals.power_top_w / 1000.0)
-    e = _evaluate(factor=0.99 / worst - 1)        # coupled worst ratio 0.99 at margin 1.0
+    e = evaluate_with(factor=0.99 / worst - 1)        # coupled worst ratio 0.99 at margin 1.0
     assert not e.feasible and not e.goals.meets
     assert e.goals.reason in ("coupled torque", "coupled power") and "stage-2 goals: coupled" in e.error
 
 
 def test_unsettled_and_failed_solves_are_infeasible_with_their_reason():
-    e = _evaluate(unsettled=True)
+    e = evaluate_with(unsettled=True)
     assert not e.feasible and e.goals.reason == "coupling unsettled at base" and e.goals.coupling_unsettled
-    e = _evaluate(error=ValueError("point did not converge"))
+    e = evaluate_with(error=ValueError("point did not converge"))
     assert not e.feasible and e.goals.reason == "coupled solve failed at base"
     assert "point did not converge" in e.goals.points[0].error
 
 
 def test_cancel_inside_a_coupled_stroke_cancels_the_evaluation():
-    e = _evaluate(error=InterruptedError("stroke solve cancelled"))
+    e = evaluate_with(error=InterruptedError("stroke solve cancelled"))
     assert e.status == "cancelled"
 
 
@@ -142,17 +79,17 @@ def test_no_stroke_at_a_goal_point_fails_the_hard_minimum():
     def none_at_top(wm, m, bus, r, limit, rpm, *a, **k):
         return None if rpm == 6000.0 else real(wm, m, bus, r, limit, rpm, *a, **k)
     with mock.patch("srmapp.goals.uncoupled_on_map", none_at_top):
-        e = _evaluate()
+        e = evaluate_with()
     assert e.status == "ok" and not e.feasible
     assert not e.goals.meets and e.goals.reason == "no stroke at top" and math.isnan(e.goals.torque_base_nm)
 
 
 def test_current_headroom_is_the_ripple_limited_current_and_its_inductance():
-    req = _req(phase_current_a=110.0, switching_frequency_hz=400_000.0)
-    e = _evaluate(req=req)
+    req = make_req(phase_current_a=110.0, switching_frequency_hz=400_000.0)
+    e = evaluate_with(req=req)
     g, w = e.goals, e.winding
     assert g.i_ripple_limited_a == w.current < 110.0
-    raw = _raw(stage1(req, make_8_6()))
+    raw = raw_map(stage1(req, make_8_6()))
     from srmapp.turns import END_IMAGE_FACTOR
     from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
     m = make_8_6()
@@ -162,7 +99,7 @@ def test_current_headroom_is_the_ripple_limited_current_and_its_inductance():
 
 
 def test_goal_angles_snap_to_the_band_pitch():
-    d = _cand().design
+    d = candidate().design
     a = gl.goal_angles(d, 60)
     assert 0 < len(a) <= 60 and np.all(np.diff(a) > 0) and a[-1] < 2 * math.pi / d.machine.n_rotor_poles
 
