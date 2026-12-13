@@ -4,11 +4,15 @@ ripple and the current that the drive model (phase A alone, phases summed) repor
 The setup is evaluated as the web Evaluate does it, without the thermal rating (map at the reference turns, winding
 choice). Then at two points, base speed with the required peak torque and top speed with the required peak power
 (torque = P / omega), the least-copper stroke of the chosen winding is solved with every phase excited at once
-(`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to 4 passes). Torques are shaft torques: the stroke is
-asked for 1.12 x the required torque and the constant 0.12 x required is taken off (builder's call B11).
+(`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to 4 passes, each phase re-run with its own mutual
+flux). Torques are shaft torques: the stroke is asked for 1.12 x the required torque and the constant 0.12 x
+required is taken off (builder's call B11). The stack is the evaluated one.
 
 Columns: drive = the drive model's own torque; uncoupled = the map's torque at the stroke angles, phases summed;
-first = coupled at the drive model's currents (no re-run); coupled = after the passes; rel = coupled / uncoupled - 1.
+first = coupled at the drive model's currents (no re-run); coupled = after the passes; rel = coupled / uncoupled - 1;
+Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS current. A second table gives each
+phase's coupled RMS current and the mutual-flux asymmetry (the largest difference between a phase's mutual flux, moved
+to phase A's angle, and phase A's own, over phase A's peak flux).
 With --uncoupled-fe, phase A alone is also solved and summed over the phases: uncoupled minus that is the map's
 interpolation error, not coupling.
 
@@ -69,6 +73,7 @@ def _row(name, c):
             "coupled_nm": c.torque_coupled_nm, "coupling_rel": c.coupling_rel,
             "ripple_uncoupled": c.ripple_uncoupled, "ripple_coupled": c.ripple_coupled,
             "i_rms_uncoupled_a": c.i_rms_uncoupled, "i_rms_a": c.i_rms, "i_peak_a": c.i_peak,
+            "i_rms_phases_a": [float(x) for x in c.i_rms_phases],
             "passes": c.passes, "last_change": c.last_change, "unsettled": c.unsettled,
             "mutual_asymmetry": c.mutual_asymmetry, "theta_on": c.theta_on, "theta_off": c.theta_off,
             "current_limit_a": c.current_limit}
@@ -118,6 +123,12 @@ def main() -> None:
               f"{100 * r['coupling_rel']:7.2f} {r['ripple_uncoupled']:6.3f} {r['ripple_coupled']:6.3f} "
               f"{r['i_rms_uncoupled_a']:7.1f} {r['i_rms_a']:7.1f} {r['passes']:4d} {100 * r['last_change']:6.2f}"
               + ("  UNSETTLED" if r["unsettled"] else ""))
+    q = inputs.design.machine.n_phases
+    print(f"{'point':5} " + " ".join(f"{'Irms ' + 'ABCDEFGH'[j]:>7}" for j in range(q)) + f" {'asym %':>7}")
+    for r in rows:
+        if r["reached"]:
+            print(f"{r['point']:5} " + " ".join(f"{x:7.3f}" for x in r["i_rms_phases_a"])
+                  + f" {100 * r['mutual_asymmetry']:7.2f}")
     if args.json:
         args.json.write_text(json.dumps({
             "setup": str(args.setup), "srmapp": srmapp.__version__, "srmcore": srmcore.__version__,

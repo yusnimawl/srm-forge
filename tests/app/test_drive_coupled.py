@@ -57,7 +57,11 @@ def test_no_mutual_flux_gives_no_coupling_in_one_pass(rpm):
     c = _run(rpm, _fake(rpm, req), req)
     assert c.passes == 1 and c.last_change == 0.0 and not c.unsettled
     assert c.coupling_rel == 0.0 and c.torque_coupled_nm == c.torque_uncoupled_nm
-    assert c.i_rms == c.i_rms_uncoupled and np.all(c.mutual_flux == 0.0)
+    assert c.i_rms == c.i_rms_uncoupled and np.all(c.mutual_flux == 0.0) and np.all(c.mutual == 0.0)
+    # every phase carries phase A's current shifted by its stroke angle (15 of the 60 stroke angles)
+    for j in range(MACHINE.n_phases):
+        np.testing.assert_allclose(c.currents[:, j], np.roll(c.current, 15 * j), rtol=0, atol=1e-12 * c.i_peak)
+    np.testing.assert_allclose(c.i_rms_phases, c.i_rms, rtol=1e-12)
     assert c.ripple_coupled == c.ripple_uncoupled and c.torque_first_pass_nm == c.torque_coupled_nm
 
 
@@ -123,6 +127,54 @@ def test_symmetric_mutual_flux_has_no_asymmetry():
     req = _required(rpm)
     c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req)
     assert c.mutual_asymmetry < 1e-9
+
+
+def _per_phase(m, x):
+    """Neighbour mutual flux m·(i_{j-1} + i_{j+1}) scaled by 1 + x on phase B and 1 - x on phase D."""
+    scale = np.array([1.0, 1.0 + x, 1.0, 1.0 - x])
+    return lambda a, i: m * (np.roll(i, 1, axis=1) + np.roll(i, -1, axis=1)) * scale
+
+
+def _phase_frame(values, j):
+    """Phase j's trace at the stroke angles moved to phase A's frame on the drive table angles."""
+    grid = np.linspace(0, TAU, drive.N_THETA)
+    return np.interp(grid + j * TAU / 4, ANGLES, values, period=TAU)
+
+
+def test_phase_dependent_mutual_flux_gives_each_phase_its_own_current():
+    rpm, m = 6000.0, 2e-4
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(m, 0.5)), req)
+    assert 1 < c.passes <= cp.MAX_PASSES and not c.unsettled and c.last_change < cp.COUPLING_TOL
+    assert c.mutual_asymmetry > 0.01
+    assert c.currents.shape == (ANGLES.size, 4) and c.mutual.shape == (ANGLES.size, 4)
+    np.testing.assert_array_equal(c.current, c.currents[:, 0])
+    np.testing.assert_array_equal(c.mutual_flux, c.mutual[:, 0])
+    assert c.i_rms == c.i_rms_phases.max() and c.i_peak == np.abs(c.currents).max()
+    # more aiding mutual flux raises the current of a symmetric run, so phase B (more) rises above A and D (less)
+    # falls below it
+    lo = _run(rpm, _fake(rpm, req, mutual=_neighbours(m)), req)
+    hi = _run(rpm, _fake(rpm, req, mutual=_neighbours(1.5 * m)), req)
+    assert hi.i_rms > lo.i_rms
+    rms_a, rms_b, _, rms_d = c.i_rms_phases
+    assert rms_b > rms_a * (1 + 1e-3) and rms_d < rms_a * (1 - 1e-3)
+    # the settled state reproduces itself: each phase's re-run with its own mutual flux moves it by less than the
+    # tolerance
+    capped = drive.capped_map(RESULT, LIMIT)
+    table = np.arange(drive.N_THETA - 1) * TAU / (drive.N_THETA - 1)
+    for j in range(4):
+        again = drive.fixed_stroke(capped, MACHINE, VOLTS, R, rpm, c.theta_on, c.theta_off, c.current_limit,
+                                   flux_offset=_phase_frame(c.mutual[:, j], j))
+        back = np.interp(ANGLES - j * TAU / 4, table, again.current, period=TAU)
+        assert again.valid
+        assert np.sqrt(np.mean((back - c.currents[:, j]) ** 2)) / c.i_rms_phases[j] < 2 * cp.COUPLING_TOL
+
+
+def test_symmetric_mutual_flux_keeps_the_phases_equal():
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(2e-4, 0.0)), req)
+    np.testing.assert_allclose(c.i_rms_phases, c.i_rms_phases[0], rtol=1e-12)
 
 
 def test_out_of_reach_returns_none():
