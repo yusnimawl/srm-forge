@@ -1,0 +1,194 @@
+"""Coupled stroke on a synthetic map with an injected all-phase solve (no FE): the own-flux tables plus a known
+mutual flux, so the iteration, the shaft-torque bookkeeping and the scaling are checked against hand numbers."""
+import math
+
+import numpy as np
+import pytest
+from conftest import make_8_6
+from map_fixtures import synthetic_map
+
+from srmapp.drive import coupled as cp
+from srmapp.drive import envelope as drive
+from srmapp.sizing.winding import Winding
+from srmapp.stack import RATED_ALLOWANCE
+from srmapp.turns import END_IMAGE_FACTOR, rescale_turns, turns_scale
+from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
+from srmcore.maps.stroke import StrokeValues
+from srmcore.model.design import Design, MeshSettings
+
+MACHINE = make_8_6()
+TAU = 2 * math.pi / MACHINE.n_rotor_poles
+VOLTS, R, LIMIT = 100.0, 0.1, 20.0
+RESULT = synthetic_map(n_angles=24, psi_sat=0.04)
+ANGLES = np.arange(60) * TAU / 60
+
+
+def _required(rpm, share=0.5):
+    env = drive.envelope(RESULT, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+    return share * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
+
+
+def _fake(rpm, required, mutual=lambda a, i: 0.0, torque_factor=1.0, calls=None):
+    """An all-phase solve: the map's own flux of every phase plus `mutual(angles, currents)`, and the map's summed
+    torque times `torque_factor`."""
+    capped = drive.capped_map(RESULT, LIMIT)
+    first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, required * (1 + RATED_ALLOWANCE))
+    t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
+
+    def solve(angles, currents, start):
+        if calls is not None:
+            calls.append((currents.copy(), start))
+        psi, torque = cp.map_values(t, angles, currents)
+        return StrokeValues(angles, psi + mutual(angles, currents), torque * torque_factor, np.zeros((len(angles), 3)))
+    return solve
+
+
+def _neighbours(m):
+    return lambda a, i: m * (np.roll(i, 1, axis=1) + np.roll(i, -1, axis=1))
+
+
+def _run(rpm, solve, required, **kw):
+    return cp.coupled_on_map(RESULT, MACHINE, VOLTS, R, LIMIT, rpm, required, solve, ANGLES, **kw)
+
+
+@pytest.mark.parametrize("rpm", [3000.0, 9000.0])
+def test_no_mutual_flux_gives_no_coupling_in_one_pass(rpm):
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req), req)
+    assert c.passes == 1 and c.last_change == 0.0 and not c.unsettled
+    assert c.coupling_rel == 0.0 and c.torque_coupled_nm == c.torque_uncoupled_nm
+    assert c.i_rms == c.i_rms_uncoupled and np.all(c.mutual_flux == 0.0)
+    assert c.ripple_coupled == c.ripple_uncoupled and c.torque_first_pass_nm == c.torque_coupled_nm
+
+
+def test_constant_mutual_flux_leaves_the_current():
+    # Only the change of the mutual flux along the stroke enters the voltage equation.
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req, mutual=lambda a, i: 3e-3), req)
+    assert c.passes == 1 and c.last_change < 1e-12 and abs(c.coupling_rel) < 1e-12
+    np.testing.assert_allclose(c.mutual_flux, 3e-3, rtol=1e-12)
+
+
+def test_shaft_torque_takes_the_constant_loss_torque_off():
+    rpm, eps = 6000.0, 0.03
+    req = _required(rpm)
+    base = _run(rpm, _fake(rpm, req), req)
+    c = _run(rpm, _fake(rpm, req, torque_factor=1 + eps), req)
+    assert c.em_nm == pytest.approx(req * (1 + RATED_ALLOWANCE), rel=1e-15)
+    assert c.loss_torque_nm == pytest.approx(req * RATED_ALLOWANCE, rel=1e-15)
+    em_mean = base.torque_uncoupled_nm + base.loss_torque_nm
+    assert c.coupling_rel == pytest.approx(eps * em_mean / base.torque_uncoupled_nm, rel=1e-10)
+    np.testing.assert_allclose(c.torque, (base.torque_uncoupled + base.loss_torque_nm) * (1 + eps) - c.loss_torque_nm,
+                               rtol=1e-12)
+    assert c.ripple_coupled == pytest.approx(cp.ripple(c.torque), rel=1e-15)
+    assert c.torque_drive_nm >= req - 1e-12      # the drive's own stroke meets the EM torque on its table
+
+
+def test_mutual_flux_moves_the_current_and_settles():
+    rpm = 6000.0
+    req = _required(rpm)
+    calls = []
+    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4), calls=calls), req)
+    assert 1 < c.passes <= cp.MAX_PASSES and not c.unsettled and c.last_change < cp.COUPLING_TOL
+    assert c.i_rms != c.i_rms_uncoupled and abs(c.coupling_rel) > 1e-3
+    # later passes start from the previous pass's node vectors
+    assert calls[0][1] is None and all(s is not None for _, s in calls[1:])
+    # the settled current reproduces itself: one more re-run with its mutual flux moves it by less than the tolerance
+    capped = drive.capped_map(RESULT, LIMIT)
+    offset = np.interp(np.linspace(0, TAU, drive.N_THETA), ANGLES, c.mutual_flux, period=TAU)
+    again = drive.fixed_stroke(capped, MACHINE, VOLTS, R, rpm, c.theta_on, c.theta_off, c.current_limit,
+                               flux_offset=offset)
+    back = np.interp(ANGLES, np.arange(drive.N_THETA - 1) * TAU / (drive.N_THETA - 1), again.current, period=TAU)
+    assert np.sqrt(np.mean((back - c.current) ** 2)) / c.i_rms < 2 * cp.COUPLING_TOL
+
+
+def test_aiding_and_opposing_mutual_flux_move_torque_in_opposite_directions():
+    rpm = 6000.0
+    req = _required(rpm)
+    up = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req)
+    down = _run(rpm, _fake(rpm, req, mutual=_neighbours(-2e-4)), req)
+    assert up.coupling_rel > 0 > down.coupling_rel
+
+
+def test_unsettled_when_the_passes_run_out():
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req, max_passes=1)
+    assert c.passes == 1 and c.unsettled and c.last_change >= cp.COUPLING_TOL
+
+
+def test_symmetric_mutual_flux_has_no_asymmetry():
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req)
+    assert c.mutual_asymmetry < 1e-9
+
+
+def test_out_of_reach_returns_none():
+    assert _run(3000.0, lambda *a: None, 1e3) is None
+
+
+def test_uncoupled_fe_sums_the_phase_a_alone_solve():
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req), req, uncoupled_fe=True)
+    # the fake's phase-A-alone torque summed over the shifted phases is the map's uncoupled torque
+    assert c.torque_uncoupled_fe_nm == pytest.approx(c.torque_uncoupled_nm, rel=1e-9)
+
+
+def test_flux_offset_none_and_zero_are_identical():
+    capped = drive.capped_map(RESULT, LIMIT)
+    for rpm in (300.0, 6000.0, 12000.0):
+        first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, _required(rpm) * (1 + RATED_ALLOWANCE))
+        a = drive.fixed_stroke(capped, MACHINE, VOLTS, R, rpm, first.theta_on, first.theta_off, first.current_limit)
+        b = drive.fixed_stroke(capped, MACHINE, VOLTS, R, rpm, first.theta_on, first.theta_off, first.current_limit,
+                               flux_offset=np.zeros(drive.N_THETA))
+        assert np.array_equal(a.current, b.current) and np.array_equal(a.psi, b.psi)
+        assert a.torque_avg == b.torque_avg and a.i_rms == b.i_rms and a.psi_on == b.psi_on
+        assert np.array_equal(a.current, first.current) and a.torque_avg == first.torque_avg
+
+
+def test_flux_offset_shape_checked():
+    with pytest.raises(ValueError, match="flux_offset"):
+        drive.fixed_stroke(RESULT, MACHINE, VOLTS, R, 3000.0, 0.6, 0.9, LIMIT, flux_offset=np.zeros(5))
+
+
+REF = Design(machine=make_8_6().model_copy(update={"turns_per_pole": 10}), mesh=MeshSettings(preset="screening"))
+WINDING = Winding(turns=30, strands=1, copper_area=1e-6, current=8.0, resistance=0.2, copper_mass=1.0, wire=None,
+                  paths=2)
+
+
+def test_winding_map_is_the_stage_two_map():
+    raw = synthetic_map(n_angles=24)
+    expected = rescale_turns(with_end_winding(raw, end_winding_inductance(REF.machine, image_factor=END_IMAGE_FACTOR)),
+                             turns_scale(REF.machine, WINDING))
+    got = cp.winding_map(raw, REF, WINDING)
+    assert np.array_equal(got.psi, expected.psi) and np.array_equal(got.currents, expected.currents)
+    assert np.array_equal(got.torque_arkkio, expected.torque_arkkio)
+
+
+def test_fe_solve_scales_turns_stack_and_end_winding(monkeypatch):
+    target = REF.machine.model_copy(update={"stack_length": 1.5 * REF.machine.stack_length})
+    seen = {}
+
+    def fake_values(static, design, angles, currents, **kw):
+        seen["design"], seen["currents"] = design, currents
+        return StrokeValues(angles, np.full(currents.shape, 2e-3), np.full(len(angles), 0.4), None)
+
+    monkeypatch.setattr(cp, "stroke_values", fake_values)
+    solve = cp.fe_solve(None, REF, WINDING, target)
+    angles = np.array([0.1, 0.2])
+    currents = np.array([[1.0, 2.0, 0.0, 0.5], [3.0, 0.0, 1.0, 0.0]])
+    v = solve(angles, currents, None)
+    k = 30 / (2 * 10)
+    l_end = end_winding_inductance(target, image_factor=END_IMAGE_FACTOR)
+    assert seen["design"] is REF
+    np.testing.assert_allclose(seen["currents"], currents * k, rtol=1e-15)
+    np.testing.assert_allclose(v.psi, k * 1.5 * 2e-3 + k * k * l_end * currents, rtol=1e-14)
+    np.testing.assert_allclose(v.torque, 1.5 * 0.4, rtol=1e-15)
+
+
+def test_fe_solve_refuses_a_machine_that_differs_beyond_the_stack():
+    with pytest.raises(ValueError, match="stack_length"):
+        cp.fe_solve(None, REF, WINDING, REF.machine.model_copy(update={"air_gap": REF.machine.air_gap * 1.1}))
