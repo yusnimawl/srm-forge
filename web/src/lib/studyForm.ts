@@ -64,6 +64,7 @@ export function bikeToStudy(bike: Raw, name: string): StudySpec {
     speed: { wheel_rpm: bike.wheel_rpm as number, base_share: bike.base_share as number, ratios: bike.ratios as number[] },
     coolings: (bike.coolings ?? {}) as StudySpec["coolings"], seeds: (bike.seeds ?? [0]) as number[],
     settings: (bike.settings ?? {}) as Raw, finalists: (bike.finalists ?? 5) as number, margin: null,
+    rate: (bike.rate ?? true) as boolean,
   }
 }
 
