@@ -120,6 +120,54 @@ def _rms(x: np.ndarray) -> float:
     return float(np.sqrt(np.mean(np.square(x))))
 
 
+@dataclass(frozen=True, eq=False)
+class UncoupledStroke:
+    """The drive model's least-copper stroke at one point, read at the stroke angles with no coupling: every phase
+    carries phase A's current shifted by its stroke angle, and the torque is the map's torque of the phases summed.
+    `torque` is shaft torque (EM minus `loss_torque_nm`), `currents` the phase currents (n_t, q)."""
+    first: StrokeTrace
+    tables: object
+    angles: np.ndarray
+    currents: np.ndarray
+    torque: np.ndarray
+    em_nm: float
+    loss_torque_nm: float
+
+    @property
+    def torque_nm(self) -> float:
+        return float(np.mean(self.torque))
+
+    @property
+    def ripple(self) -> float:
+        return ripple(self.torque)
+
+
+def _phase_currents(traces, angles: np.ndarray, grid: np.ndarray, tau: float, q: int) -> np.ndarray:
+    """Phase currents (n_t, q) at the stroke angles from the per-phase traces in phase A's frame."""
+    return np.stack([np.interp(angles - j * tau / q, grid[:-1], traces[j], period=tau) for j in range(q)], axis=1)
+
+
+def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
+                     current_limit: float, rpm: float, required_nm: float, angles: np.ndarray, *,
+                     allowance: float = RATED_ALLOWANCE, n_theta: int = N_THETA) -> UncoupledStroke | None:
+    """The uncoupled stroke at shaft torque `required_nm` (EM torque = required x (1 + `allowance`)) on the chosen
+    winding's map `result`, capped at `current_limit`; no field solve. None when no stroke reaches the EM torque."""
+    if not required_nm > 0:
+        raise ValueError(f"required torque {required_nm} N·m must be positive")
+    angles = np.asarray(angles, dtype=float)
+    q, tau = machine.n_phases, 2 * math.pi / machine.n_rotor_poles
+    loss = required_nm * allowance
+    em = required_nm + loss
+    capped = capped_map(result, current_limit)
+    first: StrokeTrace | None = min_copper_stroke(capped, machine, bus_voltage, resistance, rpm, em, n_theta=n_theta)
+    if first is None:
+        return None
+    t = _tables(capped, tau, first.current_limit, n_theta)
+    i0 = _phase_currents([first.current] * q, angles, t.theta, tau, q)
+    _, unc = map_values(t, angles, i0)
+    return UncoupledStroke(first, t, angles, i0, unc - loss, em, loss)
+
+
 def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
                    current_limit: float, rpm: float, required_nm: float, solve: PhaseSolve, angles: np.ndarray, *,
                    allowance: float = RATED_ALLOWANCE, tol: float = COUPLING_TOL, max_passes: int = MAX_PASSES,
@@ -130,28 +178,23 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     pitch. Each phase's current is held in phase A's frame on the table angles (phase j's current at rotor angle θ is
     its trace at θ - j·τ/q) and re-run with phase A's table, firing angles and current limit. None when no stroke
     reaches the EM torque."""
-    if not required_nm > 0:
-        raise ValueError(f"required torque {required_nm} N·m must be positive")
     if max_passes < 1:
         raise ValueError("max_passes must be at least 1")
-    angles = np.asarray(angles, dtype=float)
-    q, tau = machine.n_phases, 2 * math.pi / machine.n_rotor_poles
-    loss = required_nm * allowance
-    em = required_nm + loss
-    capped = capped_map(result, current_limit)
-    first: StrokeTrace | None = min_copper_stroke(capped, machine, bus_voltage, resistance, rpm, em, n_theta=n_theta)
-    if first is None:
+    base = uncoupled_on_map(result, machine, bus_voltage, resistance, current_limit, rpm, required_nm, angles,
+                            allowance=allowance, n_theta=n_theta)
+    if base is None:
         return None
-    t = _tables(capped, tau, first.current_limit, n_theta)
+    angles = base.angles
+    q, tau = machine.n_phases, 2 * math.pi / machine.n_rotor_poles
+    loss, em, first, t = base.loss_torque_nm, base.em_nm, base.first, base.tables
+    capped = capped_map(result, current_limit)
     grid = t.theta                                   # n_theta table angles 0..tau
 
     def at_angles(traces):
-        """Phase currents (n_t, q) at the stroke angles from the per-phase traces in phase A's frame."""
-        return np.stack([np.interp(angles - j * tau / q, grid[:-1], traces[j], period=tau) for j in range(q)], axis=1)
+        return _phase_currents(traces, angles, grid, tau, q)
 
     cur = [first.current] * q                        # per phase, phase A's frame, table angles grid[:-1]
-    i0 = at_angles(cur)
-    _, unc = map_values(t, angles, i0)
+    i0 = base.currents
     start = None
     change, valid = float("nan"), True
     for p in range(1, max_passes + 1):
@@ -185,7 +228,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         alone[:, 0] = i0[:, 0]
         fe_unc = float(np.mean(_shift_sum(solve(angles, alone, None).torque, angles, tau, q))) - loss
     coupled = vals.torque - loss
-    uncoupled = unc - loss
+    uncoupled = base.torque
     c_mean, u_mean = float(np.mean(coupled)), float(np.mean(uncoupled))
     rms_phases = np.sqrt(np.mean(np.square(currents), axis=0))
     return CoupledStroke(

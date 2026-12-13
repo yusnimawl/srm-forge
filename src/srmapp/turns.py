@@ -187,6 +187,16 @@ def ripple_half(result: MapResult, machine: RadialSRMParams, w: Winding, req: Re
     return RIPPLE_HALF_SHARE * volts / (inductance * req.switching_frequency_hz), inductance
 
 
+def lowest_l_inc(result: MapResult, machine: RadialSRMParams, w: Winding, current: float) -> float:
+    """The lowest incremental inductance (H) the ripple rule takes at winding current `current` (free-air end
+    winding, the measured unaligned gap taken off; see `_ripple_inductance`); NaN when the map has none."""
+    try:
+        cur, low = _ripple_inductance(result, machine, w)
+    except ValueError:
+        return float("nan")
+    return float(_lower_inductance(cur, low, np.asarray(current)))
+
+
 def ripple_note(result: MapResult, machine: RadialSRMParams, w: Winding, req: Requirements,
                 j_peak: float) -> str | None:
     """The evaluation note for the ripple-limited winding `w`; None when no limit is set or it does not bind. It
