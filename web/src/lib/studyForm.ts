@@ -19,7 +19,7 @@ export type StudyFormValues = {
   speedMode: "sweep" | "one"
   baseRpm: string; topRpm: string
   wheelRpm: string; baseShare: string; ratios: string
-  jacket: boolean
+  coolings: string[]
   margin: number
   designs: string; seeds: string; shortlist: string; perPoleSet: string; mesh: "screening" | "full"; finalists: string
 }
@@ -50,7 +50,7 @@ export function specToForm(spec: StudySpec, stackTarget: number): StudyFormValue
     baseRpm: text(r.base_speed_rpm), topRpm: text(r.max_speed_rpm),
     wheelRpm: text(spec.speed?.wheel_rpm), baseShare: text(spec.speed?.base_share),
     ratios: spec.speed ? spec.speed.ratios.join(", ") : "",
-    jacket: "jacket" in spec.coolings,
+    coolings: Object.keys(spec.coolings),
     margin: spec.margin ?? stackTarget,
     designs: text(s.n_candidates), seeds: spec.seeds.join(", "), shortlist: text(s.shortlist), perPoleSet: text(s.per_pole_set),
     mesh: s.preset === "full" ? "full" : "screening", finalists: text(spec.finalists),
@@ -100,14 +100,15 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
   return {
     ...base, name: v.name, requirements, settings, finalists: num(v.finalists) as number, seeds: list(v.seeds),
     speed: v.speedMode === "sweep" ? { wheel_rpm: num(v.wheelRpm) as number, base_share: num(v.baseShare) as number, ratios: list(v.ratios) } : null,
-    coolings: v.jacket ? { jacket: base.coolings.jacket ?? {} } : {},
+    // the setups come from `base` unchanged, in its order: the first cooling runs the shared search
+    coolings: Object.fromEntries(Object.entries(base.coolings).filter(([k]) => v.coolings.includes(k))),
     margin: atTarget ? null : v.margin,
   }
 }
 
 /** The form field a server issue belongs to (the server checks `requirements` and `settings` as a whole, so those messages go to the bar), by the longest matching start of its `loc` (without the leading "body"). */
 const FIELD_OF: [string, keyof StudyFormValues][] = [
-  ["name", "name"], ["margin", "margin"], ["seeds", "seeds"], ["finalists", "finalists"], ["coolings", "jacket"],
+  ["name", "name"], ["margin", "margin"], ["seeds", "seeds"], ["finalists", "finalists"], ["coolings", "coolings"],
   ["speed.wheel_rpm", "wheelRpm"], ["speed.base_share", "baseShare"], ["speed.ratios", "ratios"],
 ]
 /** Fields inside the folded Budget section. */
@@ -145,5 +146,24 @@ export function checkForm(v: StudyFormValues): Errors {
   need(["seeds"], (t) => isList(t, true), "Enter whole numbers separated by commas.")
   if (v.speedMode === "sweep") need(["ratios"], (t) => isList(t, false), "Enter numbers separated by commas.")
   if (v.poleSets.length === 0) out.poleSets = "Tick at least one pole set."
+  if (v.coolings.length === 0) out.coolings = "Tick at least one cooling."
   return out
+}
+
+type Cooling = StudySpec["coolings"][string]
+const RIG: Record<string, string> = { nozzle_hairpin: "nozzle rig", shaft_spray: "shaft rig" }
+
+/** A cooling as the form names it: a label from its setup, and a hint for spray without a jacket (the model has no
+ *  direct stator cooling then, so it reads low). A setup with no `jacket` key has the default jacket. */
+export function coolingText(name: string, c: Cooling): { label: string; hint?: string } {
+  const raw = c as Record<string, unknown>
+  const jacket = !("jacket" in raw) || raw.jacket !== null
+  const spray = c.end_spray ? `end spray, ${RIG[c.end_spray.rig] ?? c.end_spray.rig}` : null
+  const parts = [jacket ? "Water jacket" : null, spray].filter(Boolean) as string[]
+  if (parts.length === 0) return { label: name }
+  const label = parts.join(" + ")
+  return {
+    label: label.charAt(0).toUpperCase() + label.slice(1),
+    hint: spray && !jacket ? "Spray only, no jacket: reads low against the real design." : undefined,
+  }
 }

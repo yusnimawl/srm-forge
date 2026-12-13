@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { errorMessage } from "@/lib/errorMessage"
 import { estimateText } from "@/lib/study"
 import {
-  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, checkForm, formToSpec, issuesByField, specToForm,
+  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, checkForm, coolingText, formToSpec, issuesByField, specToForm,
   type Errors, type StudyFormValues,
 } from "@/lib/studyForm"
 
@@ -146,8 +146,10 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   }
 
   const ratios = v.speedMode === "sweep" ? count(v.ratios) : 1
-  const runs = ratios * Math.max(1, +v.jacket) * count(v.seeds)
-  const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratios * Math.max(1, +v.jacket) * (Number(v.finalists) || 0), preset.rating_seconds)
+  // the search runs once per ratio and seed, shared by the coolings; the finalists are rated per cooling
+  const runs = ratios * count(v.seeds)
+  const ratings = ratios * Math.max(1, v.coolings.length) * (Number(v.finalists) || 0)
+  const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratings, preset.rating_seconds)
   const budgetLine = `${v.designs} designs per run, ${seedWords(v.seeds)}, ${v.mesh}, rate top ${v.finalists}`
   const e = (k: keyof StudyFormValues) => errors[k]
 
@@ -236,19 +238,25 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
           </Section>
 
           <Section title="Cooling">
-            <Field orientation="horizontal" className="min-h-11 items-center" data-invalid={e("jacket") ? true : undefined}>
-              <Checkbox id="cool-jacket" checked={v.jacket} aria-invalid={e("jacket") ? true : undefined}
-                aria-describedby={e("jacket") ? "jacket-error" : undefined} onCheckedChange={(on) => set("jacket", on)} />
-              <FieldLabel htmlFor="cool-jacket">Jacket</FieldLabel>
-            </Field>
-            {e("jacket") && <FieldError id="jacket-error">{e("jacket")}</FieldError>}
-            <Field orientation="horizontal" data-disabled className="items-start">
-              <Checkbox id="cool-spray" disabled aria-describedby="cool-spray-hint" />
-              <div className="flex flex-col gap-1">
-                <FieldLabel htmlFor="cool-spray">End spray</FieldLabel>
-                <FieldDescription id="cool-spray-hint">Refused: no oil data.</FieldDescription>
-              </div>
-            </Field>
+            <FieldSet data-invalid={e("coolings") ? true : undefined}>
+              <FieldLegend variant="label">Coolings to rate</FieldLegend>
+              {Object.entries(base.coolings).map(([name, setup], n) => {
+                const t = coolingText(name, setup)
+                const describedBy = [e("coolings") && "coolings-error", t.hint && `cooling-${n}-hint`].filter(Boolean).join(" ") || undefined
+                return (
+                  <Field key={name} orientation="horizontal" className="min-h-11 items-start">
+                    <Checkbox id={`cooling-${n}`} checked={v.coolings.includes(name)} aria-invalid={e("coolings") ? true : undefined}
+                      aria-describedby={describedBy}
+                      onCheckedChange={(on) => set("coolings", on ? [...v.coolings, name] : v.coolings.filter((c) => c !== name))} />
+                    <div className="flex flex-col gap-1">
+                      <FieldLabel htmlFor={`cooling-${n}`}>{t.label}</FieldLabel>
+                      {t.hint && <FieldDescription id={`cooling-${n}-hint`}>{t.hint}</FieldDescription>}
+                    </div>
+                  </Field>
+                )
+              })}
+              {e("coolings") && <FieldError id="coolings-error">{e("coolings")}</FieldError>}
+            </FieldSet>
           </Section>
 
           <Section title="Margin and budget" wide>

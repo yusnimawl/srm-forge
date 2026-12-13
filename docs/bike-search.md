@@ -1,6 +1,6 @@
 # Bike search: run guide
 
-The bike search runs as a study in the web app (`srmweb`), on its own lane beside the Evaluate and Search jobs. A study runs the ratios, seeds and coolings of a spec and writes one line per design. The Generate page starts one. `python -m srmapp.bike_search` is a client of the same web API (see CLI). Spec files: `examples/bike_search_smoke.json` (1 run key, 30 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (6 run keys). Both specs have one cooling (`jacket`). A second cooling is one more entry in `coolings`, once the owner sets the end spray values.
+The bike search runs as a study in the web app (`srmweb`), on its own lane beside the Evaluate and Search jobs. A study runs the ratios, seeds and coolings of a spec and writes one line per design. The Generate page starts one. `python -m srmapp.bike_search` is a client of the same web API (see CLI). Spec files: `examples/bike_search_smoke.json` (1 run key, 30 candidates, 6 shortlisted, 2 finalists) and `examples/bike_search.json` (6 run keys). Both specs have three coolings (`jacket`, `spray_nozzle`, `spray_shaft`). The Generate page offers every cooling of the bike preset as a tick box, all ticked, and the study rates each ticked cooling in the spec's order; at least one must be ticked.
 
 ## Run key
 
