@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Literal
@@ -24,6 +25,7 @@ from srmcore.maps.run import MapResult
 from srmcore.maps.stroke import DEFAULT_STROKE_ANGLES, stroke_angles
 from srmcore.mesh.settings import resolve_mesh_settings
 from srmcore.model.design import Design, RadialSRMParams
+from srmcore.model.errors import WorkerCrashed
 
 from .drive.coupled import MAX_PASSES, PhaseSolve, UncoupledStroke, coupled_on_map, fe_solve, uncoupled_on_map, winding_map
 from .pareto import pareto_mask
@@ -39,6 +41,9 @@ POINTS = ("base", "top")
 
 # coupled_solve(static, ref, w, machine) -> PhaseSolve; replaces `drive.coupled.fe_solve` (tests)
 SolveFactory = Callable[..., PhaseSolve]
+
+# Failures that are not the design's: they leave `stack_goals` instead of failing one goal point.
+PASS_THROUGH = (InterruptedError, MemoryError, BrokenProcessPool, WorkerCrashed)
 
 
 class GoalSettings(BaseModel):
@@ -173,8 +178,10 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
     """The goal values of each swept stack. `evals[k]` is the evaluation at stack k on the reference-turns machine
     `machines[k]` (`ref.machine` with another stack length) whose map is `results[k]` (restacked from `raw`, end
     winding included); `raw` is the 2D map of `ref`. The all-phase solves run on `ref` through `fe_solve` (the mesh
-    of `ref` is built once, on the first coupled stroke) unless `coupled_solve` replaces it. InterruptedError from a
-    cancelled solve propagates; any other solve failure makes that stack's goals fail."""
+    of `ref` is built once, on the first coupled stroke) unless `coupled_solve` replaces it. The failures of
+    `PASS_THROUGH` (a cancelled solve, memory, a broken pool) propagate, and so does any failure outside a coupled
+    stroke (mesh or solver set-up, the uncoupled strokes); any other failure of a coupled stroke makes that point
+    fail."""
     stacks = [m.stack_length for m in machines]
     points = goal_points(req)
     angles = goal_angles(ref, settings.n_angles)
@@ -215,7 +222,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
             try:
                 c = coupled_on_map(wmaps[k], m, req.bus_voltage_v, w.resistance, w.current, rpm, t, solve, angles,
                                    allowance=allowance, max_passes=settings.max_passes)
-            except InterruptedError:
+            except PASS_THROUGH:
                 raise
             except Exception as exc:  # one failed solve must not lose the cross-section
                 got[name] = PointGoal(name, rpm, t, u.torque_nm, u.ripple, unsettled=True,

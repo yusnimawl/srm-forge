@@ -315,6 +315,11 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                         solver=solver, workers=workers, cache_dir=cache_dir, cancel=cancel, coupled_solve=coupled_solve)
     except InterruptedError:
         return _failed(candidate, stage, "cancelled", "coupled stroke cancelled", j_limit)
+    except ScanCancelled:
+        return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
+    except Exception as exc:  # batch boundary, as for the map
+        _log.exception("stage-2 goals of candidate %s failed", candidate.id)
+        return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
     out = [_with_goals(e, gk) for e, gk in zip(evals, g)]
     return dataclasses.replace(out[0], sweep=tuple(out[1:]))
 

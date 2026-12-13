@@ -3,6 +3,7 @@ stroke by a known coupling factor, so the bookkeeping (goal torque, power and ri
 reasons, the current headroom) is checked against hand numbers without a field solve."""
 import dataclasses
 import math
+from concurrent.futures.process import BrokenProcessPool
 from unittest import mock
 
 import numpy as np
@@ -12,7 +13,8 @@ from goal_fixtures import candidate, evaluate_with, make_req, raw_map, run_eval
 
 from srmapp import goals as gl
 from srmapp.sizing.stage1 import stage1
-from srmapp.turns import lowest_l_inc, ripple_half
+from srmapp.turns import ScanCancelled, lowest_l_inc, ripple_half
+from srmcore.model.errors import WorkerCrashed
 
 
 @pytest.fixture(scope="module")
@@ -121,3 +123,32 @@ def test_goal_settings_refuse_bad_values():
     with pytest.raises(ValueError):
         gl.GoalSettings(couple="some")
     assert dataclasses.is_dataclass(gl.Goals)
+
+
+def _failing_solve(exc):
+    def factory(static, ref, w, m):
+        raise exc
+    return factory
+
+
+def test_a_failing_solve_set_up_fails_the_evaluation_and_is_logged(caplog):
+    # the mesh or solver set-up of the all-phase solve runs outside the per-point guard
+    with caplog.at_level("ERROR", logger="srmapp.evaluate"):
+        e = run_eval(make_req(), goals=gl.GoalSettings(stacks=1, couple="all"),
+                     coupled_solve=_failing_solve(RuntimeError("mesh failed")))
+    assert e.status == "RuntimeError" and "mesh failed" in e.error and not e.feasible
+    assert any("goals of candidate c0" in r.getMessage() and r.exc_info for r in caplog.records)
+
+
+@pytest.mark.parametrize("exc", [MemoryError(), BrokenProcessPool("pool broke"), WorkerCrashed([0])])
+def test_a_transient_failure_inside_a_point_reaches_the_batch_boundary(exc):
+    # a transient failure is not the design's fault: it fails the evaluation with its own status, which the
+    # study layer knows as transient, instead of marking one goal point failed
+    e = evaluate_with(error=exc)
+    assert e.status == type(exc).__name__ and not e.feasible and e.goals is None
+
+
+def test_scan_cancelled_in_the_goals_step_cancels_the_evaluation():
+    e = run_eval(make_req(), goals=gl.GoalSettings(stacks=1, couple="all"),
+                 coupled_solve=_failing_solve(ScanCancelled()))
+    assert e.status == "cancelled"
