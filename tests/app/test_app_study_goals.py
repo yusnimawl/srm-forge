@@ -133,3 +133,12 @@ def test_pareto_spread_takes_one_line_per_cross_section():
 def test_pareto_spread_skips_lines_without_finite_goals():
     d = [line("a", "a", 1.0, 10.0, 100.0, math.nan), line("b", "b", 1.0, 10.0, 100.0, 0.3)]
     assert [x.data["id"] for x in pareto_finalists(d, 5)] == ["b"]
+
+
+def test_stage_one_finalists_take_one_stack_per_cross_section():
+    # a rated study with goals keeps the stage-1 order, but two stacks of one cross-section are one finalist
+    rated = [DesignLine.from_dict({**x.data, "magnetic_only": False, "em_peak_kw_per_kg": x.data["power_top_w"]})
+             for x in (line("a-s1", "a", 2.0, 40.0, 400.0, 0.4, k=1), line("a-s0", "a", 1.0, 10.0, 350.0, 0.5),
+                       line("b-s0", "b", 1.5, 30.0, 300.0, 0.45), line("old", None, 1.5, 30.0, 200.0, 0.45))]
+    assert [x.data["id"] for x in pick_finalists(rated, 3)] == ["a-s1", "b-s0", "old"]
+    assert [x.data["id"] for x in pick_finalists(rated, 1)] == ["a-s1"]

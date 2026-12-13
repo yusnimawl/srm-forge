@@ -570,10 +570,18 @@ def pareto_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...
 def pick_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...]:
     """The finalists of one (ratio, cooling): the Pareto spread of the four goals for magnetic-only lines, else the
     stage-1 rule (`finalists`), which a rated study keeps with or without goals (a backfill never changes which of
-    its finalists are rated)."""
+    its finalists are rated). Either way at most one line per cross-section (`cross_section`, else `id`): the
+    first in the rule's order."""
     if any(x.data.get("magnetic_only") for x in designs):
         return pareto_finalists(designs, k)
-    return finalists(designs, k)
+    out: list[DesignLine] = []
+    seen: set = set()
+    for x in finalists(designs, len(designs)):
+        cs = x.data.get("cross_section") or x.data["id"]
+        if cs not in seen and len(out) < k:
+            seen.add(cs)
+            out.append(x)
+    return tuple(out)
 
 
 def rate_finalists(spec: StudySpec, out_dir: Path, ratio: float, *, cache_dir: Path, workers: int | None,
