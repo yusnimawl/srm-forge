@@ -1,6 +1,6 @@
 # Magnetic design part A: coupled stroke
 
-Merged (date on merge), PR #64. Versions after the merge: srmapp 0.21.0 (srmcore stays 0.8.0; `maps.stroke` gains `stroke_values` without a version change, map numbers unchanged).
+Merged 2026-12-13, PR #64 (merge commit 229d2e4). Versions after the merge: srmapp 0.21.0 (srmcore stays 0.8.0; `maps.stroke` gains `stroke_values` without a version change, map numbers unchanged).
 Spec `docs/superpowers/specs/2026-12-07-generate-programme-design.md` sections 7 to 9. Plan `docs/superpowers/plans/2026-12-13-magnetic-design.md` part A.
 
 ## Goal
@@ -41,4 +41,4 @@ The 8/6 test machine is not a bike design; the bike finalists are checked next o
 
 ## Evidence
 
-Local: drive coupled, envelope, scan equality, layering, import rules, stroke values, engine revision, efficiency map, b waveform, thermal drag, thermal rating core and loss-only tests (not slow) pass. CI on PR #64 (to be filled on merge). Review: one subagent review, finding fixed in commit 35d83b6.
+Local: drive coupled, envelope, scan equality, layering, import rules, stroke values, engine revision, efficiency map, b waveform, thermal drag, thermal rating core and loss-only tests (not slow) pass. CI on PR #64: fast suite (8 parts, Python 3.12 and 3.14) and web passed on head 4b3b588. Review: one subagent review, finding fixed in commit 35d83b6.
