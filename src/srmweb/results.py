@@ -544,6 +544,28 @@ class DesignLineOut(_Out):
     srmapp_version: str | None = None
     srmcore_version: str | None = None
     seconds: F = None
+    magnetic_only: bool | None = None
+    backfilled: bool | None = None
+    cross_section: str | None = None       # the candidate id; every swept stack of it shares it
+    stack_index: int | None = None         # 0: the solved stack, 1..n-1: the swept stacks
+    torque_base_nm: F = None               # envelope torque at base speed x (1 + coupling at base)
+    power_top_w: F = None                  # envelope power at top speed x (1 + coupling at top)
+    ripple_base: F = None
+    ripple_top: F = None
+    ripple: F = None
+    ripple_uncoupled_base: F = None
+    ripple_uncoupled_top: F = None
+    ripple_uncoupled: F = None
+    coupling_rel_base: F = None
+    coupling_rel_top: F = None
+    coupling_passes: int | None = None
+    coupling_unsettled: bool | None = None
+    coupling_from: str | None = None       # "own" or "s<k>", the stack the coupling factor comes from
+    coupling_spread: F = None
+    i_ripple_limited_a: F = None
+    l_inc_min_h: F = None
+    coupled_meets: bool | None = None
+    goals_reason: str | None = None
 
 
 class FinalistOut(_Out):

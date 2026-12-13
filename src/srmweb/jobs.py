@@ -503,7 +503,7 @@ def run_study_job(req: StudyRequest, reporter: Reporter, ctx: JobContext) -> dic
     per_ratio = len(spec.seeds) * len(spec.coolings)
     sets = settings_for(spec, spec.seeds[0])
     designs_total = len(keys) * sets.shortlist
-    rated_total = len(ratios) * len(spec.coolings) * spec.finalists
+    rated_total = len(ratios) * len(spec.coolings) * spec.finalists if spec.rate else 0   # magnetic only: no rating
     rating_s = (lambda t: sum(t) / len(t) if t else RATING_BUDGET_S[sets.preset])(
         _numbers(store.recent_rating_times(sets.preset)))
     earlier = _numbers(store.recent_design_seconds(sets.preset, 20))
@@ -526,6 +526,8 @@ def run_study_job(req: StudyRequest, reporter: Reporter, ctx: JobContext) -> dic
     def tally(line: dict, new: bool) -> None:
         kind, ratio = line.get("kind"), line.get("ratio")
         if kind == "design":
+            if line.get("stack_index"):   # a swept stack of a cross-section counted at its stack-0 line
+                return
             state.designs += 1
             state.rating = False
             if new and isinstance(line.get("seconds"), (int, float)):

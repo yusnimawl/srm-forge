@@ -135,3 +135,27 @@ def test_raising_callback_does_not_fail_a_design(tmp_path, fake_search, monkeypa
     lines = read_lines(study["dir"] + "/" + OUTPUT)
     assert all(d["status"] == "ok" for d in lines if d["kind"] in ("design", "rated"))
     assert any(d["kind"] == "rated" for d in lines)
+
+
+def test_magnetic_only_study_counts_cross_sections_and_rates_nothing(tmp_path, monkeypatch):
+    import dataclasses
+    from srmapp.goals import Goals
+
+    def stage2(candidate, req, stage, **kw):
+        env = Envelope(*([np.zeros(2)] * 9), None, *([np.zeros(2)] * 3))
+        evs = [Evaluation(f"{candidate.id}-s{k}", candidate.design, "ok", "", stage.mass.total, None, 1.2, 1.1,
+                          5500.0, 5.5, 0.9, True, env, None,
+                          goals=Goals(candidate.id, k, 0.05, torque_base_nm=1.0, power_top_w=700.0, ripple=0.3,
+                                      meets=True)) for k in range(2)]
+        return dataclasses.replace(evs[0], sweep=(evs[1],))
+
+    monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
+    spec = STUDY.model_copy(update={"rate": False})
+    settings, store, study, rep, ctx = _setup(tmp_path, spec)
+    with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=stage2), \
+            mock.patch("srmapp.study.evaluate_design", side_effect=AssertionError("no rating")), \
+            mock.patch("srmapp.study.disk_low", lambda c: None):
+        assert _run(tmp_path, study, rep, ctx)["finished"]
+    lines = [d for d in read_lines(study["dir"] + "/" + OUTPUT) if d["kind"] == "design"]
+    p = rep.snapshot()[1]
+    assert p["rated_total"] == 0 and p["designs_done"] == len(lines) // 2

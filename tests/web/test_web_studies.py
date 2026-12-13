@@ -137,6 +137,17 @@ def test_design_line_out_accepts_old_line(client, study_with_lines):
     assert last["torque_nm"] is None and last["binding"] is None
 
 
+def test_design_line_out_carries_goal_fields(client, study_with_lines):
+    sid = study_with_lines
+    goals = dict(magnetic_only=True, cross_section="g", stack_index=1, torque_base_nm=2.5, power_top_w=700.0,
+                 ripple=0.4, coupling_rel_base=-0.03, coupling_from="s0", coupled_meets=False,
+                 goals_reason="coupled torque", backfilled=True)
+    _write(_study(client, sid), [{**_line(SPEC, 1.0, "jacket", 1, "g-s1"), **goals}])
+    last = client.get(f"/api/studies/{sid}/designs").json()[-1]
+    assert {k: last[k] for k in goals} == goals
+    assert client.get(f"/api/studies/{sid}/designs").json()[0]["ripple"] is None
+
+
 def test_designs_route_ignores_torn_tail(client, study_with_lines):
     sid = study_with_lines
     before = client.get(f"/api/studies/{sid}/designs").json()

@@ -14,6 +14,7 @@ from srmcore.model.design import Design, RegionMaterials
 from .cooling import TORQUE_FLOOR
 from .limits import SEARCH_REQUIRES_PASS, frequency_limit, hard_limits
 from .evaluate import Evaluation, StageTwoGrid, evaluate_stage2
+from .goals import GoalSettings
 from .pareto import pareto_mask
 from .requirements import Requirements
 from .sizing.estimates import J_PEAK, J_PEAK_SCREEN, J_SCREEN, active_mass
@@ -46,6 +47,7 @@ class SearchSettings:
     stack_solve: bool = False       # solve each design's stack length for the target instead of sampling it
     rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
     stack_target_override: float | None = field(default=None, repr=False)   # replaces the stack target; feasibility keeps resolved_margin
+    goals: GoalSettings | None = field(default=None, repr=False)   # stage-2 goals and stack sweep (`goals.GoalSettings`); None: stage 1
 
     def __post_init__(self):
         if self.loss_only and self.thermal:
@@ -276,7 +278,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
                                              cache_dir=cache_dir, progress=on_point, cancel=cancel,
                                              thermal=settings.thermal, n_speeds=settings.n_speeds, loss_only=settings.loss_only,
-                                             stack_target=target,
+                                             stack_target=target, goals=settings.goals,
                                              fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
                 if evaluation.status == "cancelled":
                     cancelled = True

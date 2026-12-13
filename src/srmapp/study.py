@@ -24,6 +24,8 @@ from srmcore.model.design import Design, RegionMaterials
 from srmapp import __version__ as SRMAPP_VERSION
 from srmapp.case import CaseInputs, evaluate_design, setup_document
 from srmapp.cooling import CoolingSetup
+from srmapp.goals import GoalSettings
+from srmapp.pareto import pareto_mask
 from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
                              run_search, search_notes)
 from srmapp.requirements import Requirements
@@ -125,7 +127,9 @@ class SpeedSweep(BaseModel):
 
 class StudySpec(BaseModel):
     """What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
-    and the search settings. Every study is a loss-only search whose finalists are rated."""
+    and the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a
+    magnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over
+    the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(min_length=1)
@@ -137,6 +141,15 @@ class StudySpec(BaseModel):
     margin: float | None = Field(None, ge=1.0, le=1.3)
     finalists: int = Field(5, ge=1, le=10)   # per (ratio, cooling); not part of the run hash
     preset_name: Literal["bike"] | None = None
+    rate: bool = True                        # False: magnetic only, no thermal rating and no loss proxy
+    goals: GoalSettings | None = None        # stage-2 goals and stack sweep; always set when `rate` is False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _magnetic_only_has_goals(cls, data):
+        if isinstance(data, dict) and data.get("rate") is False and data.get("goals") is None:
+            data = {**data, "goals": GoalSettings()}
+        return data
 
     @model_validator(mode="after")
     def _requirements(self):
@@ -268,6 +281,10 @@ def _search_settings(settings: dict, seed: int) -> SearchSettings:
 
 def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
     st = _search_settings(spec.settings, seed)
+    if spec.goals is not None:
+        st = replace(st, goals=spec.goals)
+    if not spec.rate:
+        st = replace(st, loss_only=False)
     # the margin sets the stack target only; a value equal to the default target leaves the settings (and the hash) as they were
     if spec.margin is not None and abs(spec.margin - st.stack_target) > 1e-9:
         st = replace(st, stack_target_override=spec.margin)
@@ -279,6 +296,8 @@ def run_hash(req: Requirements, settings: SearchSettings) -> str:
     parts = [req.model_dump_json(), repr(settings), SRMAPP_VERSION, srmcore.__version__]
     if settings.stack_target_override is not None:
         parts.append(f"stack_target_override={settings.stack_target_override!r}")
+    if settings.goals is not None:
+        parts.append(f"goals={settings.goals!r}")
     for part in parts:
         h.update(part.encode())
         h.update(b"\0")
@@ -304,6 +323,8 @@ def binding(line: dict, req: Requirements, margin: float) -> str:
             return line["failed_limits"][0]
         if line["status"] != "ok":
             return "no winding" if line["status"] == "no_winding" else line["status"]
+        if line.get("goals_reason"):
+            return line["goals_reason"]
         if line["thermal_reason"] in (NO_STROKE, HOT_SPOT_ABOVE) and line.get("thermal_rpm") is not None:
             what = "no stroke" if line["thermal_reason"] == NO_STROKE else "hot spot"
             return f"{what} at {line['thermal_rpm']:.0f} r/min"
@@ -318,7 +339,11 @@ def binding(line: dict, req: Requirements, margin: float) -> str:
                 return name
         return "infeasible"
     room = {}
-    for name, ratio in (("torque", line["torque_ratio"]), ("power", line["power_ratio"])):
+    ratios = (("torque", line["torque_ratio"]), ("power", line["power_ratio"]))
+    if line.get("torque_base_nm") is not None and line.get("power_top_w") is not None:   # stage-2 goals: coupled numbers
+        ratios = (("torque", line["torque_base_nm"] / req.peak_torque_nm),
+                  ("power", line["power_top_w"] / req.peak_power_w))
+    for name, ratio in ratios:
         if ratio is not None:
             room[name] = ratio / margin - 1
     for name, val, cap in (("OD", line["od_m"], req.max_outer_diameter_m),
@@ -335,8 +360,25 @@ SPRAY_ONLY_NOTE = ("spray-only: no direct stator cooling modelled (owner's final
                    "continuous rating is pessimistic")
 
 
+GOAL_FIELDS = ("torque_base_nm", "power_top_w", "ripple_base", "ripple_top", "ripple", "ripple_uncoupled_base",
+               "ripple_uncoupled_top", "ripple_uncoupled", "coupling_rel_base", "coupling_rel_top", "coupling_spread",
+               "i_ripple_limited_a", "l_inc_min_h")
+
+
+def goal_fields(g) -> dict:
+    """The stage-2 goal fields of a design line from `Goals` (all None without goals)."""
+    out = {f: None if g is None or getattr(g, f) is None else _num(getattr(g, f)) for f in GOAL_FIELDS}
+    out.update(cross_section=None if g is None else g.cross_section, stack_index=None if g is None else g.stack_index,
+               coupling_passes=None if g is None else g.coupling_passes,
+               coupling_unsettled=None if g is None else bool(g.coupling_unsettled),
+               coupling_from=None if g is None else (g.coupling_from or None),
+               coupled_meets=None if g is None else bool(g.meets), goals_reason=None if g is None else g.reason)
+    return out
+
+
 def design_line(ev, key: RunKey, rhash: str, seconds: float, *, req: Requirements, margin: float,
-                kind: str = "design", loss_only: bool = False, rank: int | None = None) -> dict:
+                kind: str = "design", loss_only: bool = False, rank: int | None = None,
+                magnetic_only: bool = False) -> dict:
     m = ev.design.machine
     env = ev.envelope
     check = ev.thermal_check
@@ -371,7 +413,8 @@ def design_line(ev, key: RunKey, rhash: str, seconds: float, *, req: Requirement
         power_w=None if env is None else _num(env.power[-1]),
         torque_ratio=_num(ev.torque_ratio), power_ratio=_num(ev.power_ratio),
         length_m=_num(active_length(m)), thermal_rpm=_num(check.rpm) if check else None,
-        srmapp_version=ev.srmapp_version, srmcore_version=ev.srmcore_version, seconds=_num(seconds))
+        srmapp_version=ev.srmapp_version, srmcore_version=ev.srmcore_version, seconds=_num(seconds),
+        magnetic_only=magnetic_only, **goal_fields(getattr(ev, "goals", None)))
     return {**line, "binding": binding(line, req, margin)}
 
 
@@ -469,6 +512,65 @@ def finalist_inputs(spec: StudySpec, line: dict) -> CaseInputs:
                       design=Design.model_validate(line["design"]), winding="auto")
 
 
+GOAL_AXES = (("mass_kg", False), ("torque_base_nm", True), ("power_top_w", True), ("ripple", False))
+
+
+def _goal_values(x: DesignLine) -> list[float] | None:
+    vals = [x.data.get(k) for k, _ in GOAL_AXES]
+    if any(v is None or not math.isfinite(float(v)) for v in vals):
+        return None
+    return [float(v) for v in vals]
+
+
+def pareto_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...]:
+    """Up to `k` finalists spread over the Pareto front of the four goals (mass lower, torque at base higher, power
+    at top higher, ripple lower) of the feasible lines with all four finite, at most one per cross-section: the
+    lightest, the most torque, the most power, the lowest ripple, the most balanced (the largest smallest score,
+    each goal scored 0 at the front's worst and 1 at its best), then the front lines farthest (normalised
+    Euclidean) from those already picked. Lines come in input order on ties."""
+    ok = [(x, v) for x in designs if x.feasible and (v := _goal_values(x)) is not None]
+    if not ok or k < 1:
+        return ()
+    vals = np.array([v for _, v in ok])
+    front = [ok[i] for i in np.flatnonzero(pareto_mask(vals, [m for _, m in GOAL_AXES]))]
+    fv = np.array([v for _, v in front])
+    lo, hi = fv.min(axis=0), fv.max(axis=0)
+    span = np.where(hi > lo, hi - lo, 1.0)
+    score = np.where([m for _, m in GOAL_AXES], (fv - lo) / span, (hi - fv) / span)   # 1 best, 0 worst
+    picked: list[int] = []
+    sections: set = set()
+
+    def section(i):
+        d = front[i][0].data
+        return d.get("cross_section") or d["id"]
+
+    def take(order):
+        for i in order:
+            if i not in picked and section(i) not in sections:
+                picked.append(i)
+                sections.add(section(i))
+                return
+
+    for j in range(len(GOAL_AXES)):
+        take(sorted(range(len(front)), key=lambda i: (-score[i, j], i)))
+    take(sorted(range(len(front)), key=lambda i: (-score[i].min(), i)))
+    while len(picked) < len(front):
+        free = [i for i in range(len(front)) if i not in picked and section(i) not in sections]
+        if not free:
+            break
+        dist = lambda i: min(float(np.linalg.norm(score[i] - score[p])) for p in picked)
+        take(sorted(free, key=lambda i: (-dist(i), i)))
+    return tuple(front[i][0] for i in picked[:k])
+
+
+def pick_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...]:
+    """The finalists of one (ratio, cooling): the Pareto spread of the four goals when the lines carry stage-2 goals,
+    else the stage-1 rule (`finalists`)."""
+    if any(x.data.get("stack_index") is not None for x in designs):
+        return pareto_finalists(designs, k)
+    return finalists(designs, k)
+
+
 def rate_finalists(spec: StudySpec, out_dir: Path, ratio: float, *, cache_dir: Path, workers: int | None,
                    stop: Callable[[], bool], keep_strokes: bool = False,
                    on_line: Callable[[dict], None] | None = None,
@@ -482,6 +584,8 @@ def rate_finalists(spec: StudySpec, out_dir: Path, ratio: float, *, cache_dir: P
     path = Path(out_dir) / OUTPUT
 
     LOW_DISK.clear()
+    if not spec.rate:   # magnetic only: the finalists stay unrated
+        return True
 
     def prune(before):
         end_snapshot(out_dir, cache_dir, before, keep_strokes)
@@ -499,7 +603,7 @@ def rate_finalists(spec: StudySpec, out_dir: Path, ratio: float, *, cache_dir: P
                 designs.setdefault(d["id"], DesignLine.from_dict(d))
         done = {d["id"] for d in lines if d["kind"] == "rated"}
         interrupted = [d["id"] for d in lines if d["kind"] == "interrupted"]
-        for rank, f in enumerate(finalists(list(designs.values()), spec.finalists), 1):
+        for rank, f in enumerate(pick_finalists(list(designs.values()), spec.finalists), 1):
             line = f.data
             if line["id"] in done:
                 continue
@@ -687,7 +791,9 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
                     spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes, on_line, on_current):
                 return False
             continue
-        prior = {d["id"]: PriorEvaluation(d["status"], d["feasible"], d["error"]) for d in mine}
+        prior = {d.get("cross_section") or d["id"]: PriorEvaluation(d["status"], d["feasible"], d["error"])
+                 for d in mine if d["kind"] == "design" and not d.get("stack_index")}
+        written = {d["id"] for d in mine}
         label = f"ratio {key.ratio:g} {key.cooling} seed {key.seed}"
         current: list[dict] = []
 
@@ -700,13 +806,19 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
             if on_current is not None and current:
                 on_current(current[0], done, total)
 
-        def on_evaluation(ev, seconds, key=key, rhash=rhash, label=label):
+        def on_evaluation(ev, seconds, key=key, rhash=rhash, label=label, written=written):
             if on_current is not None:
                 on_current(None, 0, 0)
             if stop():
                 return
-            write(design_line(ev, key, rhash, seconds, req=requirements_for(spec, key.ratio, key.cooling),
-                              margin=settings_for(spec, key.seed).resolved_margin, loss_only=True))
+            # the swept stacks first and stack 0 last: a stack-0 line means its cross-section is complete
+            for e, t in [(e, 0.0) for e in getattr(ev, "sweep", ())] + [(ev, seconds)]:
+                if e.id in written:
+                    continue
+                write(design_line(e, key, rhash, t, req=requirements_for(spec, key.ratio, key.cooling),
+                                  margin=settings_for(spec, key.seed).resolved_margin, loss_only=spec.rate,
+                                  magnetic_only=not spec.rate))
+                written.add(e.id)
             _log.info("%s: %s %s feasible=%s %.0f s", label, ev.id, ev.status, ev.feasible, seconds)
 
         if (free := disk_low(cache_dir)) is not None:
@@ -745,6 +857,8 @@ class Winner:
     rated_of: tuple[int, int] = (0, 0)         # finalists rated, finalists expected (known with `finalists` given)
 
 
+MAGNETIC_ONLY_NOTE = ("magnetic only: no thermal rating; the finalists are spread over the Pareto front of the "
+                      "four goals and are not rated, so no winner")
 FINALISTS_PENDING = "loss-only search: the finalists are not rated yet, so no winner"
 NO_FINALISTS = "loss-only search: no feasible design, so no finalists and no winner"
 
@@ -767,6 +881,13 @@ def winners(lines: list[dict], finalists_wanted: int | None = None) -> dict[tupl
             runs.append(d)
     out = {}
     for key, (designs, rated, runs) in groups.items():
+        if any(x.data.get("magnetic_only") for x in designs.values()):
+            picks = pick_finalists(list(designs.values()), finalists_wanted or 5)
+            fin = tuple(replace(x, data={**x.data, "rank": r}) for r, x in enumerate(picks, 1))
+            out[key] = Winner(None, None, (), (MAGNETIC_ONLY_NOTE,), len(designs),
+                              tuple(sorted({r["seed"] for r in runs})),
+                              tuple(r["stopped"] for r in runs if r["stopped"]), fin)
+            continue
         loss_only = any(x.data.get("loss_only") for x in designs.values())
         # the ranking values (EM peak, loss proxy) are those of the design line that chose the finalist
         fin = tuple(sorted((DesignLine.from_dict({**x.data, **{k: designs[i].data.get(k) for k in RANK_KEYS}})
@@ -774,7 +895,7 @@ def winners(lines: list[dict], finalists_wanted: int | None = None) -> dict[tupl
                            key=lambda x: x.data["rank"])) if loss_only else ()
         evs = list(fin if loss_only else designs.values())
         rec = recommended(evs)
-        expected = len(finalists(list(designs.values()), finalists_wanted or 1))
+        expected = len(pick_finalists(list(designs.values()), finalists_wanted or 1))
         possible = expected > 0
         short = finalists_wanted is not None and len(rated) < expected
         out[key] = Winner(recommendation(evs), rec[0] if rec else None, margin_sensitive(evs), search_notes(evs),
