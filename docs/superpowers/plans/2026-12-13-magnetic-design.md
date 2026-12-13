@@ -57,6 +57,83 @@ Decision after A3 (recorded in `docs/coupling-results.md`): if every |coupling_r
 - [ ] B7. Bike preset gains a "Magnetic only" switch, on by default while the owner's order holds.
 - [ ] B8. Report `docs/reports/generate-2.md`, project doc, Tracker, wiki owner summary.
 
+## Part B backend: tasks in detail
+
+This section covers B1 to B5, one pull request: srmapp 0.22.0, srmweb 0.15.0 (backfill route and the new design-line fields only), srmcore unchanged (0.8.0, no engine file touched, so no `ENGINE_REVISION` or digest change), `web/` unchanged except the generated `web/src/api/schema.ts`. B6 to B8 (gallery, plots, design sheet, bike preset switch, report) are the next pull request.
+
+### Data flow
+
+The stage-2 goals are computed inside `evaluate_stage2`, where the raw map, the reference-turns design, the stack-solve scans and the winding choice already are; the study layer only writes lines. With `SearchSettings.goals` set:
+
+1. Map, end winding and stack solve as today. The solved stack is stack 0.
+2. Stack sweep (B3): stacks `linspace(s0, top, goals.stacks)`, top = `generator.stack_top(machine, req.max_length_m)` (1.2 x OD, or less so that stack plus both end windings stay within the length limit; the candidate's own stack under `stack_solve`). Stacks within 1e-9 m of one another are one stack. Each stack gets the exact restack of the raw map plus its own end winding, its own winding scan (a scan the stack solve already made at exactly that stack is reused: the top stack always is), its own limits, mass and, in loss-only mode, its own loss proxy, through the same tail as the plain evaluation (`_finish`).
+3. Uncoupled goal points (no field solve) per stack, at the two points of spec 7.2: base speed with the required peak torque, top speed with the required peak power (torque = P / omega_top). `drive.coupled.uncoupled_on_map` returns the least-copper stroke at EM torque = required x (1 + `RATED_ALLOWANCE`) on the winding's capped map, its shaft-torque trace at the stroke angles (phases summed, no coupling) and its ripple. No stroke at a point: the stack fails the hard minimum there.
+4. C3: the stacks on the cross-section's Pareto set before coupling (EM-feasible stacks with both points, over mass lower, envelope torque at base higher, envelope power at top higher, uncoupled ripple lower) get their own `coupled_stroke` at both points; with `goals.couple = "all"` every EM-feasible stack with both points does. The static mesh of the reference-turns design is built once per cross-section, and only when a coupled stroke runs. The all-phase solves get the evaluation's `solver`, `workers`, `cache_dir` and `cancel` (a cancel inside a solve gives status `cancelled`, as a cancelled map does).
+5. Goal values per stack (C1): `torque_base_nm` = envelope torque at base x (1 + `coupling_rel_base`), `power_top_w` = envelope power at top x (1 + `coupling_rel_top`), `ripple_base` and `ripple_top` the coupled ripples, `ripple` the larger. A stack without its own stroke carries `coupling_rel_*` of the nearest coupled stack (by stack length, the shorter on a tie) and its ripple is its own uncoupled ripple plus the coupled-minus-uncoupled ripple of that stack; `coupling_from` names the stack (`s<k>`) and a note says so. Own strokes have `coupling_from = "own"`.
+6. Hard minimum on the coupled numbers: `torque_base_nm` >= margin x required torque and `power_top_w` >= margin x required power (margin = `resolved_margin`); no stroke at a point, an unsettled coupled stroke (own, or the stack it carries from), or a failed all-phase solve makes the stack infeasible with a `goals.reason` that `binding` reports first.
+7. The stack-0 evaluation is returned with the other stacks in `Evaluation.sweep`; every evaluation carries `goals` (`Goals`). Ids become `<candidate id>-s<k>`, and `Goals.cross_section` is the candidate id.
+
+`run_search` is unchanged except that it passes `goals=settings.goals`: one evaluation per candidate, so the budget, the per-pole-set cap and the same-failure stop count cross-sections, by the stack-0 feasibility.
+
+### B1. Ripple in `srmapp.drive.ripple`
+
+- New `src/srmapp/drive/ripple.py`: `ripple(torque) -> float` ((max - min) / mean, NaN when the mean is not positive; moved from `drive.coupled`) and `torque_ripple(torque, n_phases) -> float | None` (moved from `report`, the phase-A trace summed over the phases by `envelope.line_current`).
+- `report.py` imports `torque_ripple` from there (its finding and the name `report.torque_ripple` stay); `coupled.py` imports `ripple` from there (`coupled.ripple` stays).
+- Tests `tests/app/test_drive_ripple.py`: a flat stroke gives 0; a hand-built square stroke gives its known value; a non-positive mean gives NaN / None; the report and the coupled module use the same functions (identity).
+
+### B2. Goal values on coupled numbers
+
+- `src/srmapp/goals.py`: `GoalSettings` (frozen Pydantic, `extra="forbid"`): `stacks` 1 to 10, default 5; `couple` `"pareto"` (default, C3) or `"all"`; `max_passes` 1 to 8, default `MAX_PASSES` (4); `n_angles` default 60. `PointGoal` (one point: rpm, required, uncoupled torque and ripple, coupled torque and ripple, `coupling_rel`, passes, last change, `unsettled`, `reason`). `Goals` (one stack: `cross_section`, `stack_index`, `stack_m`, `torque_base_nm`, `power_top_w`, `ripple_base`, `ripple_top`, `ripple`, `ripple_uncoupled_base`, `ripple_uncoupled_top`, `ripple_uncoupled`, `coupling_rel_base`, `coupling_rel_top`, `coupling_passes`, `coupling_unsettled`, `coupling_from`, `coupling_spread`, `i_ripple_limited_a`, `l_inc_min_h`, `meets`, `reason`). Pure helpers: `goal_points(req)`, `before_coupling_front(...)`, `nearest(...)`, `stack_goals(...)`.
+- `drive.coupled.uncoupled_on_map(result, machine, bus_voltage, resistance, current_limit, rpm, required_nm, angles)`: the first part of `coupled_on_map` (no solve); `coupled_on_map` calls it, so its numbers do not change (the existing coupled tests hold them).
+- `turns.lowest_l_inc(result, machine, w, current)`: the lowest L_inc at `current` the ripple rule uses (`_ripple_inductance`, `_lower_inductance`); NaN when the map has none. `i_ripple_limited_a` is the chosen winding's current (already ripple-limited by `choose_turns`).
+- `evaluate_stage2(..., goals: GoalSettings | None = None, stack_m: float | None = None, coupled_solve=None)`: `stack_m` evaluates at that stack on the restacked map (no solve; the reference for the sweep test); `coupled_solve(static, ref, w, machine) -> PhaseSolve` replaces `drive.coupled.fe_solve` (tests). The tail after the winding choice moves to `_finish` unchanged, so a run without `goals` gives the same evaluation as before (the existing evaluate, stack-solve and scan-equality tests hold it).
+- `Evaluation` gains `goals: Goals | None = None` and `sweep: tuple[Evaluation, ...] = ()`.
+- `study.design_line` adds `cross_section`, `stack_index`, `stack_m` (already there), `torque_base_nm`, `power_top_w`, `ripple_base`, `ripple_top`, `ripple`, `ripple_uncoupled_base`, `ripple_uncoupled_top`, `ripple_uncoupled`, `coupling_rel_base`, `coupling_rel_top`, `coupling_passes`, `coupling_unsettled`, `coupling_from`, `coupling_spread`, `i_ripple_limited_a`, `l_inc_min_h`, `coupled_meets` and `goals_reason`, all None on a line without goals. `binding`: an infeasible stage-2 line names `goals_reason` after a failed hard limit and a stage-1 reason; a feasible one takes its torque and power headroom from `torque_base_nm` and `power_top_w`.
+- Tests `tests/app/test_app_goals.py` on the synthetic map with an injected all-phase solve (no FE): zero mutual flux gives `coupling_rel` 0, `torque_base_nm` = envelope torque and `ripple` = uncoupled ripple; a torque factor below 1 that drops the coupled torque under margin x required makes the design infeasible with binding "coupled torque"; an unsettled stroke and a point with no stroke make it infeasible with their reasons; `i_ripple_limited_a` equals the winding current and `l_inc_min_h` equals `ripple_half`'s inductance.
+
+### B3. Stack sweep
+
+- `sizing.generator.stack_top` (the old `_stack_top`, now public) gives the sweep's top.
+- In `evaluate_stage2` with `goals`: the stacks of step 2, each through `_finish`, then steps 3 to 7. The stack-0 note is the stack-solve note; every stack's notes start with "stack sweep k of n".
+- C3 switch: `GoalSettings.couple`. The measurement C3 asks for: every coupled line carries `coupling_rel_base/top` and every line of a cross-section carries `coupling_spread`, the largest difference of `coupling_rel` (base or top) between the cross-section's own coupled stacks (None with fewer than two). A study with `couple = "all"` gives every stack its own stroke, so the spread there is the measured movement; if it is above 0.01 the default becomes `"all"` (a later owner call, recorded in the step report).
+- Tests in `tests/app/test_app_sweep.py`: the stacks run evenly from the solved stack to the top and dedupe; the top scan is reused (one scan per distinct stack); a sweep line equals a separate `evaluate_stage2(stack_m=s_k, goals=GoalSettings(stacks=1, couple="all"))` to 1e-12 (ratios, mass, winding, envelope arrays, goal values); ids are `<id>-s<k>` with `cross_section` the candidate id; under `"pareto"` a stack off the before-coupling front carries the nearest stack's factor (`coupling_from`, note), under `"all"` none does.
+
+### B4. Magnetic-only studies: `StudySpec.rate` and `StudySpec.goals`
+
+- `StudySpec.rate: bool = True` and `StudySpec.goals: GoalSettings | None = None`. `rate = False` without `goals` takes `GoalSettings()` (magnetic-only always has the stage-2 goals). `settings_for` puts `goals` into `SearchSettings.goals` (a field with `repr=False`) and, with `rate = False`, sets `loss_only = False` (C2: no thermal anywhere, so no loss proxy either; `thermal` is already off in every study search).
+- `run_hash`: the hashed text is unchanged when `settings.goals` is None, so a default spec hashes exactly as before (`test_bike_example_keeps_run_hashes` holds it); with goals, `goals=<repr>` is appended; `rate = False` changes `loss_only`, so it changes the hash too.
+- Lines: `design_line(..., magnetic_only=)` writes `magnetic_only`; `run_all` writes the lines of every swept stack, stacks 1 to n-1 first and stack 0 last, skipping ids the run already has (a resume after a stop between them writes the missing lines once). The stack-0 line carries the evaluation time; the others carry 0. The resume map (`PriorEvaluation`) is keyed by `cross_section` of the stack-0 lines (by `id` on lines without one).
+- Finalists: `pick_finalists(designs, k)`: lines with goals use the Pareto spread of spec 6.2.2 (`pareto_finalists`: feasible lines with the four goals finite, front over mass, `torque_base_nm`, `power_top_w`, `ripple`; one per cross-section; the lightest, the most torque, the most power, the lowest ripple, the most balanced (largest smallest score, each goal normalised from the front's worst to its best), then the front designs farthest, normalised Euclidean, from those picked); lines without goals keep the stage-1 rule. With `rate = False`, `rate_finalists` rates nothing; `winners` gives the picks as the finalists (ranked, unrated, winner None, note `MAGNETIC_ONLY_NOTE`); `export_setups` writes their setup files.
+- srmweb `jobs.run_study_job`: `rated_total` 0 when `rate` is false; the design count counts stack-0 lines (and lines without a stack index), as `designs_total` counts candidates.
+- Tests in `tests/app/test_app_study_goals.py` (the `fake_search` pattern of `test_app_study.py`, the stage-2 evaluation mocked with a sweep): the default spec's run hash is unchanged; goals and `rate = False` change it; `rate = False` gives `loss_only` False; a magnetic-only run writes every stack's line and no rated line; a stop after part of the lines resumes without duplicates; the Pareto spread picks the five in order on hand-made lines, skips a repeated cross-section and cuts to `k`.
+
+### B5. Backfill (spec 7.4)
+
+- `srmapp.study.backfill(spec, out_dir, *, cache_dir, workers, stop, progress=None) -> Backfill(filled, missing, skipped)`: for each design or rated line without `ripple` (old lines), regenerate the candidates of its run key (`sample_candidates` is deterministic), find its candidate, and look the map up in the study cache without solving (`evaluate.cached_raw_map`, the same grids and provenance as `build_map`). A miss leaves the line as it is (`missing`). A hit rebuilds the line's winding (turns and paths from the winding list of its stack, the ripple-limited current equal to the line's), runs `evaluate_stage2(stack_m=<line stack>, only=<winding>, goals=GoalSettings(stacks=1, couple="all"))` and writes the goal fields, `coupled_meets` and the new binding into the line, with `backfilled: true`; `feasible` stays as written (the old rule judged it). Lines of a later cooling (`shared_from`) take the values of their source line. The file is rewritten once at the end, through a temporary file and `os.replace`, under the folder lock; a stop writes what was filled so far.
+- srmweb: job kind `study_backfill` on the study lane (steps queued, backfill, saved), request `{study_id}`; `POST /api/studies/{id}/backfill` returns the job id, 409 while the study runs or when it has no spec; `DesignLineOut` gains the B2 fields plus `magnetic_only` and `backfilled`.
+- Tests: `tests/app/test_app_backfill.py` (a fixture line whose map is in a temporary cache gets the fields; an evicted map stays null; a stop keeps the file whole), `tests/web/test_web_study_backfill.py` (route, 409s, job kind on the study lane, with `srmapp.study.backfill` mocked).
+
+### Builder's calls (Part B backend)
+
+- C4. The coupling factor at the required point scales the envelope torque at base and the envelope power at top: the coupled stroke runs at the required point (spec 7.2), not at the envelope's maximum, where a least-copper stroke has no room to re-run. The goal torque and power are therefore estimates of the coupled envelope, exact at zero coupling.
+- C5. Magnetic-only mode also drops the loss proxy (`loss_only` False): it is a heat number (copper at the hot-spot limit, iron x the rated factor), it costs about 360 all-phase solves per stack (more than the map), and with Pareto-spread finalists it no longer breaks ties. A rated study with goals keeps it.
+- C6. The stage-2 goals and the sweep run only when `StudySpec.goals` is set (always with `rate = False`). A rated study without goals stays stage 1 line for line, so existing studies keep their numbers and hashes; the bike preset switch (B7) sets `rate = False`.
+- C7. A carried stack's ripple is its own uncoupled ripple plus the nearest coupled stack's coupled-minus-uncoupled ripple, and a carried stack is infeasible when the stack it carries from is unsettled.
+- C8. Sweep lines are written stack 0 last and deduplicated by id on resume, so a stop between them never loses a stack and never writes one twice.
+- C9. Backfill keeps `feasible` of an old line and adds `coupled_meets` beside it; only `binding` follows the coupled numbers.
+
+### Time per design in magnetic-only mode (estimate, screening preset, LattePanda, 16 workers)
+
+| Part | Cost |
+|---|---|
+| Map (cold) | about 430 s budget (320 solves); a cache hit costs nothing |
+| Stack solve | 3 to 4 density winding scans of about 6 to 7 min (`docs/winding-scan-profile.md`, `docs/bike-search.md`) |
+| Sweep | 3 more scans (stack 0 and the top reuse the stack solve's): about 20 min |
+| Coupled strokes | 60 all-phase solves a pass, 1 to 4 passes, 2 points, up to 5 stacks: 120 to 2400 solves, about 1 to 10 min at 16 workers, warm-started |
+| Loss proxy | none (C5; about 6 min saved per stack against loss-only mode) |
+
+About 45 to 60 min per cross-section, which gives up to 5 design lines (9 to 12 min a line), against 10 to 55 min per line in today's loss-only mode (`docs/bike-search.md`: 600 to 3274 s). The winding scans dominate. The real number is measured on the first magnetic-only study and goes into the step report.
+
 ## Part C: stage 3 optimiser
 
 As spec section 8, on the four coupled goals, with the magnetic-only study as the evaluator. Its own plan once Part B merges. The 4-night test runs on the LattePanda.
