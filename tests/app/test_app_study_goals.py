@@ -16,7 +16,9 @@ from srmapp.study import (MAGNETIC_ONLY_NOTE, OUTPUT, DesignLine, StudySpec, exp
 
 STUDY = StudySpec(name="t", requirements=dict(peak_power_w=630.0), speed=dict(wheel_rpm=9000.0, base_share=1 / 3, ratios=(1.0,)),
                   coolings={"jacket": CoolingSetup()}, seeds=(1,), settings=dict(n_candidates=12, shortlist=3), finalists=2)
-MAG = STUDY.model_copy(update={"rate": False, "goals": GoalSettings(stacks=3)})
+J_CAP = 20e6
+MAG = StudySpec(**{**STUDY.model_dump(), "rate": False, "goals": GoalSettings(stacks=3),
+                   "settings": {**STUDY.settings, "j_limit": J_CAP}})
 
 
 def hashes(spec):
@@ -24,11 +26,22 @@ def hashes(spec):
 
 
 def test_rate_false_takes_default_goals_and_drops_loss_proxy():
-    s = StudySpec(**{**STUDY.model_dump(), "rate": False})
+    s = StudySpec(**{**STUDY.model_dump(), "rate": False, "settings": {**STUDY.settings, "j_limit": J_CAP}})
     assert s.goals == GoalSettings()
     st = settings_for(s, 1)
     assert st.loss_only is False and st.thermal is False and st.goals == GoalSettings()
+    assert st.j_limit == J_CAP
     assert settings_for(STUDY, 1).goals is None and settings_for(STUDY, 1).loss_only is True
+
+
+def test_magnetic_only_needs_a_current_density_cap():
+    with pytest.raises(ValueError, match="needs settings.j_limit"):
+        StudySpec(**{**STUDY.model_dump(), "rate": False})
+
+
+def test_j_limit_must_be_positive():
+    with pytest.raises(ValueError, match="positive number"):
+        StudySpec(**{**STUDY.model_dump(), "settings": {**STUDY.settings, "j_limit": 0}})
 
 
 def test_run_hash_unchanged_by_default_and_changed_by_goals():

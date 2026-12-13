@@ -101,7 +101,8 @@ def disk_low(cache_dir: Path) -> int | None:
 
 
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
-SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance")   # the seed comes from `seeds`
+SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance",
+                "j_limit")   # the seed comes from `seeds`; j_limit is the RMS cap in A/m²
 STUDY_SETTING_KEYS = SETTING_KEYS + ("pole_sets", "materials")
 NON_NUMERIC_REQUIREMENTS = ("wires", "cut_process", "insulation_class", "cooling", "bearing", "boost")   # the other `Requirements` fields are numbers
 INT_SETTINGS = ("n_candidates", "shortlist", "per_pole_set", "n_speeds")
@@ -129,6 +130,10 @@ class SpeedSweep(BaseModel):
         return v
 
 
+MAGNETIC_J_LIMIT_MISSING = ("a magnetic-only study needs settings.j_limit (the RMS current-density cap that stands in "
+                            "for heat); without it the search falls back to the wide 40 A/mm² screen")
+
+
 class StudySpec(BaseModel):
     """What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
     and the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a
@@ -154,6 +159,12 @@ class StudySpec(BaseModel):
         if isinstance(data, dict) and data.get("rate") is False and data.get("goals") is None:
             data = {**data, "goals": GoalSettings()}
         return data
+
+    @model_validator(mode="after")
+    def _magnetic_only_has_j_limit(self):
+        if not self.rate and self.settings.get("j_limit") is None:
+            raise ValueError(MAGNETIC_J_LIMIT_MISSING)
+        return self
 
     @model_validator(mode="after")
     def _requirements(self):
@@ -190,9 +201,10 @@ class StudySpec(BaseModel):
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
         for k, v_ in v.items():
             ok = (type(v_) is int if k in INT_SETTINGS else isinstance(v_, str) if k == "preset" else isinstance(v_, bool) if k == "stack_solve"
-                  else _is_number(v_) if k == "rated_allowance" else True)
+                  else _is_number(v_) if k == "rated_allowance" else (_is_number(v_) and v_ > 0) if k == "j_limit" else True)
             if not ok and not (v_ is None and k in OPTIONAL_SETTINGS):
-                want = "an integer" if k in INT_SETTINGS else "text" if k == "preset" else "true or false" if k == "stack_solve" else "a number"
+                want = ("an integer" if k in INT_SETTINGS else "text" if k == "preset" else "true or false" if k == "stack_solve"
+                        else "a positive number in A/m²" if k == "j_limit" else "a number")
                 raise ValueError(f"settings.{k} must be {want}, not {v_!r}")
         if "materials" in v:
             m = v["materials"]

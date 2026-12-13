@@ -150,7 +150,7 @@ def test_magnetic_only_study_counts_cross_sections_and_rates_nothing(tmp_path, m
         return dataclasses.replace(evs[0], sweep=(evs[1],))
 
     monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
-    spec = STUDY.model_copy(update={"rate": False})
+    spec = STUDY.model_copy(update={"rate": False, "settings": {**STUDY.settings, "j_limit": 20e6}})
     settings, store, study, rep, ctx = _setup(tmp_path, spec)
     with mock.patch("srmapp.pipeline.evaluate_stage2", side_effect=stage2), \
             mock.patch("srmapp.study.evaluate_design", side_effect=AssertionError("no rating")), \
