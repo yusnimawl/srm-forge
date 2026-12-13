@@ -386,3 +386,29 @@ What changed (owner decisions 2026-12-10 and 2026-12-11; srmapp 0.20.0, srmweb a
 Why: the 2026-12-08 winner (ratio 15, 8/6; EM 2.08, rated 1.87 and continuous 1.00 kW/kg) was limited by the density cap and had no boost figure.
 
 Results: to follow from the bike study. Accuracy against the 10 to 15 % target is unchanged: EM is 15 % (La, psi_max) and 19.2 % (peak torque); boost and rating are bands until a prototype is measured.
+
+### Check study 7843623a (2026-12-10 to 2026-12-13, LattePanda)
+
+Spec `examples/bike_search_smoke.json`: ratio 15, seed 0, coolings jacket, spray_nozzle, spray_shaft, peak 10 s, boost 40 kW at 355 V for 10 s; srmapp 0.20.0; `screening`. 18 design lines (6 designs x 3 coolings), 9 feasible on the EM search, 6 finalists rated. Search 2.1 h (jacket 58 min, each spray cooling about 34 min before the shared search of srmapp 0.20.1). Total about 43 h.
+
+| Cooling | Design | Rating h | Rated peak kW/kg | Rated continuous kW/kg | Boost kW (binding) | Fails |
+|---|---|---|---|---|---|---|
+| jacket | a51649947f0f | 6.87 | 0.92 | 0.85 | 11.1 (heat) | hot spot, continuous, 6630 r/min |
+| jacket | d41eff3ddb1a | 6.59 | 0.55 | 0.48 | 12.8 (heat) | hot spot, continuous, 6630 r/min |
+| spray_nozzle | a51649947f0f | 6.37 | 0.76 | 0.76 | 9.1 (heat) | hot spot, continuous, 6630 r/min |
+| spray_nozzle | d41eff3ddb1a | 6.90 | 0.77 | 0.42 | 16.7 (heat) | no stroke at the required peak, 6630 r/min |
+| spray_shaft | a51649947f0f | 7.51 | 1.62 | 1.03 | 22.6 (heat) | no stroke at the required peak, 6630 r/min |
+| spray_shaft | d41eff3ddb1a | 6.32 | 0.82 | 0.49 | 20.2 (heat) | no stroke at the required peak, 6630 r/min |
+
+No finalist passes the rated set and every boost is heat-bound at 9 to 23 kW, below the 40 kW target. Spray-only has no stator cooling path in the model, so its continuous ratings read low.
+
+### Two ratings side by side (benchmark bench-2x, 2026-12-13)
+
+The two jacket finalists rated at once (`examples/rating_memory_probe.py`, `--workers 8` each, one `systemd-run --user --scope` with MemoryHigh 20G, MemoryMax 24G, MemorySwapMax 4G; srmapp 0.20.2, study cache). The ratings equal the single runs' values exactly.
+
+| Design | Alone (study) | Side by side | Change | Strokes |
+|---|---|---|---|---|
+| a51649947f0f | 24 722 s (6.87 h) | 31 852 s (8.85 h) | +28.8 % | 1053 |
+| d41eff3ddb1a | 23 720 s (6.59 h) | 30 561 s (8.49 h) | +28.8 % | 931 |
+
+Wall time for both: 31 853 s (8.85 h) against 48 442 s (13.46 h) one after the other: 34 % less, 1.52 x the throughput. Load mean 8.4, peak 12.8 of 16 logical CPUs (5-min samples, 107). Memory: anonymous peak 7.0 GB, cgroup peak 21.5 GB (mostly page cache), swap 0; each process peaked at about 1.6 GB RSS. The single runs' stroke counts were not recorded, so the change is in time only. The 1329 stroke files the benchmark wrote (55 GB) were deleted afterwards.
