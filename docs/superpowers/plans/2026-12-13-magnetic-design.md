@@ -48,11 +48,11 @@ Decision after A3 (recorded in `docs/coupling-results.md`): if every |coupling_r
 
 ## Part B: stage 2 goals, stack sweep and magnetic-only studies (srmapp 0.22.0, srmweb and `web/` 0.15.0)
 
-- [ ] B1. `srmapp.drive.ripple` (moved from `report.torque_ripple`) computes ripple from a torque trace; the report keeps its finding.
-- [ ] B2. Goal values per design: weight (`mass_kg`), torque at base speed and power at top speed from the coupled envelope point, ripple from the coupled strokes at the two required points (spec 7.2 with C1). Hard minimum: required torque and power x margin, on coupled numbers.
-- [ ] B3. Stack sweep (spec 7.3 with C3): 5 stacks from the solved stack to the length limit, capped at 1.2 x OD, each with its winding choice, limits, loss proxy, coupled goal values; design ids gain `-s<k>` (B8).
-- [ ] B4. `StudySpec.rate` (C2) and Pareto-spread finalists (spec 6.2.2) without rating when `rate` is false.
-- [ ] B5. Backfill route (spec 7.4).
+- [x] B1. `srmapp.drive.ripple` (moved from `report.torque_ripple`) computes ripple from a torque trace; the report keeps its finding.
+- [x] B2. Goal values per design: weight (`mass_kg`), torque at base speed and power at top speed from the coupled envelope point, ripple from the coupled strokes at the two required points (spec 7.2 with C1). Hard minimum: required torque and power x margin, on coupled numbers.
+- [x] B3. Stack sweep (spec 7.3 with C3): 5 stacks from the solved stack to the length limit, capped at 1.2 x OD, each with its winding choice, limits, loss proxy, coupled goal values; design ids gain `-s<k>` (B8).
+- [x] B4. `StudySpec.rate` (C2) and Pareto-spread finalists (spec 6.2.2) without rating when `rate` is false.
+- [x] B5. Backfill route (spec 7.4).
 - [ ] B6. Web: four goals in the gallery and plots, swept families as lines, ripple and coupling columns on the design sheet.
 - [ ] B7. Bike preset gains a "Magnetic only" switch, on by default while the owner's order holds.
 - [ ] B8. Report `docs/reports/generate-2.md`, project doc, Tracker, wiki owner summary.
@@ -103,7 +103,7 @@ The stage-2 goals are computed inside `evaluate_stage2`, where the raw map, the 
 - `StudySpec.rate: bool = True` and `StudySpec.goals: GoalSettings | None = None`. `rate = False` without `goals` takes `GoalSettings()` (magnetic-only always has the stage-2 goals). `settings_for` puts `goals` into `SearchSettings.goals` (a field with `repr=False`) and, with `rate = False`, sets `loss_only = False` (C2: no thermal anywhere, so no loss proxy either; `thermal` is already off in every study search).
 - `run_hash`: the hashed text is unchanged when `settings.goals` is None, so a default spec hashes exactly as before (`test_bike_example_keeps_run_hashes` holds it); with goals, `goals=<repr>` is appended; `rate = False` changes `loss_only`, so it changes the hash too.
 - Lines: `design_line(..., magnetic_only=)` writes `magnetic_only`; `run_all` writes the lines of every swept stack, stacks 1 to n-1 first and stack 0 last, skipping ids the run already has (a resume after a stop between them writes the missing lines once). The stack-0 line carries the evaluation time; the others carry 0. The resume map (`PriorEvaluation`) is keyed by `cross_section` of the stack-0 lines (by `id` on lines without one).
-- Finalists: `pick_finalists(designs, k)`: lines with goals use the Pareto spread of spec 6.2.2 (`pareto_finalists`: feasible lines with the four goals finite, front over mass, `torque_base_nm`, `power_top_w`, `ripple`; one per cross-section; the lightest, the most torque, the most power, the lowest ripple, the most balanced (largest smallest score, each goal normalised from the front's worst to its best), then the front designs farthest, normalised Euclidean, from those picked); lines without goals keep the stage-1 rule. With `rate = False`, `rate_finalists` rates nothing; `winners` gives the picks as the finalists (ranked, unrated, winner None, note `MAGNETIC_ONLY_NOTE`); `export_setups` writes their setup files.
+- Finalists: `pick_finalists(designs, k)`: magnetic-only lines use the Pareto spread (C10) of spec 6.2.2 (`pareto_finalists`: feasible lines with the four goals finite, front over mass, `torque_base_nm`, `power_top_w`, `ripple`; one per cross-section; the lightest, the most torque, the most power, the lowest ripple, the most balanced (largest smallest score, each goal normalised from the front's worst to its best), then the front designs farthest, normalised Euclidean, from those picked); other lines keep the stage-1 rule. With `rate = False`, `rate_finalists` rates nothing; `winners` gives the picks as the finalists (ranked, unrated, winner None, note `MAGNETIC_ONLY_NOTE`); `export_setups` writes their setup files.
 - srmweb `jobs.run_study_job`: `rated_total` 0 when `rate` is false; the design count counts stack-0 lines (and lines without a stack index), as `designs_total` counts candidates.
 - Tests in `tests/app/test_app_study_goals.py` (the `fake_search` pattern of `test_app_study.py`, the stage-2 evaluation mocked with a sweep): the default spec's run hash is unchanged; goals and `rate = False` change it; `rate = False` gives `loss_only` False; a magnetic-only run writes every stack's line and no rated line; a stop after part of the lines resumes without duplicates; the Pareto spread picks the five in order on hand-made lines, skips a repeated cross-section and cuts to `k`.
 
@@ -121,6 +121,8 @@ The stage-2 goals are computed inside `evaluate_stage2`, where the raw map, the 
 - C7. A carried stack's ripple is its own uncoupled ripple plus the nearest coupled stack's coupled-minus-uncoupled ripple, and a carried stack is infeasible when the stack it carries from is unsettled.
 - C8. Sweep lines are written stack 0 last and deduplicated by id on resume, so a stop between them never loses a stack and never writes one twice.
 - C9. Backfill keeps `feasible` of an old line and adds `coupled_meets` beside it; only `binding` follows the coupled numbers.
+- C10. The Pareto spread picks the finalists of magnetic-only lines only. A rated study keeps the stage-1 finalist rule with or without goals, so a backfill (which adds goals to its lines) never changes which of its finalists are rated.
+- C11. Backfill matches a line's winding by turns and paths; a wire-mode line with more than one such winding, or one whose ripple-limited current no longer equals the line's, is left as it is (counted as skipped). The backfill job becomes the study's job, so the study's status follows it.
 
 ### Time per design in magnetic-only mode (estimate, screening preset, LattePanda, 16 workers)
 
