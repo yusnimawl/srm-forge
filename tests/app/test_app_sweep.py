@@ -121,3 +121,45 @@ def test_a_carried_stack_names_an_unsettled_source():
     with mock.patch("srmapp.goals.before_coupling_front", return_value=[0, 2]):
         e = _sweep(gl.GoalSettings(stacks=5), unsettled=True)
     assert _lines(e)[3].goals.reason == "coupling unsettled at s2"
+
+
+def _zero_mutual(req):
+    """A `coupled_solve` with no mutual flux: every phase's flux is the winding map's own at its current and the
+    torque is the phases' map torque summed (`coupled.map_values` on the table of the goal point whose drive-model
+    currents come in on the first pass)."""
+    from goal_fixtures import raw_map
+
+    from srmapp.drive.coupled import map_values, winding_map
+    from srmapp.sizing.stage1 import stage1
+    from srmcore.maps.stroke import StrokeValues
+
+    raw = raw_map(stage1(req, make_8_6()))
+
+    def factory(static, ref, w, m):
+        wm = winding_map(raw, ref, w, m)
+        angles = gl.goal_angles(ref)
+        tables = []
+        for _, rpm, t in gl.goal_points(req):
+            u = gl.uncoupled_on_map(wm, m, req.bus_voltage_v, w.resistance, w.current, rpm, t, angles)
+            if u is not None:
+                tables.append((u.currents, u.tables))
+
+        def solve(a, currents, start):
+            t = next(tb for i0, tb in tables if np.array_equal(i0, currents))
+            psi, torque = map_values(t, a, currents)
+            return StrokeValues(a, psi, torque, np.zeros((len(a), 3)))
+        return solve
+    return factory
+
+
+def test_real_coupled_stroke_with_no_mutual_flux_gives_no_coupling_on_every_stack():
+    req = make_req()
+    e = run_eval(req, goals=ALL, coupled_solve=_zero_mutual(req))
+    lines = [x for x in _lines(e) if x.goals.coupling_from == "own"]
+    assert len(lines) >= 2 and len(lines) == len([x for x in _lines(e) if x.feasible])
+    for x in lines:
+        for p in x.goals.points:
+            assert p.passes == 1 and not p.unsettled and p.error == ""
+            assert p.coupling_rel == pytest.approx(0.0, abs=1e-12) and p.coupling_em_rel == pytest.approx(0.0, abs=1e-12)
+            assert p.ripple_coupled == pytest.approx(p.ripple_uncoupled, rel=1e-12)
+        assert x.goals.coupling_passes == 1 and x.goals.meets and x.goals.coupling_spread == pytest.approx(0.0, abs=1e-12)
