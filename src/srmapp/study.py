@@ -376,7 +376,7 @@ def goal_fields(g) -> dict:
                coupling_passes=None if g is None else g.coupling_passes,
                coupling_unsettled=None if g is None else bool(g.coupling_unsettled),
                coupling_from=None if g is None else (g.coupling_from or None),
-               coupled_meets=None if g is None else bool(g.meets), goals_reason=None if g is None else g.reason)
+               coupled_meets=None if g is None else g.coupled_meets, goals_reason=None if g is None else g.reason)
     return out
 
 

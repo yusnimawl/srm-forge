@@ -170,3 +170,16 @@ def test_scan_cancelled_in_the_goals_step_cancels_the_evaluation():
     e = run_eval(make_req(), goals=gl.GoalSettings(stacks=1, couple="all"),
                  coupled_solve=_failing_solve(ScanCancelled()))
     assert e.status == "cancelled"
+
+
+def test_coupled_meets_is_unknown_without_any_coupled_stroke():
+    from srmapp.study import goal_fields
+    assert gl.Goals("c0", 0, 0.1, coupling_from="own", meets=True).coupled_meets is True
+    assert gl.Goals("c0", 1, 0.1, coupling_from="s0", meets=False, reason="coupled torque").coupled_meets is False
+    assert gl.Goals("c0", 0, 0.1, meets=False, reason="no stroke at top").coupled_meets is False
+    # no own or carried stroke: the numbers are the uncoupled ones, so the coupled verdict is unknown
+    assert gl.Goals("c0", 0, 0.1, coupling_from="", meets=True).coupled_meets is None
+    with mock.patch("srmapp.goals.before_coupling_front", return_value=[]):
+        e = evaluate_with(goals=gl.GoalSettings(stacks=1))
+    assert e.goals.coupling_from == "" and goal_fields(e.goals)["coupled_meets"] is None
+    assert goal_fields(evaluate_with().goals)["coupled_meets"] is True

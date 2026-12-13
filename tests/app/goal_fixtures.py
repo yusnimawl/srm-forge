@@ -32,12 +32,13 @@ def candidate():
     return Candidate("c0", Design(machine=make_8_6(), mesh=MeshSettings(preset="screening")))
 
 
-def fake_coupled(factor=0.0, ripple_factor=1.0, unsettled=False, error=None, calls=None):
-    """A stand-in for `coupled_on_map`: the uncoupled stroke with its torque times 1 + factor."""
+def fake_coupled(factor=0.0, ripple_factor=1.0, unsettled=False, error=None, calls=None, fails=None):
+    """A stand-in for `coupled_on_map`: the uncoupled stroke with its torque times 1 + factor. `error` is raised
+    on every stack, or only on the stacks of the machines for which `fails(machine)` is true."""
     def coupled(wm, m, bus, r, limit, rpm, t, solve, angles, *, allowance, max_passes):
         if calls is not None:
             calls.append((m.stack_length, rpm))
-        if error is not None:
+        if error is not None and (fails is None or fails(m)):
             raise error
         u = gl.uncoupled_on_map(wm, m, bus, r, limit, rpm, t, angles, allowance=allowance)
         return SimpleNamespace(torque_uncoupled_nm=u.torque_nm, ripple_uncoupled=u.ripple,

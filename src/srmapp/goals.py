@@ -90,7 +90,8 @@ class Goals:
     `ripple_uncoupled` the larger of the uncoupled two. `coupling_spread` is the largest difference of the coupling
     factor (base or top) between the cross-section's own coupled stacks, None with fewer than two.
     `i_ripple_limited_a` is the winding current the ripple rule left and `l_inc_min_h` the lowest incremental
-    inductance it used. `meets` is the hard minimum on the coupled numbers; `reason` names its first failure."""
+    inductance it used. `meets` is the hard minimum on the coupled numbers; `reason` names its first failure;
+    `coupled_meets` is None where `meets` rests on uncoupled numbers only."""
     cross_section: str
     stack_index: int
     stack_m: float
@@ -114,6 +115,15 @@ class Goals:
     reason: str = ""
     points: tuple[PointGoal, ...] = ()
     note: str = ""
+
+    @property
+    def coupled_meets(self) -> bool | None:
+        """`meets` where it rests on coupled numbers (an own or carried coupled stroke) or on a goal point no stroke
+        reaches; None where no stack of the cross-section has a coupled stroke, so the numbers are the uncoupled
+        ones."""
+        if self.coupling_from or self.reason.startswith("no stroke"):
+            return self.meets
+        return None
 
 
 def goal_points(req: Requirements) -> tuple[tuple[str, float, float], ...]:
@@ -282,7 +292,8 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
             em = {p: pts[p].coupling_em_rel for p in POINTS}
             rip = {p: ur[p] + pts[p].ripple_coupled - pts[p].ripple_uncoupled for p in POINTS}
             src, unsettled, passes = f"s{j}", any(pts[p].unsettled for p in POINTS), None
-            why = f"coupling unsettled at s{j}" if unsettled else ""
+            bad = next((p for p in POINTS if pts[p].unsettled), None)
+            why = "" if bad is None else (f"coupled solve failed at s{j}" if pts[bad].error else f"coupling unsettled at s{j}")
             note = (f"coupling factor carried from stack s{j} ({stacks[j] * 1e3:.1f} mm): this stack was not on the "
                     "cross-section's Pareto set before coupling")
             points_out = tuple(PointGoal(p, rpm, t, u[p].torque_nm, ur[p]) for p, rpm, t in points)

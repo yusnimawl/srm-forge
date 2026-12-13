@@ -103,3 +103,21 @@ def test_before_coupling_front_keeps_the_trade_offs():
              NS(feasible=True, mass_kg=1.4, envelope=env(3.4, 1050.0)),
              NS(feasible=False, mass_kg=0.5, envelope=env(9.0, 9000.0))]
     assert gl.before_coupling_front(evals, [unc(0.5), unc(0.5), unc(0.6), unc(0.1)], make_req()) == [0, 1]
+
+
+def test_a_carried_stack_names_a_failed_solve_of_its_source():
+    s0 = make_8_6().stack_length
+    with mock.patch("srmapp.goals.before_coupling_front", return_value=[0, 2]):
+        e = _sweep(gl.GoalSettings(stacks=5), error=ValueError("no convergence"),
+                   fails=lambda m: m.stack_length > s0 + 1e-6)
+    lines = _lines(e)
+    assert lines[0].goals.reason == "" and lines[1].goals.reason == ""
+    assert lines[2].goals.reason == "coupled solve failed at base"
+    assert [x.goals.reason for x in lines[3:]] == ["coupled solve failed at s2"] * 2
+    assert all(not x.feasible for x in lines[2:])
+
+
+def test_a_carried_stack_names_an_unsettled_source():
+    with mock.patch("srmapp.goals.before_coupling_front", return_value=[0, 2]):
+        e = _sweep(gl.GoalSettings(stacks=5), unsettled=True)
+    assert _lines(e)[3].goals.reason == "coupling unsettled at s2"
