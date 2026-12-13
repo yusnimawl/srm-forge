@@ -3357,6 +3357,18 @@
             "title": "Feasible",
             "type": "boolean"
           },
+          "goals": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals"
+          },
           "i_rms_a": {
             "anyOf": [
               {
@@ -3593,6 +3605,15 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "sweep": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sweep",
+            "type": "array"
           },
           "thermal_check": {
             "anyOf": [

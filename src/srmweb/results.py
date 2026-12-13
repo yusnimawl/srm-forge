@@ -310,6 +310,8 @@ class EvaluationOut(_Out):
     boost_min_kw: F = None
     boost_meets: bool | None = None
     boost_binding: str | None = None
+    goals: dict[str, Any] | None = None       # stage-2 goal values (`srmapp.goals.Goals`) of a goals search; null otherwise
+    sweep: list[dict[str, Any]] = []          # the other swept stacks of a goals search; a study writes them as lines
     active_volume_l: F = None
     rated_continuous_kw_per_l: F = None
     rated_peak_kw_per_l: F = None

@@ -2067,6 +2067,10 @@ export interface components {
             error: string;
             /** Feasible */
             feasible: boolean;
+            /** Goals */
+            goals?: {
+                [key: string]: unknown;
+            } | null;
             /** I Rms A */
             i_rms_a?: number | null;
             /** Id */
@@ -2120,6 +2124,13 @@ export interface components {
             srmcore_version?: string | null;
             /** Status */
             status: string;
+            /**
+             * Sweep
+             * @default []
+             */
+            sweep: {
+                [key: string]: unknown;
+            }[];
             thermal_check?: components["schemas"]["ThermalCheckOut"] | null;
             /** Thermal Fields */
             thermal_fields?: string | null;
