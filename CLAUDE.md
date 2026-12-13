@@ -55,6 +55,7 @@ $env:PYTHONPATH="src;tests;tests/sil"; python examples\hil_emu_selftest.py [COM4
 $env:PYTHONPATH="tests"; python examples\materu_losses_check.py [--preset screening|full|reference] [--rows 4:0 5:2] [--skip-yan] [--json PATH]   # R3 iron-loss check against Materu's measured 6/4 losses and the Yan region shares (hours at reference)
 $env:PYTHONPATH="tests"; python examples\speed_budget.py [--json PATH]   # time screening and full maps for the speed budgets
 python examples\scan_timing.py [--cache-dir DIR] [--json PATH]   # time the winding choice (density, wire; auto, fixed; 1 and default workers) for SCAN_BUDGET_S
+python examples\coupling_check.py SETUP.srm-setup.json [--cache-dir DIR] [--workers N] [--uncoupled-fe] [--json PATH]   # coupled against uncoupled stroke (srmapp.drive.coupled) at base speed (peak torque) and top speed (peak power)
 python -m srmapp.bike_search run SPEC [--name N] [--url URL]   # start a bike study in the running web app and follow it (a client of the web API; docs/bike-search.md)
 python examples/rating_memory_probe.py SETUP --cache-dir DIR [--every N] [--max-strokes N] [--json PATH]   # RSS and cgroup memory of one case evaluation every N strokes (run in a systemd-run --user --scope)
 python -m srmapp.bike_search report STUDY_ID          # winner per ratio and cooling of a study
