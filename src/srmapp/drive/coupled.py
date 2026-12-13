@@ -28,6 +28,7 @@ from ..sizing.winding import Winding
 from ..stack import RATED_ALLOWANCE
 from ..turns import END_IMAGE_FACTOR, rescale_turns, restack, turns_scale
 from .envelope import N_THETA, StrokeTrace, _tables, capped_map, fixed_stroke, min_copper_stroke
+from .ripple import ripple
 
 COUPLING_TOL = 0.005     # largest RMS change of a phase current between passes at which the coupled stroke has settled
 MAX_PASSES = 4           # all-phase solves per coupled stroke
@@ -84,13 +85,6 @@ class CoupledStroke:
     mutual: np.ndarray                # (n_t, q) mutual flux of each phase of the last solve, Wb-turns
     torque_drive_nm: float = float("nan")    # the drive model's own shaft torque (its table angles, not the stroke angles)
     torque_uncoupled_fe_nm: float | None = None
-
-
-def ripple(torque: np.ndarray) -> float:
-    """(max - min) / mean of a torque trace; NaN when the mean is not positive."""
-    torque = np.asarray(torque, dtype=float)
-    mean = float(torque.mean())
-    return float((torque.max() - torque.min()) / mean) if mean > 0 else float("nan")
 
 
 def map_values(t, angles: np.ndarray, currents: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

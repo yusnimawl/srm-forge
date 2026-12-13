@@ -8,7 +8,7 @@ from typing import Literal
 import numpy as np
 
 from srmapp.case import CaseInputs
-from srmapp.drive.envelope import line_current
+from srmapp.drive.ripple import torque_ripple  # noqa: F401  (the report's ripple finding; also imported from here)
 
 Level = Literal["warn", "note", "ok", "missing"]
 
@@ -34,14 +34,6 @@ def _num(x) -> float | None:
 def _pct(frac: float) -> str:
     p = 100 * frac
     return f"{p:.1f} %" if abs(p) < 10 else f"{p:.0f} %"
-
-
-def torque_ripple(torque: np.ndarray, n_phases: int) -> float | None:
-    """(max - min) / mean of the sum of the phase torques; `torque` is phase A over one rotor pole pitch."""
-    total = line_current(np.asarray(torque, dtype=float), n_phases)
-    if not np.all(np.isfinite(total)) or not total.mean() > 0:
-        return None
-    return float((total.max() - total.min()) / total.mean())
 
 
 def _version(v) -> tuple[int, ...] | None:
