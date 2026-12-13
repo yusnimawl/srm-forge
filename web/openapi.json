@@ -8108,6 +8108,16 @@
       },
       "StudyOut": {
         "properties": {
+          "backfill_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created": {
             "title": "Created",
             "type": "string"
@@ -11752,7 +11762,7 @@
     },
     "/api/studies/{study_id}/backfill": {
       "post": {
-        "description": "Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).",
+        "description": "Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).\nOnly a study whose run is done; the backfill job is kept beside the run job, so the study's status stays\nthe run's.",
         "operationId": "backfill_study_api_studies__study_id__backfill_post",
         "parameters": [
           {
@@ -11792,6 +11802,7 @@
     },
     "/api/studies/{study_id}/cancel": {
       "post": {
+        "description": "Cancel the study's run, or its backfill when that is the job queued or running.",
         "operationId": "cancel_study_api_studies__study_id__cancel_post",
         "parameters": [
           {

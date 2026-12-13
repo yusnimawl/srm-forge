@@ -902,7 +902,12 @@ def create_app(settings: Settings,
         return DesignLineOut.model_validate({**d, "key": design_key(d)})
 
     def study_job(study: dict) -> dict | None:
+        """The study's run job; its status is the study's."""
         return store.get_job(study["job_id"]) if study["job_id"] else None
+
+    def backfill_job(study: dict) -> dict | None:
+        """The study's newest backfill job, kept apart from the run job."""
+        return store.latest_job("study_backfill", study["id"])
 
     def study_status(study: dict, job: dict | None) -> str:
         return job["status"] if job else "done" if study["origin"] == "import" else "created"
@@ -1005,6 +1010,7 @@ def create_app(settings: Settings,
         prov = Path(study["dir"]) / "provenance.json"
         return {**study_summary(study, lines, job), "spec": spec,
                 "provenance": json.loads(prov.read_text()) if prov.exists() else None, "job": None if job is None else _job_out(job, runner),
+                "backfill_job": None if (bf := backfill_job(study)) is None else _job_out(bf, runner),
                 "winners": out, "report": format_report(ws)}
 
     @router.get("/studies/{study_id}/designs", response_model=list[DesignLineOut])
@@ -1044,8 +1050,8 @@ def create_app(settings: Settings,
         return StreamingResponse(stream(), media_type="text/event-stream", headers=_SSE_HEADERS)
 
     def study_active(study: dict) -> bool:
-        job = study_job(study)
-        return job is not None and job["status"] in ACTIVE
+        """The run or a backfill of the study is queued or running."""
+        return any(j is not None and j["status"] in ACTIVE for j in (study_job(study), backfill_job(study)))
 
     @router.post("/studies/{study_id}/resume", status_code=201, response_model=StudyCreated)
     def resume_study(study_id: str):
@@ -1066,20 +1072,26 @@ def create_app(settings: Settings,
 
     @router.post("/studies/{study_id}/backfill", status_code=201, response_model=StudyCreated)
     def backfill_study(study_id: str):
-        """Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved)."""
+        """Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).
+        Only a study whose run is done; the backfill job is kept beside the run job, so the study's status stays
+        the run's."""
         study = study_or_404(study_id)
         if study["spec"] is None:
             raise HTTPException(409, "a study without a spec cannot be backfilled")
         if study_active(study):
             raise HTTPException(409, "the study is queued or running")
+        status = study_status(study, study_job(study))
+        if status != "done":
+            raise HTTPException(409, f"backfill needs a finished run; the study's run is {status}: resume it first")
         job = _submit(runner, "study_backfill", {"study_id": study_id})["id"]
-        store.set_study_job(study_id, job)
         return {"study_id": study_id, "job_id": job}
 
     @router.post("/studies/{study_id}/cancel", status_code=202)
     def cancel_study(study_id: str):
+        """Cancel the study's run, or its backfill when that is the job queued or running."""
         study = study_or_404(study_id)
-        if not study_active(study) or not runner.cancel(study["job_id"]):
+        active = [j for j in (study_job(study), backfill_job(study)) if j is not None and j["status"] in ACTIVE]
+        if not active or not runner.cancel(active[0]["id"]):
             raise HTTPException(409, "the study is not queued or running")
         return {}
 

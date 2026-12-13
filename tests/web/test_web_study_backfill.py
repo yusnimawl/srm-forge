@@ -32,11 +32,13 @@ def make(tmp_path, monkeypatch):
     monkeypatch.setattr("srmapp.study.VOLATILE_ROOT", tmp_path / "volatile")
     clients, seen = [], []
 
-    def _make(hold=None):
+    def _make(hold=None, fail_backfill=False):
         def run_fn(kind, req, rep, ctx):
             seen.append(kind)
             if hold is not None and kind == "study_backfill":
                 hold.wait(10)
+            if fail_backfill and kind == "study_backfill":
+                raise ValueError("backfill failed")
             return {"study_id": req.get("study_id"), "finished": True}
         c = TestClient(create_app(_settings(tmp_path), runner_factory=lambda store, st: JobRunner(store, st, run_fn=run_fn)))
         c.__enter__()
@@ -69,12 +71,16 @@ def _study(c):
 def test_backfill_route_runs_on_the_study_lane(make):
     c, seen = make()
     sid = _study(c)
+    run_job = c.get(f"/api/studies/{sid}").json()["job_id"]
     r = c.post(f"/api/studies/{sid}/backfill")
     assert r.status_code == 201 and r.json()["study_id"] == sid
     job = _wait_done(c, r.json()["job_id"])
     assert job["kind"] == "study_backfill" and job["lane"] == "study" and job["status"] == "done"
     assert seen == ["study", "study_backfill"]
-    assert c.get(f"/api/studies/{sid}").json()["job_id"] == r.json()["job_id"]
+    study = c.get(f"/api/studies/{sid}").json()
+    # the run stays the study's job; the backfill job is shown beside it
+    assert study["job_id"] == run_job and study["job"]["id"] == run_job and study["status"] == "done"
+    assert study["backfill_job"]["id"] == r.json()["job_id"] and study["backfill_job"]["status"] == "done"
     again = c.post(f"/api/jobs/{job['id']}/resume")
     assert again.status_code == 409   # a done job is not resumable
     assert LANE_OF["study_backfill"] == "study" and STEPS["study_backfill"] == ("queued", "backfill", "saved")
@@ -89,11 +95,50 @@ def test_backfill_refused_while_active_and_without_spec(make):
     assert first.status_code == 201
     assert c.post(f"/api/studies/{sid}/backfill").status_code == 409
     assert c.post(f"/api/studies/{sid}/resume").status_code == 409
+    assert c.delete(f"/api/studies/{sid}").status_code == 409
+    assert c.get(f"/api/studies/{sid}").json()["status"] == "done"   # the run's status, not the backfill's
     hold.set()
     _wait_done(c, first.json()["job_id"])
     s = c.app.state.store.create_study(name="i", origin="import", spec=None, root=c.app.state.settings.studies_path())
     assert c.post(f"/api/studies/{s['id']}/backfill").status_code == 409
     assert c.post("/api/studies/nope/backfill").status_code == 404
+
+
+def test_cancel_stops_a_running_backfill_and_leaves_the_run(make):
+    import threading
+    hold = threading.Event()
+    c, _ = make(hold)
+    sid = _study(c)
+    bf = c.post(f"/api/studies/{sid}/backfill").json()["job_id"]
+    end = time.time() + 10
+    while c.get(f"/api/jobs/{bf}").json()["status"] != "running" and time.time() < end:
+        time.sleep(0.02)
+    assert c.post(f"/api/studies/{sid}/cancel").status_code == 202
+    hold.set()
+    _wait_done(c, bf)
+    assert c.get(f"/api/studies/{sid}").json()["status"] == "done"
+
+
+@pytest.mark.parametrize("status", ["cancelled", "interrupted", "failed"])
+def test_backfill_needs_a_finished_run(make, status):
+    c, seen = make()
+    sid = _study(c)
+    store = c.app.state.store
+    store.set_status(store.get_study(sid)["job_id"], status)
+    r = c.post(f"/api/studies/{sid}/backfill")
+    assert r.status_code == 409 and "finished run" in r.json()["detail"] and status in r.json()["detail"]
+    assert seen == ["study"]
+    assert c.get(f"/api/studies/{sid}").json()["status"] == status
+
+
+def test_a_failed_backfill_leaves_the_study_done(make):
+    c, _ = make(fail_backfill=True)
+    sid = _study(c)
+    bf = c.post(f"/api/studies/{sid}/backfill").json()["job_id"]
+    assert _wait_done(c, bf)["status"] == "failed"
+    study = c.get(f"/api/studies/{sid}").json()
+    assert study["status"] == "done" and study["backfill_job"]["status"] == "failed"
+    assert c.post(f"/api/jobs/{bf}/resume").status_code == 201   # a failed backfill can run again
 
 
 def test_backfill_job_reports_counts(tmp_path, monkeypatch):

@@ -163,6 +163,14 @@ class Store:
                 f"SELECT {_COLUMNS} FROM jobs WHERE id = ?", (job_id,)).fetchone()
         return None if row is None else _job(row)
 
+    def latest_job(self, kind: str, study_id: str) -> dict | None:
+        """The newest job of `kind` whose request names `study_id` (a study's backfill jobs are not its run job)."""
+        with self._db() as con:
+            row = con.execute(
+                f"SELECT {_COLUMNS} FROM jobs WHERE kind = ? AND json_extract(request, '$.study_id') = ?"
+                " ORDER BY created DESC, rowid DESC LIMIT 1", (kind, study_id)).fetchone()
+        return None if row is None else _job(row)
+
     def list_jobs(self) -> list[dict]:
         with self._db() as con:
             rows = con.execute(

@@ -599,6 +599,7 @@ class StudySummaryOut(_Out):
 class StudyOut(StudySummaryOut):
     spec: StudySpec | None
     job: JobOut | None
+    backfill_job: JobOut | None = None    # the newest backfill job; the study's status is the run's (`job`)
     winners: list[WinnerOut]
     report: str
     provenance: dict[str, Any] | None = None

@@ -981,6 +981,8 @@ export interface paths {
         /**
          * Backfill Study
          * @description Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).
+         *     Only a study whose run is done; the backfill job is kept beside the run job, so the study's status stays
+         *     the run's.
          */
         post: operations["backfill_study_api_studies__study_id__backfill_post"];
         delete?: never;
@@ -998,7 +1000,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Study */
+        /**
+         * Cancel Study
+         * @description Cancel the study's run, or its backfill when that is the job queued or running.
+         */
         post: operations["cancel_study_api_studies__study_id__cancel_post"];
         delete?: never;
         options?: never;
@@ -3812,6 +3817,7 @@ export interface components {
         };
         /** StudyOut */
         StudyOut: {
+            backfill_job?: components["schemas"]["JobOut"] | null;
             /** Created */
             created: string;
             /** Designs */
