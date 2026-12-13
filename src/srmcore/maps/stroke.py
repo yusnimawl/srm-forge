@@ -1,4 +1,5 @@
-"""Field of a machine over one stroke with every phase carrying current: B(t) per iron and coil element.
+"""Field of a machine over one stroke with every phase carrying current: B(t) per iron and coil element, and the
+flux linkage per circuit and torque of the same solves (`stroke_values`).
 
 The stator is periodic over one rotor pole pitch tau. A rotor element sees the stator field move past it, and
 its own period is `rotor_pitches` pitches: the field at t + tau on a rotor point phi equals the field at t on the
@@ -162,6 +163,17 @@ def _solve_job(job):
     return r.status, r.field.b, r.field.a
 
 
+def _values_job(job):
+    angle, currents, a0 = job
+    args = (_WORKER["static"], _WORKER["design"], angle, currents, _WORKER["solver"])
+    r = solve_point(*args, initial=a0, keep_field=True)
+    if a0 is not None and r.status is SolveStatus.NONCONVERGED:
+        r = solve_point(*args, keep_field=True)
+    if r.status is SolveStatus.NONCONVERGED:
+        return r.status, None, None, None
+    return r.status, r.psi, r.torque_arkkio, r.field.a
+
+
 def _key(design, angles, currents, solver) -> str:
     return provenance_hash(provenance(design, angles, np.asarray(currents).ravel(),
                                       f"stroke{np.shape(currents)}", solver))
@@ -244,6 +256,74 @@ def stroke_fields(static: StaticMesh, design: Design, angles: np.ndarray, curren
     names = np.array(static.region_names)[static.stator.region_ids]
     return StrokeFields(angles=angles, stator=stator, rotor=rotor, b_coil=b_coil, coil_side=names[s_coil],
                         coil_areas=as_[s_coil], a=a)
+
+
+@dataclass(frozen=True, eq=False)
+class StrokeValues:
+    """Flux linkage and torque over a stroke with every phase carrying its given current. Each solve holds every
+    phase, so `psi` includes the mutual flux from the other phases and `torque` is the torque of all phases at once."""
+    angles: np.ndarray            # (n_t,) rotor angle, rad
+    psi: np.ndarray               # (n_t, n_phases) flux linkage per circuit, Wb-turns (the design's turns and stack)
+    torque: np.ndarray            # (n_t,) Arkkio torque, N·m, positive counter-clockwise
+    a: np.ndarray | None = None   # (n_t, n_nodes) solved node vectors, a `start` for a neighbouring stroke; None from the cache
+
+
+def _values_key(design, angles, currents, solver) -> str:
+    return provenance_hash(provenance(design, angles, np.asarray(currents).ravel(),
+                                      f"strokevalues{np.shape(currents)}", solver))
+
+
+def stroke_values_key(design: Design, angles: np.ndarray, currents: np.ndarray, solver: str = "ngsolve") -> str:
+    """File stem of the cached values of `stroke_values` with these arguments (`<cache_dir>/strokes/<key>.npz`)."""
+    return _values_key(design, np.asarray(angles, dtype=float), np.asarray(currents, dtype=float), make_solver(solver))
+
+
+def stroke_values(static: StaticMesh, design: Design, angles: np.ndarray, currents: np.ndarray, *,
+                  solver: str = "ngsolve", workers: int | None = None, cache_dir=None,
+                  progress: Callable[[int, int], None] | None = None,
+                  cancel: Callable[[], bool] | None = None,
+                  start: np.ndarray | Sequence[np.ndarray | None] | None = None) -> StrokeValues:
+    """Flux linkage per circuit and Arkkio torque at each of `angles` (n_t,) with the coil currents `currents`
+    (n_t, n_phases), every phase in the same solve. The arguments, the failures and `start` are those of
+    `stroke_fields`. With `cache_dir`, psi and torque are stored under `strokes/` (their own key, beside the fields)."""
+    p = design.machine
+    angles = np.asarray(angles, dtype=float)
+    currents = np.asarray(currents, dtype=float)
+    if currents.shape != (len(angles), p.n_phases):
+        raise ValueError(f"currents must have shape ({len(angles)}, {p.n_phases}), got {currents.shape}")
+    if start is not None and len(start) != len(angles):
+        raise ValueError(f"start must have one entry per angle ({len(angles)}), got {len(start)}")
+    adapter = make_solver(solver)
+    path = None if cache_dir is None else Path(cache_dir) / "strokes" / f"{_values_key(design, angles, currents, adapter)}.npz"
+    if path is not None and path.exists():
+        try:
+            with np.load(path) as f:
+                return StrokeValues(angles, f["psi"], f["torque"])
+        except (OSError, ValueError, KeyError):
+            pass
+    circuits = tuple(chr(ord("A") + k) for k in range(p.n_phases))
+    jobs = [(float(a), dict(zip(circuits, map(float, row))), None if start is None else start[k])
+            for k, (a, row) in enumerate(zip(angles, currents))]
+    w = default_workers(workers, len(angles))
+    rows = map_ordered(_values_job, jobs, workers=w, initializer=_init_worker,
+                       initargs=(static, design, solver, 1 if w > 1 else None),
+                       cancel=cancel, progress=progress)
+    if any(r is None for r in rows):
+        raise InterruptedError("stroke solve cancelled")
+    for angle, (status, *_) in zip(angles, rows):
+        if status is SolveStatus.NONCONVERGED:
+            raise MapFailed([f"the solve at rotor angle {math.degrees(angle):.4f} deg did not converge"], 1)
+    psi = np.stack([r[1] for r in rows])
+    torque = np.array([r[2] for r in rows], dtype=float)
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp.npz")
+        try:
+            np.savez_compressed(tmp, psi=psi, torque=torque)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+    return StrokeValues(angles, psi, torque, np.stack([r[3] for r in rows]))
 
 
 def iron_waveforms(static: StaticMesh, design: Design, angles: np.ndarray, b_stator: np.ndarray,

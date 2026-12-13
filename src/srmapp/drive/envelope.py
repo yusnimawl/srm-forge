@@ -3,8 +3,9 @@
 Voltage control with a hysteresis current limit (the map's I_max unless given) and ideal commutation: a single pulse
 per period. For on/off pairs whose single pulse does not complete, the periodic steady state (continuous conduction,
 the flux left at turn-on); the envelope takes whichever pair gives most work. No
-mutual coupling (the other phases are open in the map), which continuous conduction makes larger, and no iron loss.
-Peak-only and unvalidated."""
+mutual coupling (the other phases are open in the map), which continuous conduction makes larger, and no iron loss
+(`drive.coupled` re-checks one stroke with every phase solved at once). Peak-only and unvalidated."""
+import dataclasses
 import math
 from dataclasses import dataclass
 
@@ -99,6 +100,15 @@ def _tables(result: MapResult, period: float, i_top: float, n_theta: int) -> _Ta
     return _Tables(theta, current, np.maximum.accumulate(np.maximum(psi_f, 0.0), axis=1), torque_f)
 
 
+def capped_map(result: MapResult, i_top: float) -> MapResult:
+    """The map on the current axis 0..i_top, sampled as the envelope tables sample it, so the stroke search sees the
+    same flux and torque tables as an envelope with `current_limit=i_top`."""
+    axis = np.linspace(0.0, i_top, N_CURRENT)
+    return dataclasses.replace(result, currents=axis,
+                               psi=PchipInterpolator(result.currents, result.psi, axis=1)(axis),
+                               torque_arkkio=PchipInterpolator(result.currents, result.torque_arkkio, axis=1)(axis))
+
+
 def line_current(per_phase: np.ndarray, n_phases: int) -> np.ndarray:
     """Sum of `per_phase` (shape (..., n), one period) over the phases, phase j shifted by j·n/q samples (periodic
     linear interpolation when n/q is not an integer)."""
@@ -119,12 +129,17 @@ def power_factor(power: np.ndarray, voltage: np.ndarray, current: np.ndarray, n_
 
 
 def _run(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: np.ndarray, psi0: np.ndarray,
-         trace: bool = False):
+         trace: bool = False, offset: np.ndarray | None = None):
     """One period for every (on, off) index pair, each simulated from its turn-on with the flux `psi0` (Wb-turns;
     0 is the stroke from rest), on the periodic table (the flux tail runs past alignment into the start of the next
     period). `off` may exceed the table end. Returns (work_torque, work_loop, ∫i² dθ, end flux, peak flux, beyond),
     and with `trace` also ψ and i at every step from turn-on, shape (n_theta, n_pairs), row 0 the start. `beyond` is
     true for a stroke that at some step would hold the current above the limit even with full negative voltage.
+
+    `offset` (n_theta,) is a flux linkage of the phase that does not come from its own current (the mutual flux of
+    the other phases), per table row, periodic (row n_theta - 1 equals row 0). The voltage equation then drives the
+    phase's total flux, the table's own flux plus the offset; the flux the function carries, returns and limits is
+    the table's own flux, the one that sets the current. `work_loop` is then ∮ i dψ of the total flux.
 
     The pairs are kept sorted by turn-on (`psi0` with them), so the strokes running at step `a` (turn-on in
     (a - n, a]) are one contiguous slice and only that slice is advanced. A stroke that was running at the previous
@@ -156,9 +171,15 @@ def _run(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: 
         s = slice(lo, hi)
         psi_s, i_s = psi[s], i[s]
         pulse = a < off[s]
-        beyond[s] |= psi_s - (volts + r * i_s) / omega * dth > lim[k + 1] * (1 + _EPS)
         v = np.where(pulse, volts, -volts)
-        new = psi_s + (v - r * i_s) / omega * dth
+        if offset is None:
+            beyond[s] |= psi_s - (volts + r * i_s) / omega * dth > lim[k + 1] * (1 + _EPS)
+            new = psi_s + (v - r * i_s) / omega * dth
+            d_off = 0.0
+        else:
+            d_off = float(offset[k + 1] - offset[k])
+            beyond[s] |= psi_s - (volts + r * i_s) / omega * dth - d_off > lim[k + 1] * (1 + _EPS)
+            new = psi_s + (v - r * i_s) / omega * dth - d_off
         new = np.where(pulse, np.minimum(new, t.psi[k + 1, -1]), new)     # current limit while the pulse is on
         new = np.maximum(new, 0.0)
         # zero flux is zero current even when the map row has tied leading zeros
@@ -168,7 +189,7 @@ def _run(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: 
             tq_old[new_from - lo:] = np.interp(i_s[new_from - lo:], t.current, t.torque[k])
         tq_new = np.interp(i_new, t.current, t.torque[k + 1])
         w_t[s] += 0.5 * (tq_old + tq_new) * dth
-        w_l[s] += 0.5 * (i_s + i_new) * (new - psi_s)
+        w_l[s] += 0.5 * (i_s + i_new) * (new - psi_s + d_off)
         i2[s] += 0.5 * (i_s**2 + i_new**2) * dth
         psi[s], i[s], tq_end[s] = new, i_new, tq_new
         peak[s] = np.maximum(peak[s], new)
@@ -185,25 +206,28 @@ def _run(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: 
 
 
 def _simulate(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: np.ndarray,
-              trace: bool = False):
+              trace: bool = False, offset: np.ndarray | None = None):
     """One stroke for every (on, off) index pair, each simulated from its turn-on at zero flux over exactly one
     period (see `_run`). Returns (work_torque, work_loop, ∫i² dθ, valid), and with `trace` also ψ and i at every step
     from turn-on, shape (n_theta, n_pairs). A stroke is valid when its flux is back to 1 % of its peak before the
-    same phase turns on again."""
-    w_t, w_l, i2, psi, peak, _, *tr = _run(t, omega, volts, r, on, off, np.zeros(on.size), trace)
+    same phase turns on again. `offset` as for `_run`."""
+    w_t, w_l, i2, psi, peak, _, *tr = _run(t, omega, volts, r, on, off, np.zeros(on.size), trace, offset)
     valid = psi <= 0.01 * np.maximum(peak, 1e-12)       # the flux must be gone before the next turn-on
     return (w_t, w_l, i2, valid, *tr)
 
 
-def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: np.ndarray):
+def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: np.ndarray,
+             offset: np.ndarray | None = None):
     """Single-pulse strokes (`_simulate`), plus the periodic steady state of every stroke `_simulate` rejects.
     With F(p) the end flux of one period that starts at turn-on with flux p, a rejected stroke has F(0) > 0 and
     G = F - p falls with p, so a root in [0, ψ(θ_on, I_lim)] is found by Illinois regula falsi. A root is accepted
     when it converged and no step needs more than the current limit (`_run` `beyond`). Returns (work_torque,
     work_loop, ∫i² dθ, valid, start flux); accepted periodic strokes carry their integrals and root, every other
-    stroke keeps `_simulate`'s numbers and a start flux of 0."""
+    stroke keeps `_simulate`'s numbers and a start flux of 0. `offset` as for `_run` (the start flux is then the
+    table's own flux at turn-on)."""
     n = t.theta.size - 1
-    w_t, w_l, i2, valid = _simulate(t, omega, volts, r, on, off)
+    w_t, w_l, i2, valid = (_simulate(t, omega, volts, r, on, off) if offset is None else
+                           _simulate(t, omega, volts, r, on, off, offset=offset))
     psi0 = np.zeros(on.size)
     sel = np.flatnonzero(~valid)
     if sel.size == 0:
@@ -211,8 +235,8 @@ def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, o
     o, f = on[sel], off[sel]
     tol = PERIODIC_TOL * t.psi[:, -1].max()
     lo, hi = np.zeros(sel.size), t.psi[o % n, -1].copy()
-    g_lo = _run(t, omega, volts, r, o, f, lo)[3] - lo
-    g_hi = _run(t, omega, volts, r, o, f, hi)[3] - hi
+    g_lo = _run(t, omega, volts, r, o, f, lo, offset=offset)[3] - lo
+    g_hi = _run(t, omega, volts, r, o, f, hi, offset=offset)[3] - hi
     act = g_hi <= 0                                      # G(cap) > 0: no admissible periodic state
     ok = act.copy()
     x = hi.copy()
@@ -222,7 +246,7 @@ def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, o
         if idx.size == 0:
             break
         xn = (lo[idx] * g_hi[idx] - hi[idx] * g_lo[idx]) / (g_hi[idx] - g_lo[idx])
-        g = _run(t, omega, volts, r, o[idx], f[idx], xn)[3] - xn
+        g = _run(t, omega, volts, r, o[idx], f[idx], xn, offset=offset)[3] - xn
         x[idx] = xn
         done = (np.abs(g) <= tol) | (hi[idx] - lo[idx] <= tol)
         pos = g > 0
@@ -234,7 +258,7 @@ def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, o
         act[idx[done]] = False
     idx = np.flatnonzero(ok & ~act)
     if idx.size:
-        a_t, a_l, a_i2, _, _, beyond = _run(t, omega, volts, r, o[idx], f[idx], x[idx])
+        a_t, a_l, a_i2, _, _, beyond = _run(t, omega, volts, r, o[idx], f[idx], x[idx], offset=offset)
         good = ~beyond
         gi = sel[idx[good]]
         w_t[gi], w_l[gi], i2[gi], psi0[gi] = a_t[good], a_l[good], a_i2[good], x[idx[good]]
@@ -242,12 +266,17 @@ def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, o
     return w_t, w_l, i2, valid, psi0
 
 
-def _stroke_waveforms(t: _Tables, omega: float, volts: float, r: float, on: int, off: int, psi0: float = 0.0):
+def _stroke_waveforms(t: _Tables, omega: float, volts: float, r: float, on: int, off: int, psi0: float = 0.0,
+                      offset: np.ndarray | None = None):
     """Current, flux, average phase voltage, torque and dc-link current of one stroke from its root flux `psi0`, each
-    shape (n,) on the table angles (the tail wraps into the start of the period)."""
+    shape (n,) on the table angles (the tail wraps into the start of the period). With `offset` (see `_run`) the flux
+    and the voltage are those of the total flux and the torque is the table's torque at the stroke's current."""
     n = t.theta.size - 1
-    *_, psi_r, i_r = _run(t, omega, volts, r, np.array([on]), np.array([off]), np.array([float(psi0)]), trace=True)
+    *_, psi_r, i_r = _run(t, omega, volts, r, np.array([on]), np.array([off]), np.array([float(psi0)]), trace=True,
+                          offset=offset)
     psi_r, i_r = psi_r[:, 0], i_r[:, 0]
+    if offset is not None:
+        psi_r = psi_r + offset[(on + np.arange(n + 1)) % n]
     i_bar = 0.5 * (i_r[:-1] + i_r[1:])
     v = omega * np.diff(psi_r) / (t.theta[1] - t.theta[0]) + r * i_bar
     rows = (on + np.arange(n)) % n
@@ -403,19 +432,27 @@ def min_copper_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: 
 
 
 def _trace(t: _Tables, machine: RadialSRMParams, omega: float, volts: float, resistance: float, limit: float,
-           on: int, off: int, torque: float, i2: float, valid: bool, psi0: float = 0.0) -> StrokeTrace:
+           on: int, off: int, torque: float, i2: float, valid: bool, psi0: float = 0.0,
+           offset: np.ndarray | None = None) -> StrokeTrace:
     period = t.theta[-1]
-    cur, psi, *_ = _stroke_waveforms(t, omega, volts, resistance, on, off, psi0)
+    cur, psi, *_ = _stroke_waveforms(t, omega, volts, resistance, on, off, psi0, offset)
     return StrokeTrace(_theta(t, on), _theta(t, off), limit, cur, psi, torque, math.sqrt(i2 / period),
                        machine.n_phases * resistance * i2 / period, valid, psi0)
 
 
 def fixed_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float, rpm: float,
-                 theta_on: float, theta_off: float, current_limit: float, *, n_theta: int = N_THETA) -> StrokeTrace:
+                 theta_on: float, theta_off: float, current_limit: float, *, n_theta: int = N_THETA,
+                 flux_offset: np.ndarray | None = None) -> StrokeTrace:
     """The stroke from `theta_on` to `theta_off` (rad on the table, 0 = aligned; `theta_off` may exceed one rotor
     pole pitch) with the hysteresis limit `current_limit` (A, at most the map's top current), snapped to the table
     angles: a single pulse, or the periodic steady state where the flux does not die away before the next turn-on.
-    `valid` is False when no periodic state keeps the current within the limit."""
+    `valid` is False when no periodic state keeps the current within the limit.
+
+    `flux_offset` (n_theta,) is a flux linkage of phase A that its own current does not make (Wb-turns, the mutual
+    flux of the other phases) at the table angles k·τ/(n_theta - 1), periodic (the last value equals the first).
+    The voltage equation then acts on the total flux, the map's flux at the phase current plus the offset; the
+    current limit holds the current. The trace's `psi` is the total flux, and `torque_avg` is the map's (uncoupled)
+    torque at the trace's current. None (the default) is the stroke without an offset."""
     require_complete(result)
     if result.excited != "A":
         raise ValueError("the envelope needs the phase A map (excited='A')")
@@ -427,8 +464,12 @@ def fixed_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: float
     if not 0 <= on < off:
         raise ValueError(f"the pulse needs 0 <= theta_on < theta_off, got {theta_on} and {theta_off} rad")
     t = _tables(result, period, current_limit, n_theta)
+    if flux_offset is not None:
+        flux_offset = np.asarray(flux_offset, dtype=float)
+        if flux_offset.shape != (n_theta,):
+            raise ValueError(f"flux_offset must have shape ({n_theta},), got {flux_offset.shape}")
     omega = rpm * 2 * math.pi / 60
-    w_t, _, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, np.array([on]), np.array([off]))
+    w_t, _, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, np.array([on]), np.array([off]), flux_offset)
     per_rev = machine.n_phases * machine.n_rotor_poles / (2 * math.pi)
     return _trace(t, machine, omega, bus_voltage, resistance, current_limit, on, off, per_rev * w_t[0], i2[0],
-                  bool(valid[0]), float(psi0[0]))
+                  bool(valid[0]), float(psi0[0]), flux_offset)

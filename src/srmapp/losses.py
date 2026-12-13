@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator
 
 from srmcore.maps import build_map
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
@@ -29,7 +28,7 @@ from srmcore.post.iron_loss import SHARE_LIMIT, waveform_loss
 from . import __version__, field
 from .case import CaseInputs, map_request
 from .copper import ac_copper_loss
-from .drive.envelope import N_CURRENT, envelope, min_copper_stroke
+from .drive.envelope import capped_map, envelope, min_copper_stroke
 from .evaluate import END_IMAGE_FACTOR, Evaluation
 from .mechanical import mechanical_loss
 from .sizing.generator import REFERENCE_TURNS
@@ -141,13 +140,7 @@ def phase_current_samples(table_current: np.ndarray, angles: np.ndarray, tau: fl
                      for j in range(n_phases)], axis=1)
 
 
-def _capped(result: MapResult, i_top: float) -> MapResult:
-    """The map on the current axis 0..i_top, sampled as the envelope tables sample it, so the stroke search sees the
-    same flux and torque tables as an envelope with `current_limit=i_top`."""
-    axis = np.linspace(0.0, i_top, N_CURRENT)
-    return dataclasses.replace(result, currents=axis,
-                               psi=PchipInterpolator(result.currents, result.psi, axis=1)(axis),
-                               torque_arkkio=PchipInterpolator(result.currents, result.torque_arkkio, axis=1)(axis))
+_capped = capped_map
 
 
 @dataclass(frozen=True)
