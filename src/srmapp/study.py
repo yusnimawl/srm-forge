@@ -11,7 +11,7 @@ import shutil
 import re
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Literal, NamedTuple, get_args
 
@@ -857,10 +857,12 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
 @dataclass(frozen=True)
 class Backfill:
     """What `backfill` did: lines that got the goal fields, lines whose map is not in the cache, lines it left as
-    they were for another reason (a failed or windingless line, an ambiguous wire-mode winding, a failed solve)."""
+    they were for another reason (a failed or windingless line, a stored design that is not the candidate sampled
+    again, an ambiguous wire-mode winding, a failed solve), and the count of skipped lines per reason."""
     filled: int
     missing: int
     skipped: int
+    reasons: dict[str, int] = field(default_factory=dict)
 
 
 BACKFILL_KINDS = ("design", "rated")
@@ -898,6 +900,12 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
         lines = read_lines(path)
         todo = [i for i, d in enumerate(lines) if needs_backfill(d)]
         filled = missing = skipped = 0
+        reasons: dict[str, int] = {}
+
+        def skip(reason):
+            nonlocal skipped
+            skipped += 1
+            reasons[reason] = reasons.get(reason, 0) + 1
         memo: dict[tuple, dict | None | str] = {}
         sampled: dict[tuple, dict] = {}
         goals = GoalSettings(stacks=1, couple="all")
@@ -907,7 +915,7 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
             d = lines[i]
             w = d.get("winding")
             if d.get("status") != "ok" or not w or d.get("stack_m") is None:
-                skipped += 1
+                skip("not ok" if d.get("status") != "ok" else "no winding or stack")
                 continue
             key = (d["ratio"], d["seed"], d["id"], d["stack_m"], w["turns"], w["paths"], w["current_a"])
             if key not in memo:
@@ -916,8 +924,8 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
             got = memo[key]
             if got == MAP_MISSING:
                 missing += 1
-            elif got is None or isinstance(got, str):
-                skipped += 1
+            elif isinstance(got, str):
+                skip(got)
             else:
                 req = requirements_for(spec, d["ratio"], d["cooling"])
                 merged = {**d, **got, "backfilled": True}
@@ -934,11 +942,13 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp, path)
-    return Backfill(filled, missing, skipped)
+    return Backfill(filled, missing, skipped, reasons)
 
 
-def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver, sampled, goals) -> dict | str | None:
-    """The goal fields of one line, `MAP_MISSING`, another status string, or None (no candidate or winding)."""
+def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver, sampled, goals) -> dict | str:
+    """The goal fields of one line, `MAP_MISSING`, or the reason it is skipped: the line's stored design must be
+    the candidate sampled again at the line's stack, its winding must be found again with the line's current, and
+    the evaluation must end ok (else its status)."""
     req = requirements_for(spec, d["ratio"], d["cooling"])
     st = settings_for(spec, d["seed"])
     run = (d["ratio"], d["seed"])
@@ -947,13 +957,20 @@ def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver,
         sampled[run] = {c.id: c for c in cands}
     cand = sampled[run].get(d.get("cross_section") or d["id"])
     if cand is None:
-        return None
+        return "no candidate"
+    expect = cand.design.model_copy(update={"machine": at_stack(cand.design.machine, d["stack_m"])})
+    try:
+        stored = Design.model_validate(d["design"]) if d.get("design") is not None else None
+    except ValueError:
+        stored = None
+    if stored != expect:
+        return "design differs"
     margin = st.resolved_margin
     stage = stage1(req, cand.design.machine, margin, st.j_peak, st.peak_cap)
     cap = stage.j_peak_max if st.peak_cap is None else st.peak_cap
     winding = _winding_for(at_stack(cand.design.machine, d["stack_m"]), req, st, cap, d["winding"])
     if winding is None:
-        return None
+        return "winding not found"
     ev = evaluate_stage2(cand, req, stage, grid=st.grid, j_peak=st.j_peak, j_limit=st.j_limit,
                          j_peak_max=st.peak_cap, margin=margin, solver=solver, workers=workers, scan_workers=workers,
                          cache_dir=cache_dir, cancel=stop, only=winding, thermal=False, stack_m=d["stack_m"],
@@ -961,7 +978,7 @@ def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver,
     if ev.status != "ok" or ev.goals is None:
         return ev.status
     if ev.winding is None or not math.isclose(ev.winding.current, d["winding"]["current_a"], rel_tol=1e-9):
-        return None
+        return "winding current changed"
     out = goal_fields(ev.goals)
     out.update(cross_section=d.get("cross_section") or d["id"], stack_index=0)
     return out

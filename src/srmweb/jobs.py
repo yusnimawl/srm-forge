@@ -591,7 +591,8 @@ def run_study_backfill_job(req: StudyRequest, reporter: Reporter, ctx: JobContex
     got = backfill(spec, Path(study["dir"]), cache_dir=cache, workers=ctx.settings.workers, stop=reporter.cancelled,
                    progress=lambda i, n: reporter.progress(step="backfill", points_done=i, points_total=n,
                                                            message=f"line {i}/{n}"))
-    out = {"study_id": req.study_id, "filled": got.filled, "missing": got.missing, "skipped": got.skipped}
+    out = {"study_id": req.study_id, "filled": got.filled, "missing": got.missing, "skipped": got.skipped,
+           "skip_reasons": dict(got.reasons)}
     return {**out, "cancelled": True} if reporter.cancelled() else out
 
 

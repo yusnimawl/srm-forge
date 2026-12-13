@@ -107,10 +107,11 @@ def test_backfill_job_reports_counts(tmp_path, monkeypatch):
         assert cache_dir == settings.study_cache_path() and str(out_dir) == study["dir"]
         progress(1, 2)
         progress(2, 2)
-        return Backfill(1, 1, 0)
+        return Backfill(1, 1, 1, {"design differs": 1})
 
     with mock.patch("srmweb.jobs.backfill", side_effect=fake):
         got = run_study_backfill_job(StudyRequest(study_id=study["id"]), rep, JobContext(settings, None))
-    assert got == {"study_id": study["id"], "filled": 1, "missing": 1, "skipped": 0}
+    assert got == {"study_id": study["id"], "filled": 1, "missing": 1, "skipped": 1,
+                   "skip_reasons": {"design differs": 1}}
     p = rep.snapshot()[1]
     assert p["step"] == "backfill" and (p["points_done"], p["points_total"]) == (2, 2)

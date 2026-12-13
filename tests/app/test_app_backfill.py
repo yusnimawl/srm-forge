@@ -16,6 +16,8 @@ from srmapp.requirements import Requirements
 from srmapp.sizing.generator import Candidate
 from srmapp.sizing.stage1 import stage1
 from srmapp.sizing.winding import DENSITY_MAX_TURNS, density_windings
+import json
+
 from srmapp.study import OUTPUT, StudySpec, backfill, needs_backfill, read_lines, run_all
 from srmcore.maps import build_map
 from srmcore.model.design import Design, MeshSettings
@@ -133,3 +135,23 @@ def test_map_cached_only_gives_map_missing_without_a_solve(tmp_path):
         ev = evaluate_stage2(c, req, stage1(req, c.design.machine), thermal=False, cache_dir=tmp_path,
                              map_cached_only=True)
     assert ev.status == MAP_MISSING and not ev.feasible
+
+
+def test_backfill_skips_a_line_whose_stored_design_is_not_the_resampled_one(old_study):
+    path = old_study / OUTPUT
+    lines = read_lines(path)
+    target = next(d for d in lines if d["kind"] == "design")
+    for d in lines:   # the same id in every cooling: the line no longer describes the candidate sampled again
+        if d.get("id") == target["id"]:
+            d["design"]["machine"]["stator_outer_diameter"] *= 1.01
+    path.write_text("".join(json.dumps(d) + "\n" for d in lines))
+    calls = []
+    with mock.patch("srmapp.study.evaluate_stage2", side_effect=_fake_stage2(calls=calls)):
+        got = backfill(STUDY, old_study, cache_dir=old_study / "c", workers=1, stop=lambda: False)
+    after = read_lines(path)
+    mine = [d for d in after if d.get("id") == target["id"]]
+    assert mine and all(d.get("ripple") is None and not d.get("backfilled") for d in mine)
+    assert target["id"] not in [c for c, _, _ in calls]
+    n_mine = sum(1 for d in mine if d["kind"] == "design")
+    assert got.reasons.get("design differs") == n_mine and got.skipped >= n_mine
+    assert sum(got.reasons.values()) == got.skipped
