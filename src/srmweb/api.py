@@ -214,7 +214,7 @@ def create_app(settings: Settings,
         lanes = []
         for lane, (job_id, queued) in runner.lane_states().items():
             job = store.get_job(job_id) if job_id else None
-            study_id = job["request"].get("study_id") if job and job["kind"] == "study" else None
+            study_id = job["request"].get("study_id") if job and job["kind"] in ("study", "study_backfill") else None
             lanes.append(LaneOut(lane=lane, job=None if job is None else _job_out(job, runner),
                                  queued=queued, study_id=study_id))
         return MonitorOut(
@@ -286,6 +286,8 @@ def create_app(settings: Settings,
             raise HTTPException(409, f"cannot resume a {job['status']} job")
         if job["kind"] == "study":
             return {"id": resume_study(job["request"]["study_id"])["job_id"]}
+        if job["kind"] == "study_backfill":
+            return {"id": backfill_study(job["request"]["study_id"])["job_id"]}
         if job["kind"] == "control":
             controller_folders(job["request"]["controller"])
         if job["kind"] == "hil_flash":
@@ -1059,6 +1061,18 @@ def create_app(settings: Settings,
         if changed:
             raise HTTPException(409, changed)
         job = _submit(runner, "study", {"study_id": study_id})["id"]
+        store.set_study_job(study_id, job)
+        return {"study_id": study_id, "job_id": job}
+
+    @router.post("/studies/{study_id}/backfill", status_code=201, response_model=StudyCreated)
+    def backfill_study(study_id: str):
+        """Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved)."""
+        study = study_or_404(study_id)
+        if study["spec"] is None:
+            raise HTTPException(409, "a study without a spec cannot be backfilled")
+        if study_active(study):
+            raise HTTPException(409, "the study is queued or running")
+        job = _submit(runner, "study_backfill", {"study_id": study_id})["id"]
         store.set_study_job(study_id, job)
         return {"study_id": study_id, "job_id": job}
 

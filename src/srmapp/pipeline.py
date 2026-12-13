@@ -195,6 +195,22 @@ def search_notes(evals: Sequence[Rankable]) -> tuple[str, ...]:
     return ()
 
 
+def search_candidates(req: Requirements, settings: SearchSettings) -> tuple[list, dict, dict[str, str]]:
+    """The candidates `run_search` samples (deterministic for a seed): (candidates, sampling drops, pole sets
+    dropped above the iron-frequency cap with their notes)."""
+    dropped_sets, pole_sets = {}, []
+    for ns, nr, m in settings.pole_sets:
+        lim = frequency_limit(nr, req)
+        if lim.status == "fail":
+            dropped_sets[f"{ns}/{nr}"] = lim.note
+        else:
+            pole_sets.append((ns, nr, m))
+    candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
+                                           materials=settings.materials, preset=settings.preset,
+                                           stack_solve=settings.stack_solve)
+    return candidates, dropped, dropped_sets
+
+
 def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *, solver: str = "ngsolve",
                workers: int | None = None, cache_dir=None,
                progress: Callable[[int, int], None] | None = None,
@@ -209,16 +225,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     whose id is in `done` is not evaluated again: it counts toward the budget, the per-pole-set cap and the
     same-failure stop, and appears in none of `evaluations`, `progress` or `on_evaluation`. `on_candidate(design)`
     is called just before each new design is evaluated."""
-    dropped_sets, pole_sets = {}, []
-    for ns, nr, m in settings.pole_sets:
-        lim = frequency_limit(nr, req)
-        if lim.status == "fail":
-            dropped_sets[f"{ns}/{nr}"] = lim.note
-        else:
-            pole_sets.append((ns, nr, m))
-    candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
-                                           materials=settings.materials, preset=settings.preset,
-                                           stack_solve=settings.stack_solve)
+    candidates, dropped, dropped_sets = search_candidates(req, settings)
     margin = settings.resolved_margin
     scored = [(c, stage1(req, c.design.machine, margin, settings.j_peak, settings.peak_cap))
               for c in candidates]

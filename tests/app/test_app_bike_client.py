@@ -106,6 +106,14 @@ def test_export_names_finalists_and_winner(tmp_path, monkeypatch):
                                                           "r8-jacket-winner.srm-setup.json"]
 
 
+def test_backfill_subcommand_posts_to_the_route(monkeypatch, capsys):
+    posted = []
+    monkeypatch.setattr(Client, "__init__", lambda self, url, token_file=None: None)
+    monkeypatch.setattr(Client, "post", lambda self, path, body: posted.append(path) or {"job_id": "j1"})
+    main(["backfill", "sid"])
+    assert posted == ["/api/studies/sid/backfill"] and capsys.readouterr().out.strip() == "backfill job j1"
+
+
 def test_import_subcommand(server, capsys):
     main(["import", str(FIXTURE), "old run", "--url", server.url])
     sid = capsys.readouterr().out.split()[-1]

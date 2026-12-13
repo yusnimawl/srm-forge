@@ -13,10 +13,14 @@ import numpy as np
 
 import srmcore
 from srmcore.materials import MissingLossData
-from srmcore.maps import build_map
+from srmcore.maps import MapResult, build_map
+from srmcore.maps.dataset import cached_map, provenance
+from srmcore.maps.grids import GRID_SIZES, aligned_angle, angle_grid, current_grid
+from srmcore.mesh.settings import resolve_mesh_settings
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
 from srmcore.maps.results import KeyNumbers, key_numbers
 from srmcore.model.design import Design
+from srmcore.solvers.factory import make_solver
 
 from . import __version__
 from .cooling import MissingCoolingData, ROWS, STACK_RULE, TORQUE_FLOOR
@@ -117,6 +121,23 @@ class Evaluation:
         return any(lim.status == "fail" for lim in self.limits)
 
 
+MAP_MISSING = "map_missing"
+
+
+def cached_raw_map(design: Design, i_max: float, *, solver: str = "ngsolve", n_angles: int | None = None,
+                   n_currents: int | None = None, cache_dir=None) -> MapResult | None:
+    """The phase-A map `build_map` would serve from `cache_dir` for these arguments, or None when it is not there.
+    Mirrors the grids and provenance of `srmcore.maps.api.build_map`; never solves."""
+    if cache_dir is None:
+        return None
+    default_a, default_i = GRID_SIZES[design.mesh.preset]
+    divisions = resolve_mesh_settings(design.machine, design.mesh).band_divisions
+    angles = angle_grid(design.machine, divisions, default_a if n_angles is None else n_angles,
+                        aligned=aligned_angle(design.machine, "A"))
+    currents = current_grid(i_max, default_i if n_currents is None else n_currents)
+    return cached_map(cache_dir, provenance(design, angles, currents, "A", make_solver(solver)))
+
+
 def _failed(candidate: Candidate, stage: Stage1, status: str, error: str, j_limit: float) -> Evaluation:
     return Evaluation(candidate.id, candidate.design, status, error, stage.mass.iron, None,
                       _NAN, _NAN, _NAN, _NAN, _NAN, False, None, None, j_limit=j_limit)
@@ -171,7 +192,8 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                     thermal_progress: Callable[[str, int, int], None] | None = None, rate_failed: bool = False,
                     fields_out: "Callable[[ThermalFields], None] | None" = None, loss_only: bool = False,
                     stack_target: float | None = None, stack_m: float | None = None,
-                    goals: GoalSettings | None = None, coupled_solve: SolveFactory | None = None) -> Evaluation:
+                    goals: GoalSettings | None = None, coupled_solve: SolveFactory | None = None,
+                    map_cached_only: bool = False) -> Evaluation:
     """`only` evaluates that one winding instead of scanning; `i_map` replaces `stage.i_map` as the map's I_max;
     `on_scan` is called once the map is complete (built or cached), before the winding is chosen. The winding scan
     runs on `scan_workers` processes (None: half the logical CPUs) and reports `scan_progress(done, total)`;
@@ -187,7 +209,8 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     covers that torque or a refusal comes up. With `stack_target` the stack length is solved (`stack.solve_stack`) on
     the restacked map: the shortest stack whose winding scan has a worst ratio of at least the target; the evaluation
     then runs at that stack, and the first note says so (or that the target was not reached). `stack_m` instead
-    evaluates at that stack on the restacked map. With `goals` the evaluation carries the stage-2 goal values
+    evaluates at that stack on the restacked map. `map_cached_only` takes the map from `cache_dir` only and gives
+    status `MAP_MISSING` when it is not there. With `goals` the evaluation carries the stage-2 goal values
     (`goals.stack_goals`, coupled numbers at the two goal points) and is infeasible below their hard minimum; its id
     becomes `<candidate id>-s0`, and the other swept stacks (`GoalSettings.stacks`, from the evaluated stack to
     `generator.stack_top`) come back in `Evaluation.sweep` as `<candidate id>-s<k>`. `coupled_solve` replaces the
@@ -199,8 +222,15 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     design = candidate.design
     machine = design.machine
     try:
-        result = build_map(design, stage.i_map if i_map is None else i_map, solver=solver, workers=workers, n_angles=grid.n_angles,
-                           n_currents=grid.n_currents, cache_dir=cache_dir, progress=progress, cancel=cancel)
+        if map_cached_only:
+            result = cached_raw_map(design, stage.i_map if i_map is None else i_map, solver=solver,
+                                    n_angles=grid.n_angles, n_currents=grid.n_currents, cache_dir=cache_dir)
+            if result is None:
+                return _failed(candidate, stage, MAP_MISSING, "map not in the cache", j_limit)
+        else:
+            result = build_map(design, stage.i_map if i_map is None else i_map, solver=solver, workers=workers,
+                               n_angles=grid.n_angles, n_currents=grid.n_currents, cache_dir=cache_dir,
+                               progress=progress, cancel=cancel)
     except Exception as exc:  # batch boundary: one bad design must not lose the search (not BaseException)
         _log.exception("map of candidate %s failed", candidate.id)
         return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)

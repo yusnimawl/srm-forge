@@ -17,7 +17,8 @@ SCHEMA_VERSION = 4
 
 CASE_ORIGINS = ("candidate", "reference", "import", "edit", "dxf", "study")
 STUDY_ORIGINS = ("run", "import")
-RESULT_KINDS = ("search", "evaluate", "validate", "animate", "losses", "control", "hil_flash", "study")
+RESULT_KINDS = ("search", "evaluate", "validate", "animate", "losses", "control", "hil_flash", "study",
+                "study_backfill")
 
 # Job status groups; the runner, the store and the routes all read these.
 ACTIVE = ("queued", "running")

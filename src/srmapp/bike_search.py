@@ -221,6 +221,10 @@ def _import(c: Client, args) -> None:
     print(f"study {c.post('/api/studies/import', body)['study_id']}")
 
 
+def _backfill(c: Client, args) -> None:
+    print(f"backfill job {c.post(f'/api/studies/{args.study_id}/backfill', {})['job_id']}")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="bike_search", description="a client of the web API; the studies show in the web app")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -236,12 +240,13 @@ def main(argv: list[str] | None = None) -> None:
     command("report", "print each ratio's winner side by side", "study_id")
     command("export", "write the finalists and winners as setup files to OUT_DIR", "study_id", "out_dir")
     command("import", "import a finished bike search folder as a study", "path", "name").add_argument("--spec")
+    command("backfill", "add the stage-2 goal fields to a study's old lines from the cached maps", "study_id")
     args = ap.parse_args(argv)
     c = Client(args.url or default_url(), TOKEN_FILE)
     if args.command == "report":
         print(c.get(f"/api/studies/{args.study_id}")["report"])
     else:
-        {"run": _run, "export": _export, "import": _import}[args.command](c, args)
+        {"run": _run, "export": _export, "import": _import, "backfill": _backfill}[args.command](c, args)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """Job runner: one thread per lane, FIFO within a lane, progress kept in memory.
 
 The main lane runs search, evaluate, validate, losses, control and hil_flash; the quick lane runs animate, so an
-animation never waits behind a map build; the study lane runs study, so a study of hours never blocks an evaluation."""
+animation never waits behind a map build; the study lane runs study and study_backfill, so a study of hours never
+blocks an evaluation."""
 from __future__ import annotations
 
 import logging
@@ -21,8 +22,8 @@ from srmapp.case import LIMIT_FIELDS, evaluate_design, reference_design, validat
 from srmapp.evaluate import StageTwoGrid
 from srmapp.losses import efficiency_map
 from srmapp.pipeline import SearchSettings, run_search
-from srmapp.study import (LOW_DISK, MIN_FREE_BYTES, OUTPUT, StudySpec, check_cache_dir, lock_folder, read_lines,
-                          repair_tail, run_all, run_keys, settings_for)
+from srmapp.study import (LOW_DISK, MIN_FREE_BYTES, OUTPUT, StudySpec, backfill, check_cache_dir, lock_folder,
+                          read_lines, repair_tail, run_all, run_keys, settings_for)
 from srmapp.sizing.estimates import J_LIMIT
 from srmapp.sizing.winding import Winding
 from srmcore.model.design import RegionMaterials
@@ -57,6 +58,7 @@ STEPS: dict[str, tuple[str, ...]] = {
     "losses": ("queued", "strokes", "fields", "losses", "saved"),
     "hil_flash": ("queued", "build", "flash", "saved"),
     "study": ("queued", "designs", "rating", "saved"),
+    "study_backfill": ("queued", "backfill", "saved"),
 }
 _ETA_MIN_FRACTION = 0.05
 _ETA_STEPS = ("mapping", "frames", "fields", "winding", "thermal")   # the steps whose point counts are the work done
@@ -127,7 +129,7 @@ class Reporter:
         self.store.set_progress(self.job_id, self.snapshot()[1])
 
 
-LANE_OF = {"animate": "quick", "study": "study"}
+LANE_OF = {"animate": "quick", "study": "study", "study_backfill": "study"}
 LANES = ("main", "quick", "study")
 
 
@@ -575,6 +577,24 @@ def run_study_job(req: StudyRequest, reporter: Reporter, ctx: JobContext) -> dic
     return {"cancelled": True}
 
 
+def run_study_backfill_job(req: StudyRequest, reporter: Reporter, ctx: JobContext) -> dict:
+    """Add the stage-2 goal fields to a study's old lines from the maps in the study cache (`srmapp.study.backfill`);
+    a map that is not there leaves its line as it is."""
+    study = reporter.store.get_study(req.study_id)
+    if study is None:
+        raise ValueError(f"study {req.study_id} not found")
+    if study["spec"] is None:
+        raise ValueError("a study without a spec cannot be backfilled")
+    spec = StudySpec.model_validate(study["spec"])
+    cache = check_cache_dir(ctx.settings.study_cache_path())
+    reporter.progress(step="backfill", points_done=0, points_total=0)
+    got = backfill(spec, Path(study["dir"]), cache_dir=cache, workers=ctx.settings.workers, stop=reporter.cancelled,
+                   progress=lambda i, n: reporter.progress(step="backfill", points_done=i, points_total=n,
+                                                           message=f"line {i}/{n}"))
+    out = {"study_id": req.study_id, "filled": got.filled, "missing": got.missing, "skipped": got.skipped}
+    return {**out, "cancelled": True} if reporter.cancelled() else out
+
+
 KINDS: dict[str, tuple[type[BaseModel], Callable[[BaseModel, Reporter, JobContext], dict]]] = {
     "search": (SearchRequest, run_search_job),
     "evaluate": (EvaluateRequest, run_evaluate_job),
@@ -584,4 +604,5 @@ KINDS: dict[str, tuple[type[BaseModel], Callable[[BaseModel, Reporter, JobContex
     "losses": (LossesRequest, run_losses_job),
     "hil_flash": (HilFlashRequest, run_hil_flash_job),
     "study": (StudyRequest, run_study_job),
+    "study_backfill": (StudyRequest, run_study_backfill_job),
 }

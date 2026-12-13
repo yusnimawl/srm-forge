@@ -26,8 +26,12 @@ from srmapp.case import CaseInputs, evaluate_design, setup_document
 from srmapp.cooling import CoolingSetup
 from srmapp.goals import GoalSettings
 from srmapp.pareto import pareto_mask
+from srmapp.evaluate import MAP_MISSING, evaluate_stage2
 from srmapp.pipeline import (PriorEvaluation, SearchResult, finalists, SearchSettings, margin_sensitive, recommendation, recommended,
-                             run_search, search_notes)
+                             run_search, search_candidates, search_notes)
+from srmapp.sizing.stage1 import stage1
+from srmapp.sizing.winding import DENSITY_MAX_TURNS, density_windings, wire_windings
+from srmapp.stack import at_stack
 from srmapp.requirements import Requirements
 from srmapp.sizing.estimates import active_length
 from srmapp.thermal import HOT_SPOT_ABOVE, NO_STROKE
@@ -564,9 +568,10 @@ def pareto_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...
 
 
 def pick_finalists(designs: list[DesignLine], k: int) -> tuple[DesignLine, ...]:
-    """The finalists of one (ratio, cooling): the Pareto spread of the four goals when the lines carry stage-2 goals,
-    else the stage-1 rule (`finalists`)."""
-    if any(x.data.get("stack_index") is not None for x in designs):
+    """The finalists of one (ratio, cooling): the Pareto spread of the four goals for magnetic-only lines, else the
+    stage-1 rule (`finalists`), which a rated study keeps with or without goals (a backfill never changes which of
+    its finalists are rated)."""
+    if any(x.data.get("magnetic_only") for x in designs):
         return pareto_finalists(designs, k)
     return finalists(designs, k)
 
@@ -839,6 +844,119 @@ def run_all(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | N
                 spec, out_dir, key.ratio, cache_dir, workers, stop, keep_strokes, on_line, on_current):
             return False
     return True
+
+
+@dataclass(frozen=True)
+class Backfill:
+    """What `backfill` did: lines that got the goal fields, lines whose map is not in the cache, lines it left as
+    they were for another reason (a failed or windingless line, an ambiguous wire-mode winding, a failed solve)."""
+    filled: int
+    missing: int
+    skipped: int
+
+
+BACKFILL_KINDS = ("design", "rated")
+
+
+def needs_backfill(line: dict) -> bool:
+    """A design or rated line written without the stage-2 goal fields."""
+    return line.get("kind") in BACKFILL_KINDS and line.get("stack_index") is None and not line.get("backfilled")
+
+
+def _winding_for(machine, req: Requirements, settings: SearchSettings, cap: float, w: dict):
+    """The unlimited winding of `machine` with the line's turns and paths (the ripple rule lowers its current again
+    to the line's), or None when there is none or, in wire mode, more than one."""
+    if req.wire_mode:
+        ws = [x for i in range(len(req.wires)) for x in wire_windings(machine, req, i, cap)]
+    else:
+        ws = density_windings(machine, req, settings.j_peak, DENSITY_MAX_TURNS, cap)
+    match = [x for x in ws if (x.turns, x.paths) == (w["turns"], w["paths"])]
+    return match[0] if len(match) == 1 else None
+
+
+def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | None, stop: Callable[[], bool],
+             progress: Callable[[int, int], None] | None = None, solver: str = "ngsolve") -> Backfill:
+    """Add the stage-2 goal fields to the design and rated lines of OUT_DIR/search.jsonl written without them. Each
+    line's candidate is sampled again (deterministic for its run key), its map is taken from `cache_dir` without a
+    solve (a miss leaves the line as it is), and the line's own winding at its own stack gets the goal values with
+    its own coupled strokes at both goal points. The goal fields, `coupled_meets`, `backfilled` and a new `binding`
+    are written into the line; `feasible` stays as the line's rule judged it. Lines with the same design, stack and
+    winding (a later cooling, a rated line) share one computation. The file is rewritten once, at the end or at a
+    stop, through a temporary file, under the folder lock. `progress(done, total)` follows the lines."""
+    out_dir = Path(out_dir)
+    path = out_dir / OUTPUT
+    with lock_folder(out_dir):
+        repair_tail(path)
+        lines = read_lines(path)
+        todo = [i for i, d in enumerate(lines) if needs_backfill(d)]
+        filled = missing = skipped = 0
+        memo: dict[tuple, dict | None | str] = {}
+        sampled: dict[tuple, dict] = {}
+        goals = GoalSettings(stacks=1, couple="all")
+        for n, i in enumerate(todo, 1):
+            if stop():
+                break
+            d = lines[i]
+            w = d.get("winding")
+            if d.get("status") != "ok" or not w or d.get("stack_m") is None:
+                skipped += 1
+                continue
+            key = (d["ratio"], d["seed"], d["id"], d["stack_m"], w["turns"], w["paths"], w["current_a"])
+            if key not in memo:
+                memo[key] = _backfill_one(spec, d, cache_dir=cache_dir, workers=workers, stop=stop, solver=solver,
+                                          sampled=sampled, goals=goals)
+            got = memo[key]
+            if got == MAP_MISSING:
+                missing += 1
+            elif got is None or isinstance(got, str):
+                skipped += 1
+            else:
+                req = requirements_for(spec, d["ratio"], d["cooling"])
+                merged = {**d, **got, "backfilled": True}
+                merged["binding"] = binding(merged, req, settings_for(spec, d["seed"]).resolved_margin)
+                lines[i] = merged
+                filled += 1
+            if progress is not None:
+                progress(n, len(todo))
+        if filled:
+            tmp = path.with_name(path.name + ".tmp")
+            with open(tmp, "wb") as fh:
+                for d in lines:
+                    fh.write((json.dumps(d, allow_nan=False) + "\n").encode())
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+    return Backfill(filled, missing, skipped)
+
+
+def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver, sampled, goals) -> dict | str | None:
+    """The goal fields of one line, `MAP_MISSING`, another status string, or None (no candidate or winding)."""
+    req = requirements_for(spec, d["ratio"], d["cooling"])
+    st = settings_for(spec, d["seed"])
+    run = (d["ratio"], d["seed"])
+    if run not in sampled:
+        cands, _, _ = search_candidates(req, st)
+        sampled[run] = {c.id: c for c in cands}
+    cand = sampled[run].get(d.get("cross_section") or d["id"])
+    if cand is None:
+        return None
+    margin = st.resolved_margin
+    stage = stage1(req, cand.design.machine, margin, st.j_peak, st.peak_cap)
+    cap = stage.j_peak_max if st.peak_cap is None else st.peak_cap
+    winding = _winding_for(at_stack(cand.design.machine, d["stack_m"]), req, st, cap, d["winding"])
+    if winding is None:
+        return None
+    ev = evaluate_stage2(cand, req, stage, grid=st.grid, j_peak=st.j_peak, j_limit=st.j_limit,
+                         j_peak_max=st.peak_cap, margin=margin, solver=solver, workers=workers, scan_workers=workers,
+                         cache_dir=cache_dir, cancel=stop, only=winding, thermal=False, stack_m=d["stack_m"],
+                         goals=goals, map_cached_only=True)
+    if ev.status != "ok" or ev.goals is None:
+        return ev.status
+    if ev.winding is None or not math.isclose(ev.winding.current, d["winding"]["current_a"], rel_tol=1e-9):
+        return None
+    out = goal_fields(ev.goals)
+    out.update(cross_section=d.get("cross_section") or d["id"], stack_index=0)
+    return out
 
 
 @dataclass(frozen=True)

@@ -100,7 +100,7 @@ def test_resume_after_a_stop_between_stacks_writes_no_duplicates(tmp_path, fake_
 
 
 def line(id_, cs, mass, torque, power, ripple, feasible=True, k=0):
-    return DesignLine.from_dict(dict(id=id_, cross_section=cs, stack_index=k, feasible=feasible, mass_kg=mass,
+    return DesignLine.from_dict(dict(id=id_, cross_section=cs, stack_index=k, magnetic_only=True, feasible=feasible, mass_kg=mass,
                                      torque_base_nm=torque, power_top_w=power, ripple=ripple, nominal_holds=True,
                                      hard_limit_failed=False))
 
@@ -117,6 +117,9 @@ def test_pareto_spread_picks_the_five_in_order_and_cuts_to_k():
     assert got == ["light", "torque", "power", "smooth", "balanced"]
     assert [x.data["id"] for x in pareto_finalists(d, 2)] == ["light", "torque"]
     assert [x.data["id"] for x in pick_finalists(d, 3)] == ["light", "torque", "power"]
+    rated = [DesignLine.from_dict({**x.data, "magnetic_only": False, "em_peak_kw_per_kg": x.data["power_top_w"]})
+             for x in d]   # a rated study keeps the stage-1 rule with goals
+    assert [x.data["id"] for x in pick_finalists(rated, 2)] == ["power", "balanced"]
 
 
 def test_pareto_spread_takes_one_line_per_cross_section():
