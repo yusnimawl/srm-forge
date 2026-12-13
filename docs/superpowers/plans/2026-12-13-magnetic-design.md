@@ -14,6 +14,10 @@ The drive model (`srmapp.drive.envelope`) simulates phase A alone on the single-
 
 The stroke solves for iron loss (`srmcore.maps.stroke`) already excite every phase at once. The same solves give the coupled flux of each phase and the coupled torque, so the coupled stroke needs no new solver and no multi-phase map.
 
+## What the check study says (13 Dec)
+
+The read-only look at the 6 check-study finalists (study 7843623a, ratio 15) found: the jacket and spray-nozzle designs ran 23 to 49 K over the 160 degC limit at 6630 r/min, with the hot spot in the winding; the three spray-shaft designs stayed cool but fell about 1 to 3 N·m short of the required torque, because the ripple rule (`turns.ripple_limited`) held the winding current at 156.7 A instead of 170 A. The ripple rule scales as V / (L f), so a higher lowest incremental inductance (more turns, a smaller gap, a longer stack) lets a design use the full 170 A. The magnetic study therefore reports, per design, the ripple-limited current and the lowest L_inc, and Part B adds the ripple-limited current to the design sheet as the stand-in for "current headroom".
+
 ## Changes to the spec (builder's calls)
 
 - C1. Torque at base, power at top and ripple (spec 7.1, 7.2) come from the coupled stroke, not from the sum of shifted single-phase torques. Spec 7.2 steps 2 and 3 are replaced by the coupled torque of the all-phase solves.
