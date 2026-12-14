@@ -1,0 +1,85 @@
+{
+  "setup": "runs/bike-full/setups/r15-jacket-winner.srm-setup.json",
+  "srmapp": "0.22.0",
+  "srmcore": "0.8.0",
+  "winding": {
+    "turns": 60,
+    "paths": 1,
+    "strands": 1,
+    "current_a": 155.72,
+    "resistance_ohm": 0.1953551830520137
+  },
+  "evaluate_s": 143.3506545620039,
+  "coupled_s": {
+    "base": 58.344982306007296,
+    "top": 54.532479263143614
+  },
+  "points": [
+    {
+      "point": "base",
+      "reached": true,
+      "need_nm": 43.20948681227927,
+      "ask_share": 0.94,
+      "rpm": 6630.0,
+      "required_nm": 40.61691760354251,
+      "em_nm": 45.490947715967614,
+      "drive_nm": 40.674126537393526,
+      "uncoupled_nm": 40.686124298767055,
+      "uncoupled_fe_nm": 40.41490518642999,
+      "first_pass_nm": 42.13970767650111,
+      "coupled_nm": 42.13970767650111,
+      "coupling_rel": 0.03572675949815413,
+      "ripple_uncoupled": 0.3210623051106726,
+      "ripple_coupled": 1.1114153141888803,
+      "i_rms_uncoupled_a": 90.24673713087114,
+      "i_rms_a": 90.24673713087114,
+      "i_peak_a": 155.72,
+      "i_rms_phases_a": [
+        90.24673713087114,
+        90.24673713087113,
+        90.24673713087114,
+        90.24673713087113
+      ],
+      "passes": 1,
+      "last_change": 0.0,
+      "unsettled": true,
+      "mutual_asymmetry": 0.6674516657594447,
+      "theta_on": 0.2617993877991494,
+      "theta_off": 0.8203047484373348,
+      "current_limit_a": 155.72
+    },
+    {
+      "point": "top",
+      "reached": true,
+      "need_nm": 14.40316227075976,
+      "ask_share": 0.98,
+      "rpm": 19890.0,
+      "required_nm": 14.115099025344565,
+      "em_nm": 15.808910908385911,
+      "drive_nm": 14.12298338455427,
+      "uncoupled_nm": 14.119274935800341,
+      "uncoupled_fe_nm": 13.290432425160656,
+      "first_pass_nm": 22.893271096080767,
+      "coupled_nm": 22.893271096080767,
+      "coupling_rel": 0.6214197400486471,
+      "ripple_uncoupled": 0.9833925503848154,
+      "ripple_coupled": 1.3093138906047839,
+      "i_rms_uncoupled_a": 88.50819591048145,
+      "i_rms_a": 88.50819591048145,
+      "i_peak_a": 124.08937499999999,
+      "i_rms_phases_a": [
+        88.50819591048145,
+        88.50819591048143,
+        88.50819591048145,
+        88.50819591048143
+      ],
+      "passes": 1,
+      "last_change": 0.0,
+      "unsettled": true,
+      "mutual_asymmetry": 0.6811698760022195,
+      "theta_on": 0.26761715197246383,
+      "theta_off": 0.8203047484373348,
+      "current_limit_a": 124.08937499999999
+    }
+  ]
+}

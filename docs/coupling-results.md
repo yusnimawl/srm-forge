@@ -23,4 +23,15 @@ Times (s): a51649947f0f evaluate 53, total 181; d41eff3ddb1a evaluate 104, total
 
 **No change is under 2 %**: the coupled torque is 3.6 % to 62 % above the uncoupled torque, larger at top speed (28 to 62 %) than at base speed (3.6 to 12 %). Every point printed one pass with a change of 0.00 % and the flag UNSETTLED, and the coupled phase RMS currents equal the uncoupled ones; how the script reaches that flag after one pass was not checked here. The mutual-flux asymmetry is 36 to 68 % of phase A's peak flux. No stroke exists at 100 % of the required torque for any design at either point (ask 94 % at base speed, 98 to 99 % at top speed).
 
+### Diagnostic: uncoupled FE (22cb25162f06, 2026-12-14)
+
+Rerun of the winner with `--uncoupled-fe` (same setup, `cache-coupling`, `--workers 8`, same scope limits; 263 s, evaluate 143 s): phase A is solved alone in FE at the stroke currents and summed over the phases, so map minus uncoupled FE is the map's interpolation error and coupled minus uncoupled FE is what the all-phase solve adds. JSON: `docs/validation/coupling/coupling-22cb25162f06-ufe.json`.
+
+| Point | Drive | Uncoupled (map) | Uncoupled FE | First pass | Coupled | Map vs FE % | Coupled vs uncoupled FE % | Asym % |
+|---|---|---|---|---|---|---|---|---|
+| base 6630 r/min | 40.67 | 40.69 | 40.41 | 42.14 | 42.14 | +0.7 | +4.3 | 66.75 |
+| top 19 890 r/min | 14.12 | 14.12 | 13.29 | 22.89 | 22.89 | +6.2 | +72.2 | 68.12 |
+
+Torques in N·m. The map reads 0.7 % (base) and 6.2 % (top) above phase A alone in FE, so interpolation explains little of the gap; the all-phase FE solve at the same currents gives 4.3 % (base) and 72 % (top) more than phase A alone summed. First pass equals coupled (one pass, unsettled: the re-run of phase A's voltage equation with the mutual flux found no stroke), so the coupled column is the all-phase FE torque at the drive model's own currents. The 8/6 test motor gave 1.3 to 2.8 % and 5.7 to 7.5 % asymmetry; these 4 to 72 % and 67 to 68 % are far outside that and are not checked further here.
+
 The first run (before PR #67, every point "no stroke reaches the torque") is kept in `runs/coupling/first-run/` on the LattePanda.
