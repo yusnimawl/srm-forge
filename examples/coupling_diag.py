@@ -118,7 +118,7 @@ def main() -> None:
     first, t = base.first, base.tables
     angles = base.angles
     cur = base.currents
-    solve = fe_solve(static, ref, w, m, workers=args.workers, cache_dir=args.cache_dir)
+    solve = fe_solve(static, ref, w, m, workers=args.workers, cache_dir=args.cache_dir, with_l_inc=False)
     every = solve(angles, cur, None)
     alone_cur = np.zeros_like(cur)
     alone_cur[:, 0] = cur[:, 0]
