@@ -1,4 +1,5 @@
 """Flux linkage and torque over a stroke with every phase excited (`stroke_values`) on the 8/6 screening mesh."""
+import dataclasses
 import math
 
 import numpy as np
@@ -103,3 +104,51 @@ def test_fields_cache_key_unchanged(angles):
     currents = np.ones((N_T, 4))
     prov = stroke.provenance(DESIGN, angles, currents.ravel(), f"stroke{currents.shape}", make_solver("ngsolve"))
     assert stroke_key(DESIGN, angles, currents) == stroke.provenance_hash(prov)
+
+
+def test_l_inc_is_the_full_matrix_of_each_solve(static, angles):
+    # All phases on: the incremental inductance matrix is symmetric (reciprocity of the tangent).
+    currents = phase_currents(np.array([2.0, 12.0, 18.0, 7.0]), 4)
+    v = stroke_values(static, DESIGN, angles, currents, workers=1, with_l_inc=True)
+    assert v.l_inc.shape == (N_T, 4, 4)
+    for k in range(N_T):
+        scale = np.abs(v.l_inc[k]).max()
+        assert np.abs(v.l_inc[k] - v.l_inc[k].T).max() < 0.01 * scale
+    assert np.all(np.diagonal(v.l_inc, axis1=1, axis2=2) > 0)
+    # the values with the flag are those without it
+    plain = stroke_values(static, DESIGN, angles, currents, workers=1)
+    np.testing.assert_allclose(v.psi, plain.psi, rtol=1e-12, atol=1e-15)
+    assert plain.l_inc is None
+
+
+def test_l_inc_diagonal_equals_the_one_phase_map_point(static, angles):
+    currents = np.zeros((N_T, 4))
+    currents[:, 0] = [3.0, 9.0, 15.0, 6.0]
+    v = stroke_values(static, DESIGN, angles, currents, workers=1, with_l_inc=True)
+    adapter = make_solver("ngsolve")
+    for k, a in enumerate(angles):
+        p = solve_point(static, DESIGN, float(a), dict(zip(CIRCUITS, currents[k])), adapter, with_l_inc=True)
+        np.testing.assert_allclose(v.l_inc[k], p.l_inc, rtol=1e-9, atol=1e-15)
+        assert v.l_inc[k, 0, 0] == pytest.approx(p.l_inc[0, 0], rel=1e-9)
+
+
+def test_l_inc_has_its_own_cache_key(static, angles, tmp_path):
+    currents = phase_currents(np.array([0.0, 8.0, 16.0, 4.0]), 4)
+    first = stroke_values(static, DESIGN, angles, currents, workers=1, cache_dir=tmp_path, with_l_inc=True)
+    second = stroke_values(static, DESIGN, angles, currents, workers=1, cache_dir=tmp_path, with_l_inc=True)
+    np.testing.assert_array_equal(first.l_inc, second.l_inc)
+    assert second.a is None
+    key = stroke_values_key(DESIGN, angles, currents, with_l_inc=True)
+    assert key != stroke_values_key(DESIGN, angles, currents)
+    assert [p.stem for p in (tmp_path / "strokes").glob("*.npz")] == [key]
+
+
+def test_withheld_l_inc_raises(static, angles, monkeypatch):
+    real = stroke.solve_point
+
+    def no_l_inc(*args, **kw):
+        return dataclasses.replace(real(*args, **kw), l_inc=None)
+
+    monkeypatch.setattr(stroke, "solve_point", no_l_inc)
+    with pytest.raises(MapFailed, match="incremental inductance"):
+        stroke_values(static, DESIGN, angles[:1], np.ones((1, 4)), workers=1, with_l_inc=True)
