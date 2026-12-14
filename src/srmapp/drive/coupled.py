@@ -54,8 +54,8 @@ class CoupledStroke:
     the phase current that the joint drive model of the last pass makes, relative to its RMS (NaN when it found no
     valid stroke); `flux_residual` is the largest difference between the last pass's flux and the flux the previous
     pass's joint model predicted at its currents (the drive model's own map flux for the first pass), over the
-    pass's peak flux; `unsettled` is true unless the last pass has a change under the tolerance and a flux residual
-    under `FLUX_TOL` (so also when a joint run found no valid stroke). `torque_drive_nm` is the least-copper
+    pass's peak flux; `unsettled` is true unless the last pass has a change under the tolerance and, from the second
+    pass on, a flux residual under `FLUX_TOL` (so also when a joint run found no valid stroke). `torque_drive_nm` is the least-copper
     stroke's torque on the drive's own table angles minus the loss torque; it differs from `torque_uncoupled_nm` by
     the sampling at the stroke angles. `torque_first_pass_nm` is the coupled torque at the drive model's own currents
     (no joint run) and `torque_uncoupled_fe_nm` the phase-A-alone solve summed over the phases (None unless asked): the
@@ -164,9 +164,11 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     there; the map's own incremental inductance, no mutual terms, when `solve` gives none) runs every phase at phase
     A's firing angles (phase j shifted by j·τ/q) and current limit and gives the next currents. The stroke has
     settled at a pass when the joint model moves the currents by less than `tol` (largest phase RMS change over its
-    RMS) and the flux the previous pass's joint model predicted at these currents (the drive model's own map flux
-    for the first pass) is within `FLUX_TOL` of the pass's flux; a pass whose change is larger than the previous
-    pass's takes half the step. None when no stroke reaches the EM torque."""
+    RMS) and, from the second pass on, the flux the previous pass's joint model predicted at these currents is within
+    `FLUX_TOL` of the pass's flux. The first pass settles on the change alone: its joint model already carries the
+    solve's flux at these currents, and the flux residual it reports (the solve against the map) is the map's own
+    error plus the mutual flux. A pass whose change is larger than the previous pass's takes half the step. None
+    when no stroke reaches the EM torque."""
     if max_passes < 1:
         raise ValueError("max_passes must be at least 1")
     base = uncoupled_on_map(result, machine, bus_voltage, resistance, current_limit, rpm, required_nm, angles,
@@ -200,7 +202,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         ref = np.sqrt(np.mean(np.square(currents), axis=0))
         moved = np.sqrt(np.mean(np.square(step), axis=0))
         change = float(np.max(np.where(ref > 0, moved / np.where(ref > 0, ref, 1.0), 0.0)))
-        if change < tol and residual < FLUX_TOL:
+        if change < tol and (p == 1 or residual < FLUX_TOL):
             settled = True
             break
         if p == max_passes:

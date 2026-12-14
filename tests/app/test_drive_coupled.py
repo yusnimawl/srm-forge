@@ -76,13 +76,14 @@ def test_no_mutual_flux_gives_no_coupling_in_one_pass(rpm):
 
 
 def test_constant_mutual_flux_leaves_the_current():
-    # Only the change of the mutual flux along the stroke enters the voltage equation. The drive model's flux misses
-    # the constant, so the first pass's flux residual is large and the second pass settles at the same currents.
+    # Only the change of the mutual flux along the stroke enters the voltage equation, so the first pass settles at
+    # the drive model's currents. Its flux residual (the solve against the map's own flux, which misses the
+    # constant) is reported but does not hold the first pass back.
     rpm = 6000.0
     req = _required(rpm)
     c = _run(rpm, _fake(rpm, req, mutual=lambda a, i: 3e-3, mutual_l=np.zeros((4, 4))), req)
-    assert c.passes == 2 and not c.unsettled and c.last_change < cp.COUPLING_TOL
-    assert c.flux_residual < 1e-6 and abs(c.coupling_rel) < cp.COUPLING_TOL
+    assert c.passes == 1 and not c.unsettled and c.last_change < cp.COUPLING_TOL
+    assert c.flux_residual > cp.FLUX_TOL and abs(c.coupling_rel) < cp.COUPLING_TOL
     assert c.i_rms == pytest.approx(c.i_rms_uncoupled, rel=cp.COUPLING_TOL)
     np.testing.assert_allclose(c.mutual_flux, 3e-3, rtol=1e-12)
 

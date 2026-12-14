@@ -16,7 +16,7 @@ first and coupled are at the torque asked; drive = the drive model's own torque;
 stroke angles, phases summed; first = coupled at the drive model's currents (no joint run); coupled = after the passes;
 rel = coupled / uncoupled - 1; Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS
 current; pass = all-phase solves; chg % = the largest phase RMS change the last pass's joint run makes; res % = the
-flux residual of the last pass (its flux against the previous pass's model, over its peak flux). A second table gives each phase's coupled RMS current and the mutual-flux asymmetry (the largest difference
+flux residual of the last pass (its flux against the previous pass's model, over its peak flux; on the first pass against the map's own flux, reported but not a settling test). A second table gives each phase's coupled RMS current and the mutual-flux asymmetry (the largest difference
 between a phase's mutual flux, moved to phase A's angle, and phase A's own, over phase A's peak flux).
 With --uncoupled-fe, phase A alone is also solved and summed over the phases: uncoupled minus that is the map's
 interpolation error, not coupling.
