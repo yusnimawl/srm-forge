@@ -35,3 +35,4 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Bike v1, boost and device peak | Boost power as a 10 s output at 355 V; coils up to the 170 A device peak; spray-only coolings | 2026-12-11 | #60 | [bike-v1-boost.md](bike-v1-boost.md) |
 | Bike v1, bearing and gap | Bearing preload derating, SKF 7005 in the bike specs, gap closure over every rated speed | 2026-12-11 | #62 | [bike-v1-bearing-gap.md](bike-v1-bearing-gap.md) |
 | Magnetic design part A, coupled stroke | Phase-to-phase mutual flux re-checked in an all-phase stroke | 2026-12-13 | #64 | [coupled-stroke.md](coupled-stroke.md) |
+| Magnetic design part B backend | Four coupled goals, stack sweep, magnetic-only studies with a current-density cap, backfill | 2026-12-14 | #65 | [magnetic-goals-backend.md](magnetic-goals-backend.md) |
