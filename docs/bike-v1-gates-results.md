@@ -424,3 +424,16 @@ Spec: `examples/bike_search.json` with ratio 15, cooling `spray_shaft` only (spr
 | 930669cc2334 | 9.16 | 3.60 | 9.2 (1351) | 1.49 / 0.93 | 2.79 / 1.44 | 1.14 / 0.84 | hot spot 5.4 K above the limit, 9945 r/min | 61 turns, 2 paths, 129.4 A |
 
 No finalist passes the rated set. Against the 2026-12-08 winner (16.05 kg; EM 2.08, rated 1.87 peak and 1.00 continuous kW/kg) the levers halve the mass and raise the nominal peak to 2.8 to 3.6 kW/kg, but the rated peak is 0.94 to 1.67 kW/kg. The winding currents are 129 to 141 A, below the 170 A device peak: the ripple limit lowers them more on these low-inductance windings. The 2445 stroke files of the ratings (102 GB) were deleted afterwards.
+
+#### Coil current density of the levers finalists and the 2026-12-08 winner (2026-12-14, read only)
+
+The RMS current density at the rated continuous and rated peak points (base and top speed) is **not saved** for any of these designs. The ratings store torques, hot spots and their locations per speed, but not the stroke currents (the probe JSON of the levers finalists has only a summary; the winner's stored evaluation, case 4cfd2378, has per-speed torques). Getting those numbers needs the rated strokes solved again (each covers the loss torque from its own field solve), so they were skipped. What the saved setups and windings give without a solve:
+
+| Design | Turns / paths | Conductor area mm² (fill 0.5) | Winding current limit A | Peak density at the limit A/mm² | Saved RMS figure |
+|---|---|---|---|---|---|
+| 5b341c3af754 | 41 / 1 | 3.905 | 141.4 | 36.2 | none |
+| b54a7bfcb9a7 | 36 / 1 | 4.920 | 131.6 | 26.7 | none |
+| 930669cc2334 | 61 / 2 | 2.170 | 129.4 | 29.8 (per path) | none |
+| 22cb25162f06 (2026-12-08 winner) | 46 / 1 | 5.937 | 118.7 | 20.0 | 13.9 A/mm² (82.7 A): worst phase RMS over the EM peak envelope speed grid (`Evaluation.j_rms`), not a rated point |
+
+Conductor area = fill x coil-side area / turns (density mode, one strand); peak density = current limit / (area x paths). The winner's area equals its stored `copper_area` (5.9365 mm²). Its rated hot spot at 3315 r/min sits in coil side `coil_D2-` (continuous) and end winding `end_D2` (peak).
