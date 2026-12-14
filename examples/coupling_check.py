@@ -6,13 +6,17 @@ choice). Then at two points, base speed with the required peak torque and top sp
 (torque = P / omega), the least-copper stroke of the chosen winding is solved with every phase excited at once
 (`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to 4 passes, each phase re-run with its own mutual
 flux). Torques are shaft torques: the stroke is asked for 1.12 x the required torque and the constant 0.12 x
-required is taken off (builder's call B11). The stack is the evaluated one.
+required is taken off (builder's call B11). The stack is the evaluated one. When no stroke reaches that ask, the
+torque asked is lowered in steps of `ASK_STEP` of the required torque, down to `ASK_FLOOR`, until one does (the 1.12
+and 0.12 then apply to the lowered torque): the coupling is then measured within one step of the highest torque the
+winding reaches, and `ask_share` (the share of the required torque asked) says so.
 
-Columns: drive = the drive model's own torque; uncoupled = the map's torque at the stroke angles, phases summed;
-first = coupled at the drive model's currents (no re-run); coupled = after the passes; rel = coupled / uncoupled - 1;
-Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS current. A second table gives each
-phase's coupled RMS current and the mutual-flux asymmetry (the largest difference between a phase's mutual flux, moved
-to phase A's angle, and phase A's own, over phase A's peak flux).
+Columns: need = the required shaft torque; ask % = the share of it asked (100 unless lowered); drive, uncoupled,
+first and coupled are at the torque asked; drive = the drive model's own torque; uncoupled = the map's torque at the
+stroke angles, phases summed; first = coupled at the drive model's currents (no re-run); coupled = after the passes;
+rel = coupled / uncoupled - 1; Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS
+current. A second table gives each phase's coupled RMS current and the mutual-flux asymmetry (the largest difference
+between a phase's mutual flux, moved to phase A's angle, and phase A's own, over phase A's peak flux).
 With --uncoupled-fe, phase A alone is also solved and summed over the phases: uncoupled minus that is the map's
 interpolation error, not coupling.
 
@@ -36,6 +40,8 @@ from srmcore.mesh import build_machine_mesh
 from srmcore.model.design import Design, MeshSettings, RadialSRMParams, RegionMaterials
 
 LIMIT_FIELDS = ("margin", "j_peak", "j_limit", "j_peak_max")
+ASK_STEP = 0.01      # share of the required torque taken off per try when no stroke reaches the ask
+ASK_FLOOR = 0.70     # lowest share of the required torque asked
 
 
 def read_setup(path: Path) -> CaseInputs:
@@ -64,10 +70,23 @@ def read_setup(path: Path) -> CaseInputs:
                       winding=winding, **{k: w.get(k) for k in LIMIT_FIELDS})
 
 
-def _row(name, c):
+def asked_stroke(stroke, required_nm: float, step: float = ASK_STEP, floor: float = ASK_FLOOR):
+    """`stroke(torque)` at the required torque, else at the highest share of it, in steps of `step` down to `floor`,
+    that a stroke reaches. Returns (stroke or None, share asked). A try with no stroke runs no field solve."""
+    n = round((1.0 - floor) / step)
+    for k in range(n + 1):
+        share = 1.0 - k * step
+        c = stroke(required_nm * share)
+        if c is not None:
+            return c, share
+    return None, floor
+
+
+def _row(name, c, need_nm, share):
     if c is None:
-        return {"point": name, "reached": False}
-    return {"point": name, "reached": True, "rpm": c.rpm, "required_nm": c.required_nm, "em_nm": c.em_nm,
+        return {"point": name, "reached": False, "need_nm": need_nm, "ask_share": share}
+    return {"point": name, "reached": True, "need_nm": need_nm, "ask_share": share, "rpm": c.rpm,
+            "required_nm": c.required_nm, "em_nm": c.em_nm,
             "drive_nm": c.torque_drive_nm, "uncoupled_nm": c.torque_uncoupled_nm,
             "uncoupled_fe_nm": c.torque_uncoupled_fe_nm, "first_pass_nm": c.torque_first_pass_nm,
             "coupled_nm": c.torque_coupled_nm, "coupling_rel": c.coupling_rel,
@@ -106,19 +125,20 @@ def main() -> None:
     rows, times = [], {}
     for name, rpm, torque in (("base", req.base_speed_rpm, req.peak_torque_nm), ("top", req.max_speed_rpm, top)):
         t1 = time.perf_counter()
-        c = coupled_stroke(raw, ref, w, req.bus_voltage_v, rpm, torque, static=static, workers=args.workers,
-                           cache_dir=args.cache_dir, uncoupled_fe=args.uncoupled_fe)
+        c, share = asked_stroke(
+            lambda t: coupled_stroke(raw, ref, w, req.bus_voltage_v, rpm, t, static=static, workers=args.workers,
+                                     cache_dir=args.cache_dir, uncoupled_fe=args.uncoupled_fe), torque)
         times[name] = time.perf_counter() - t1
-        rows.append(_row(name, c))
+        rows.append(_row(name, c, torque, share))
 
-    print(f"{'point':5} {'rpm':>7} {'need':>7} {'drive':>7} {'uncpl':>7} {'unc FE':>7} {'first':>7} {'coupled':>7} "
+    print(f"{'point':5} {'rpm':>7} {'need':>7} {'ask %':>6} {'drive':>7} {'uncpl':>7} {'unc FE':>7} {'first':>7} {'coupled':>7} "
           f"{'rel %':>7} {'rip u':>6} {'rip c':>6} {'Irms u':>7} {'Irms c':>7} {'pass':>4} {'chg %':>6}")
     for r in rows:
         if not r["reached"]:
-            print(f"{r['point']:5} no stroke reaches the torque")
+            print(f"{r['point']:5} no stroke reaches {100 * r['ask_share']:.0f} % of {r['need_nm']:.2f} N·m")
             continue
         fe = r["uncoupled_fe_nm"]
-        print(f"{r['point']:5} {r['rpm']:7.0f} {r['required_nm']:7.2f} {r['drive_nm']:7.2f} {r['uncoupled_nm']:7.2f} "
+        print(f"{r['point']:5} {r['rpm']:7.0f} {r['need_nm']:7.2f} {100 * r['ask_share']:6.1f} {r['drive_nm']:7.2f} {r['uncoupled_nm']:7.2f} "
               f"{'-' if fe is None else f'{fe:.2f}':>7} {r['first_pass_nm']:7.2f} {r['coupled_nm']:7.2f} "
               f"{100 * r['coupling_rel']:7.2f} {r['ripple_uncoupled']:6.3f} {r['ripple_coupled']:6.3f} "
               f"{r['i_rms_uncoupled_a']:7.1f} {r['i_rms_a']:7.1f} {r['passes']:4d} {100 * r['last_change']:6.2f}"
