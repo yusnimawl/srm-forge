@@ -53,8 +53,8 @@ Decision after A3 (recorded in `docs/coupling-results.md`): if every |coupling_r
 - [x] B3. Stack sweep (spec 7.3 with C3): 5 stacks from the solved stack to the length limit, capped at 1.2 x OD, each with its winding choice, limits, loss proxy, coupled goal values; design ids gain `-s<k>` (B8).
 - [x] B4. `StudySpec.rate` (C2) and Pareto-spread finalists (spec 6.2.2) without rating when `rate` is false.
 - [x] B5. Backfill route (spec 7.4).
-- [ ] B6. Web: four goals in the gallery and plots, swept families as lines, ripple and coupling columns on the design sheet.
-- [ ] B7. Bike preset gains a "Magnetic only" switch, on by default while the owner's order holds.
+- [x] B6. Web: four goals in the gallery and plots, swept families as lines, ripple and coupling columns on the design sheet.
+- [x] B7. Bike preset gains a "Magnetic only" switch, on by default while the owner's order holds.
 - [ ] B8. Report `docs/reports/generate-2.md`, project doc, Tracker, wiki owner summary.
 
 ## Part B backend: tasks in detail

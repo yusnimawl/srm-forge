@@ -41,7 +41,8 @@ let routes: Record<string, Reply> = {}
 const calls: { url: string; method: string; body: any }[] = []
 const roots: { unmount: () => void }[] = []
 
-async function mount() {
+/** The form with the Bike preset; `magnetic` false switches Magnetic only off, so the rated form shows. */
+async function mount({ magnetic = false }: { magnetic?: boolean } = {}) {
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     calls.push({ url, method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined })
     const r = routes[`${init?.method ?? "GET"} ${url}`]
@@ -58,6 +59,7 @@ async function mount() {
     root.render(<QueryClientProvider client={client}><MemoryRouter><GeneratePage /></MemoryRouter></QueryClientProvider>)
   })
   await act(async () => { await new Promise((r) => setTimeout(r, 30)) })
+  if (!magnetic) await act(async () => { (document.getElementById("magnetic-only") as HTMLElement).click() })
 }
 
 afterEach(async () => {
@@ -307,5 +309,62 @@ describe("StudyForm", () => {
     await click($("cooling-2"))
     // one cooling: 55296 s + 15 x 9334 s = 6.8 nights
     expect(document.body.textContent).toContain("6 runs of up to 12 designs, about 7 nights")
+  })
+
+  it("starts magnetic only for the Bike preset, with an empty cap and Generate disabled until a positive cap", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount({ magnetic: true })
+    expect($("magnetic-only").checked).toBe(true)
+    expect(document.querySelector('[role="switch"]')!.getAttribute("aria-checked")).toBe("true")
+    const cap = $("j-limit")
+    expect(cap.value).toBe("")
+    expect(cap.labels![0].textContent).toContain("Current-density cap (A/mm², RMS)")
+    const gen = button("Generate")
+    expect(gen.disabled).toBe(true)
+    expect(document.getElementById(gen.getAttribute("aria-describedby")!)!.textContent).toBe("Enter the current-density cap to generate.")
+    for (const t of ["0", "-5", "abc"]) {
+      await setValue(cap, t)
+      expect(button("Generate").disabled).toBe(true)
+    }
+    await setValue(cap, "12.5")
+    expect(button("Generate").disabled).toBe(false)
+    expect(button("Generate").hasAttribute("aria-describedby")).toBe(false)
+    await submit()
+    const body = post()!.body
+    expect(body.rate).toBe(false)
+    expect(body.goals ?? null).toBeNull()   // null with rate false: the default goals
+    expect(body.settings.j_limit).toBe(12.5e6)
+  })
+
+  it("names the finalists, counts no rating in the estimate and goes back to the rated form when switched off", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount({ magnetic: true })
+    expect(button("200 designs per run, seeds 0 and 1, screening, 5 finalists")).toBeDefined()
+    // 3 ratios x 2 seeds = 6 searches of 12 designs at 768 s and no rating: 1.6 nights, rounded to 2; a lower bound,
+    // since the stack sweep and the coupled solves are not in the stage-1 design time
+    expect(document.body.textContent).toContain("6 runs of up to 12 designs, at least about 2 nights")
+    await click($("magnetic-only"))
+    expect($("j-limit")).toBeNull()
+    expect(button("Generate").disabled).toBe(false)
+    expect(button("rate top 5")).toBeDefined()
+    await submit()
+    expect(post()!.body.rate).toBe(true)
+    expect(post()!.body.settings).not.toHaveProperty("j_limit")
+  })
+
+  it("follows the rate of an imported spec and keeps its cap", async () => {
+    await mount({ magnetic: true })
+    const file = (body: object) => new File([JSON.stringify(body)], "mine.json", { type: "application/json" })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    const pick = async (f: File) => {
+      Object.defineProperty(input, "files", { value: [f], configurable: true })
+      await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })) })
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)) })
+    }
+    await pick(file({ ...PRESET.spec, name: "rated one", rate: true }))
+    expect($("magnetic-only").checked).toBe(false)
+    await pick(file({ ...PRESET.spec, name: "magnetic one", rate: false, settings: { ...PRESET.spec.settings, j_limit: 18e6 } }))
+    expect($("magnetic-only").checked).toBe(true)
+    expect($("j-limit").value).toBe("18")
   })
 })

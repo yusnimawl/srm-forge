@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import type { Data, Layout } from "plotly.js-dist-min"
 import { Plot, plotTheme, useColors } from "@/components/PlotlyPlot"
 import { INFERNO_SCALE } from "@/lib/inferno"
-import { GOALS, GOAL_INFO, goalValue, designName, type Goal, type Line } from "@/lib/study"
+import { GOALS, GOAL_INFO, STAGE2_GOALS, goalLabel, goalValue, designName, hasGoals, type Goal, type Line } from "@/lib/study"
 
 export const NOTE = "EM numbers are 15 to 19 % off measured motors, above the 10 to 15 % target. Close designs compare better than these absolute values."
 
@@ -12,10 +12,33 @@ const disp = (l: Line, g: Goal) => {
   const v = goalValue(l, g)
   return v == null ? null : v * GOAL_INFO[g].scale
 }
-const title = (g: Goal) => (GOAL_INFO[g].unit ? `${GOAL_INFO[g].label} (${GOAL_INFO[g].unit})` : GOAL_INFO[g].label)
+const title = (g: Goal, stage2: boolean) => (GOAL_INFO[g].unit ? `${goalLabel(g, stage2)} (${GOAL_INFO[g].unit})` : goalLabel(g, stage2))
 
-/** The goals with at least one finite value among the lines. */
-export const goalsWithValues = (lines: Line[]): Goal[] => GOALS.filter((g) => lines.some((l) => disp(l, g) != null))
+/** The goals with at least one finite value among the lines: the four stage-2 goals when a line carries them, else
+ *  mass and the uncoupled torque and power. */
+export const goalsWithValues = (lines: Line[]): Goal[] =>
+  (lines.some(hasGoals) ? STAGE2_GOALS : GOALS).filter((g) => lines.some((l) => disp(l, g) != null))
+
+/** Lines through the designs of one swept family (same ratio, cooling, seed and cross-section; a later cooling's
+ *  derived lines share the cross-section) in stack order, one family after another with a gap between them. A family
+ *  needs at least two distinct stacks among its plotted designs. `families` is the number of families drawn. */
+export function familyPath(lines: Line[], x: Goal, y: Goal): { x: (number | null)[]; y: (number | null)[]; families: number } {
+  const fams = new Map<string, Line[]>()
+  for (const l of lines) {
+    if (!l.cross_section || l.stack_m == null || disp(l, x) == null || disp(l, y) == null) continue
+    const k = JSON.stringify([l.ratio, l.cooling, l.seed, l.cross_section])
+    fams.set(k, [...(fams.get(k) ?? []), l])
+  }
+  const out = { x: [] as (number | null)[], y: [] as (number | null)[], families: 0 }
+  for (const fam of fams.values()) {
+    if (new Set(fam.map((l) => l.stack_m)).size < 2) continue
+    for (const l of [...fam].sort((a, b) => (a.stack_m as number) - (b.stack_m as number))) { out.x.push(disp(l, x)); out.y.push(disp(l, y)) }
+    out.x.push(null)
+    out.y.push(null)
+    out.families += 1
+  }
+  return out
+}
 
 export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBrush, onPick }: {
   lines: Line[]; ranges: Ranges; x: Goal; y: Goal; colour: Goal; mode: "scatter" | "parallel"; selected: ReadonlySet<string>
@@ -24,6 +47,8 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
   const c = useColors()
   const theme = plotTheme(c)
   const goals = useMemo(() => goalsWithValues(lines), [lines])
+  const stage2 = useMemo(() => lines.some(hasGoals), [lines])
+  const label = (g: Goal) => goalLabel(g, stage2)
 
   const scatter = useMemo(() => {
     const shown = lines.filter((l) => disp(l, x) != null && disp(l, y) != null)
@@ -31,6 +56,10 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
     const [cmin, cmax] = cv.length ? [Math.min(...cv), Math.max(...cv)] : [0, 1]
     const sets = [...new Set(shown.map((l) => l.pole_set ?? "?"))].sort()
     const traces: Record<string, unknown>[] = []
+    const path = familyPath(shown, x, y)
+    if (path.families > 0) {
+      traces.push({ x: path.x, y: path.y, type: "scatter", mode: "lines", name: "Stack sweep", hoverinfo: "skip", connectgaps: false, line: { color: c.muted, width: 1 } })
+    }
     let bar = false
     sets.forEach((p, i) => {
       const symbol = SYMBOLS[i % SYMBOLS.length]
@@ -49,7 +78,7 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
           ...coord(ok), type: "scatter", mode: "markers", name: p, legendgroup: p,
           marker: {
             symbol, size: 10, color: ok.map((l) => disp(l, colour)), colorscale: INFERNO_SCALE, cmin, cmax, showscale: !bar,
-            colorbar: { title: { text: title(colour), side: "right" }, tickfont: { color: c.muted } }, line: ring(ok, c.muted),
+            colorbar: { title: { text: title(colour, stage2), side: "right" }, tickfont: { color: c.muted } }, line: ring(ok, c.muted),
           },
         })
         bar = true
@@ -62,13 +91,13 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
       }
     })
     return traces
-  }, [lines, x, y, colour, selected, c])
+  }, [lines, x, y, colour, selected, c, stage2])
 
   const parallel = useMemo(() => {
     const rows = lines.filter((l) => goals.every((g) => disp(l, g) != null))
     return [{
       type: "parcoords",
-      line: { color: rows.map((l) => disp(l, colour) ?? 0), colorscale: INFERNO_SCALE, showscale: true, colorbar: { title: { text: title(colour) }, tickfont: { color: c.muted } } },
+      line: { color: rows.map((l) => disp(l, colour) ?? 0), colorscale: INFERNO_SCALE, showscale: true, colorbar: { title: { text: title(colour, stage2) }, tickfont: { color: c.muted } } },
       labelfont: { color: c.fg, size: 12 }, tickfont: { color: c.muted, size: 11 }, rangefont: { color: c.muted, size: 11 },
       dimensions: goals.map((g) => {
         const values = rows.map((l) => disp(l, g) as number)
@@ -76,16 +105,17 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
         const sc = GOAL_INFO[g].scale
         // the brush mirrors the filter range, so the popover and the plot share one source; an open side takes the data edge
         const range = r && values.length ? [Number.isFinite(r[0]) ? r[0] * sc : Math.min(...values), Number.isFinite(r[1]) ? r[1] * sc : Math.max(...values)] : undefined
-        return { label: GOAL_INFO[g].label, values, ...(range ? { constraintrange: range } : {}) }
+        return { label: label(g), values, ...(range ? { constraintrange: range } : {}) }
       }),
     }]
-  }, [lines, goals, colour, ranges, c])
+  }, [lines, goals, colour, ranges, c, stage2])
 
-  const axis = (g: Goal) => ({ ...theme.xaxis, title: { text: title(g) } })
+  const families = mode === "scatter" && (scatter[0] as { name?: string } | undefined)?.name === "Stack sweep"
+  const axis = (g: Goal) => ({ ...theme.xaxis, title: { text: title(g, stage2) } })
   const layout = {
     ...theme, autosize: true, height: 420, uirevision: JSON.stringify(ranges),
     margin: mode === "scatter" ? { l: 60, r: 10, t: 10, b: 50 } : { l: 50, r: 30, t: 40, b: 20 },
-    ...(mode === "scatter" ? { xaxis: axis(x), yaxis: { ...theme.yaxis, title: { text: title(y) } }, legend: { orientation: "h", y: -0.2 }, hovermode: "closest" } : {}),
+    ...(mode === "scatter" ? { xaxis: axis(x), yaxis: { ...theme.yaxis, title: { text: title(y, stage2) } }, legend: { orientation: "h", y: -0.2 }, hovermode: "closest" } : {}),
   } as Partial<Layout>
 
   // each dimension's brush arrives as "dimensions[i].constraintrange"; a cleared brush is null; only the outer span of several brushes on one axis is kept
@@ -110,8 +140,8 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
       />
       <figcaption className="text-sm text-muted-foreground">
         {mode === "scatter"
-          ? `${GOAL_INFO[x].label} against ${GOAL_INFO[y].label.toLowerCase()}, colour shows ${GOAL_INFO[colour].label.toLowerCase()}. Filled: feasible. Hollow: infeasible. Marker shape: pole set.`
-          : `Parallel plot of ${goals.map((g) => GOAL_INFO[g].label.toLowerCase()).join(", ")}, colour shows ${GOAL_INFO[colour].label.toLowerCase()}. Drag on an axis to keep a range.`}
+          ? `${label(x)} against ${label(y).toLowerCase()}, colour shows ${label(colour).toLowerCase()}. Filled: feasible. Hollow: infeasible. Marker shape: pole set.${families ? " Lines join the stacks of one cross-section." : ""}`
+          : `Parallel plot of ${goals.map((g) => label(g).toLowerCase()).join(", ")}, colour shows ${label(colour).toLowerCase()}. Drag on an axis to keep a range.`}
       </figcaption>
       <p className="text-sm">{NOTE}</p>
     </figure>

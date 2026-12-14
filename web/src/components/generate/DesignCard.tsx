@@ -2,7 +2,7 @@ import { CircleCheck, CircleX } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { bindingText, boostText, cardNumbers, designName, type BoostSpec, type Line } from "@/lib/study"
+import { MAGNETIC_CHIP, bindingText, boostText, cardNumbers, designName, hasGoals, type BoostSpec, type Line } from "@/lib/study"
 import { cn } from "@/lib/utils"
 
 export const outlineUrl = (studyId: string, key: string) => `/api/studies/${studyId}/designs/${encodeURIComponent(key)}/outline.svg`
@@ -13,10 +13,17 @@ export function DesignCard({ studyId, line, boost, selected, onSelect, onOpen }:
 }) {
   const n = cardNumbers(line)
   const name = designName(line)
-  const rows: [string, string][] = [
-    ["OD×stack", `${n.od_mm}×${n.stack_mm} mm`], ["Mass", `${n.mass_kg} kg`], ["Torque", `${n.torque_nm} N·m`],
-    ["Power", `${n.power_kw} kW`], ["Ripple", n.ripple], ["Rated kW/kg", n.rated],
-  ]
+  // a line with the stage-2 goals shows them on coupled strokes; a magnetic-only line has no rated value
+  const rated: [string, string][] = line.magnetic_only ? [] : [["Rated kW/kg", n.rated]]
+  const rows: [string, string][] = hasGoals(line)
+    ? [
+        ["OD×stack", `${n.od_mm}×${n.stack_mm} mm`], ["Mass", `${n.mass_kg} kg`], ["Torque at base", `${n.torque_base_nm} N·m`],
+        ["Power at top", `${n.power_top_kw} kW`], ["Ripple", n.ripple], ["Coupling change", n.coupling], ...rated,
+      ]
+    : [
+        ["OD×stack", `${n.od_mm}×${n.stack_mm} mm`], ["Mass", `${n.mass_kg} kg`], ["Torque", `${n.torque_nm} N·m`],
+        ["Power", `${n.power_kw} kW`], ["Ripple", n.ripple], ...rated,
+      ]
   return (
     <li className="@container [contain-intrinsic-size:auto_360px] [content-visibility:auto] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
       <Card className={cn("relative h-full border @[20rem]:grid @[20rem]:grid-cols-[auto_1fr] @[20rem]:gap-x-4", selected ? "border-primary" : "border-border")}>
@@ -34,6 +41,7 @@ export function DesignCard({ studyId, line, boost, selected, onSelect, onOpen }:
               {line.feasible ? <CircleCheck data-icon="inline-start" /> : <CircleX data-icon="inline-start" />}
               {line.feasible ? "Feasible" : "Infeasible"}
             </Badge>
+            {line.magnetic_only && <Badge variant="outline">{MAGNETIC_CHIP}</Badge>}
             <span className="text-xs text-muted-foreground">{bindingText(line)}</span>
           </div>
           <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">

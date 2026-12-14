@@ -40,3 +40,11 @@ export const RATED_LINE = {
   rated_continuous_kw_per_kg: 0.91, rated_peak_kw_per_kg: 1.58, binding: "power",
   design: { machine: { n_stator_poles: 8, n_rotor_poles: 6 } },
 } as Line
+
+/** A swept stack of a magnetic-only study, with the stage-2 goals on coupled strokes. */
+export const GOAL_LINE = {
+  ...RATED_LINE, key: "12-jacket-1-c42-s1", kind: "design", rated_continuous_kw_per_kg: null, rated_peak_kw_per_kg: null, magnetic_only: true,
+  cross_section: "c42", stack_index: 1, torque_base_nm: 205.4, power_top_w: 30120, ripple: 0.412, ripple_base: 0.3, ripple_top: 0.412,
+  ripple_uncoupled_base: 0.28, ripple_uncoupled_top: 0.4, coupling_rel_base: -0.013, coupling_rel_top: -0.0275, coupling_passes: 2,
+  coupling_from: "s0", coupled_meets: true,
+} as Line
