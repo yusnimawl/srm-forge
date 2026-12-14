@@ -51,10 +51,27 @@ describe("magnetic only", () => {
     expect(out.rate).toBe(false)
     expect((out.settings as Record<string, unknown>).j_limit).toBe(15e6)
     expect(out.goals ?? null).toBeNull()
+    // a rated spec goes through the form as it came, with only `rate` true added
     const rated = formToSpec(specToForm(spec, 1.232), spec, 1.232)
-    expect(rated.rate).toBe(true)
-    expect(rated.settings).toEqual(formToSpec(specToForm(spec, 1.232), spec, 1.232).settings)
+    expect(rated).toEqual({
+      name: "full", requirements: BIKE.requirements, settings: BIKE.settings, coolings: BIKE.coolings, seeds: BIKE.seeds,
+      finalists: BIKE.finalists, margin: null, rate: true,
+      speed: { wheel_rpm: BIKE.wheel_rpm, base_share: BIKE.base_share, ratios: BIKE.ratios },
+    })
     expect(rated.settings).not.toHaveProperty("j_limit")
+    expect(rated).not.toHaveProperty("goals")
+  })
+  it("drops the goals of a magnetic-only base when the switch is turned off, and keeps them otherwise", () => {
+    const goals = { stacks: 3, couple: "all", max_passes: 4, n_angles: 60 } as NonNullable<typeof spec.goals>
+    const magnetic = { ...spec, rate: false, goals, settings: { ...spec.settings, j_limit: 20e6 } }
+    const off = formToSpec({ ...specToForm(magnetic, 1.232), magneticOnly: false }, magnetic, 1.232)
+    expect(off.rate).toBe(true)
+    expect(off).not.toHaveProperty("goals")
+    const on = formToSpec(specToForm(magnetic, 1.232), magnetic, 1.232)
+    expect(on.rate).toBe(false)
+    expect(on.goals).toEqual(goals)
+    // a rated base keeps the goals it was given
+    expect(formToSpec(specToForm({ ...spec, goals }, 1.232), { ...spec, goals }, 1.232).goals).toEqual(goals)
   })
   it("needs a positive cap only when on", () => {
     const v = specToForm(spec, 1.232, true)

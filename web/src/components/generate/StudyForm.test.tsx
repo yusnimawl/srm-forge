@@ -340,8 +340,9 @@ describe("StudyForm", () => {
     routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
     await mount({ magnetic: true })
     expect(button("200 designs per run, seeds 0 and 1, screening, 5 finalists")).toBeDefined()
-    // 3 ratios x 2 seeds = 6 searches of 12 designs at 768 s and no rating: 1.6 nights, rounded to 2
-    expect(document.body.textContent).toContain("6 runs of up to 12 designs, about 2 nights")
+    // 3 ratios x 2 seeds = 6 searches of 12 designs at 768 s and no rating: 1.6 nights, rounded to 2; a lower bound,
+    // since the stack sweep and the coupled solves are not in the stage-1 design time
+    expect(document.body.textContent).toContain("6 runs of up to 12 designs, at least about 2 nights")
     await click($("magnetic-only"))
     expect($("j-limit")).toBeNull()
     expect(button("Generate").disabled).toBe(false)

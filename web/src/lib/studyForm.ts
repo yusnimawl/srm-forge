@@ -84,8 +84,8 @@ const drop = (o: Raw): Raw => Object.fromEntries(Object.entries(o).filter(([, v]
 
 /** The request body: `base` keeps what the form has no field for (the switching frequency, `stack_solve`, the preset name).
  *  The margin goes as null when it equals the preset's `stackTarget` to 3 decimals. Magnetic only sends `rate` false
- *  and the cap as `settings.j_limit` in A/m²; `goals` stays as in `base`, and null with `rate` false means the
- *  default goals. */
+ *  and the cap as `settings.j_limit` in A/m²; `goals` stays as in `base` (null with `rate` false means the default
+ *  goals), except that a base with `rate` false loses its `goals` when the switch is turned off. */
 export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: number): StudySpec {
   const baseReq = base.requirements as Raw
   const keep = (o: Raw, drop_: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !drop_.includes(k)))
@@ -106,8 +106,12 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
     materials: v.material === DEFAULT_MATERIAL && !("materials" in baseSet) ? undefined : { stator: v.material, rotor: v.material },
   })
   const atTarget = v.margin.toFixed(3) === stackTarget.toFixed(3)
+  // goals that came with a magnetic-only base are dropped when the switch is off, so a rated study does not sweep
+  // the stack and couple without the user asking for it
+  const { goals, ...rest } = base
+  const keepGoals = v.magneticOnly || base.rate !== false
   return {
-    ...base, name: v.name, requirements, settings, finalists: num(v.finalists) as number, seeds: list(v.seeds),
+    ...rest, ...(keepGoals && goals !== undefined ? { goals } : {}), name: v.name, requirements, settings, finalists: num(v.finalists) as number, seeds: list(v.seeds),
     speed: v.speedMode === "sweep" ? { wheel_rpm: num(v.wheelRpm) as number, base_share: num(v.baseShare) as number, ratios: list(v.ratios) } : null,
     // the setups come from `base` unchanged, in its order: the first cooling runs the shared search
     coolings: Object.fromEntries(Object.entries(base.coolings).filter(([k]) => v.coolings.includes(k))),

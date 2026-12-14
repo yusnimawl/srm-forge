@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest"
-import { GOAL_ROWS, MAGNETIC_CHIP, NO_RANGES, applyFilters, couplingChange, goalNotes, goalRows, hasGoals, needsGoals, bindingText, boostText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, updateCount, type Filters, type Line } from "./study"
+import { GOAL_ROWS, MAGNETIC_CHIP, NO_RANGES, applyFilters, backfillable, couplingChange, goalLabel, goalNotes, goalRows, hasGoals, needsGoals, bindingText, boostText, cardNumbers, estimateText, latestByKey, marginWarning, openEach, openSummary, sortLines, updateCount, type Filters, type Line } from "./study"
 
 const L = (o: Partial<Line>): Line => ({ n: 1, key: "k", ...o }) as Line
 const NONE: Filters = { feasible: false, rated: false, poleSet: "all", ratio: "all", ranges: NO_RANGES }
@@ -55,6 +55,7 @@ test("rated line replaces its design line", () => {
 test("estimate text", () => {
   expect(estimateText(72, 12, 768, 15, 9334)).toMatch(/^72 runs of up to 12 designs, about \d+ nights$/)
   expect(estimateText(72, 12, null, 15, 9334)).toBe("no estimate yet")
+  expect(estimateText(72, 12, 768, 0, 9334, true)).toMatch(/^72 runs of up to 12 designs, at least about \d+ nights?$/)
 })
 
 test("margin warning", () => {
@@ -79,6 +80,13 @@ test("updateCount counts new and changed cards, not lines", () => {
   const late = L({ n: 5, key: "a", kind: "design" })                         // a design line after the rating changes nothing
   expect(updateCount(held, held)).toBe(0)
   expect(updateCount(held, [...held, rated, c, late])).toBe(2)
+})
+
+test("updateCount compares by key and content, so a reload of the same lines counts nothing", () => {
+  const held = [L({ n: 1, key: "a", kind: "design" }), L({ n: 2, key: "b", kind: "design" })]
+  const reloaded = held.map((l) => ({ ...l }))
+  expect(updateCount(held, reloaded)).toBe(0)
+  expect(updateCount(held, [{ ...held[0], torque_base_nm: 200, backfilled: true }, { ...held[1] }])).toBe(1)
 })
 
 describe("boostText", () => {
@@ -136,6 +144,28 @@ describe("stage-2 goals", () => {
       "Coupling taken from stack s2, an estimate.", "Coupling did not settle.", "Goal check: coupled torque below the minimum.",
       "Backfilled: goal values added later from the cached maps.",
     ])
+  })
+  test("a line with goal values but no coupled stroke says its values are uncoupled", () => {
+    expect(goalNotes({ ...G, coupling_from: null, coupled_meets: null })).toEqual(["No coupled stroke for this cross-section, so the goal values are uncoupled."])
+    expect(goalNotes({ ...G, coupling_from: "" })).toEqual(["No coupled stroke for this cross-section, so the goal values are uncoupled."])
+  })
+  test("the goal reason is a note only when the binding text does not show it", () => {
+    const why = "coupled torque below the minimum"
+    expect(goalNotes(L({ feasible: false, binding: why, goals_reason: why }))).toEqual([])
+    expect(goalNotes(L({ feasible: false, binding: "rotor_stress", goals_reason: why }))).toEqual([`Goal check: ${why}.`])
+  })
+  test("only an ok line with a winding and a stack is offered for a backfill", () => {
+    const ok = L({ kind: "design", status: "ok", winding: { turns: 20, paths: 1, current_a: 150 }, stack_m: 0.07 })
+    expect(backfillable(ok)).toBe(true)
+    expect(backfillable({ ...ok, status: "no_winding" })).toBe(false)
+    expect(backfillable({ ...ok, winding: null })).toBe(false)
+    expect(backfillable({ ...ok, winding: {} })).toBe(false)
+    expect(backfillable({ ...ok, stack_m: null })).toBe(false)
+    expect(backfillable({ ...ok, backfilled: true })).toBe(false)
+  })
+  test("the envelope torque and power are marked uncoupled in a goal study", () => {
+    expect([goalLabel("torque", true), goalLabel("power", true), goalLabel("torque_base", true)]).toEqual(["Torque, uncoupled", "Power, uncoupled", "Torque at base"])
+    expect([goalLabel("torque", false), goalLabel("power", false)]).toEqual(["Torque", "Power"])
   })
   test("a backfill is wanted for old design and rated lines only", () => {
     expect(needsGoals(L({ kind: "design" }))).toBe(true)

@@ -152,7 +152,8 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   const runs = ratios * count(v.seeds)
   // a magnetic-only study rates no finalist
   const ratings = v.magneticOnly ? 0 : ratios * Math.max(1, v.coolings.length) * (Number(v.finalists) || 0)
-  const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratings, preset.rating_seconds)
+  // a magnetic-only design sweeps 5 stacks with coupled solves, which the stage-1 design time does not count
+  const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratings, preset.rating_seconds, v.magneticOnly)
   const budgetLine = `${v.designs} designs per run, ${seedWords(v.seeds)}, ${v.mesh}, ${v.magneticOnly ? `${v.finalists} finalists` : `rate top ${v.finalists}`}`
   const capMissing = !capReady(v)
   const e = (k: keyof StudyFormValues) => errors[k]

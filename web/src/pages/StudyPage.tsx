@@ -20,12 +20,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { errorMessage } from "@/lib/errorMessage"
 import {
-  GOALS, GOAL_INFO, NO_RANGES, applyFilters, hasGoals, latestByKey, needsGoals, openEach, openSummary, sortLines, updateCount,
+  GOALS, GOAL_INFO, NO_RANGES, applyFilters, backfillable, goalLabel, hasGoals, latestByKey, openEach, openSummary, sortLines, updateCount,
   type BoostSpec, type Filters, type Goal, type SortKey,
 } from "@/lib/study"
 
-const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
-const GOAL_SORTS: [SortKey, string][] = [["torque_base", "Torque at base"], ["power_top", "Power at top"], ["ripple", "Ripple"]]
+const SORTS: SortKey[] = ["mass", "torque", "power", "rated_peak"]
+const GOAL_SORTS: SortKey[] = ["torque_base", "power_top", "ripple"]
 /** The goals a study offers as plot axes: the first four always, the coupled ones when a line has them. */
 const CLASSIC: Goal[] = ["mass", "torque", "power", "ripple"]
 type Axes = { x: Goal; y: Goal; colour: Goal }
@@ -47,7 +47,9 @@ function Pick({ id, label, value, options, onChange }: { id: string; label: stri
 }
 
 /** A min and a max box per goal, in display units: the keyboard and touch path for the parallel-plot brushes. */
-function RangesPopover({ goals, ranges, onChange }: { goals: Goal[]; ranges: Ranges; onChange: (g: Goal, r: [number, number] | null) => void }) {
+function RangesPopover({ goals, ranges, stage2, onChange }: {
+  goals: Goal[]; ranges: Ranges; stage2: boolean; onChange: (g: Goal, r: [number, number] | null) => void
+}) {
   const set = (g: Goal, side: 0 | 1, text: string) => {
     const cur = ranges[g] ?? [-Infinity, Infinity]
     const scale = GOAL_INFO[g].scale
@@ -66,9 +68,9 @@ function RangesPopover({ goals, ranges, onChange }: { goals: Goal[]; ranges: Ran
       <PopoverContent className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         {goals.map((g) => (
           <div key={g} className="grid grid-cols-[5rem_1fr_1fr] items-center gap-2 text-sm">
-            <span>{GOAL_INFO[g].label}{GOAL_INFO[g].unit && ` (${GOAL_INFO[g].unit})`}</span>
+            <span>{goalLabel(g, stage2)}{GOAL_INFO[g].unit && ` (${GOAL_INFO[g].unit})`}</span>
             {([0, 1] as const).map((side) => (
-              <Input key={side} type="number" inputMode="decimal" className="min-h-11 text-base md:text-sm" aria-label={`${GOAL_INFO[g].label} ${side === 0 ? "minimum" : "maximum"}`}
+              <Input key={side} type="number" inputMode="decimal" className="min-h-11 text-base md:text-sm" aria-label={`${goalLabel(g, stage2)} ${side === 0 ? "minimum" : "maximum"}`}
                 value={shown(g, side)} onChange={(e) => set(g, side, e.target.value)} />
             ))}
           </div>
@@ -115,15 +117,21 @@ export function StudyPage() {
   const magnetic = study.data?.spec?.rate === false || all.some((l) => !!l.magnetic_only)
   const magneticNotes = [...new Set((study.data?.winners ?? []).flatMap((w) => w.notes).filter((t) => t.startsWith("magnetic only")))]
   const backfill = study.data?.backfill_job
-  const canBackfill = study.data?.status === "done" && !!study.data.spec && all.some(needsGoals)
-  // a finished backfill rewrote lines in place, which the stream does not send again
-  const backfillStatus = backfill?.status
-  const seenStatus = useRef(backfillStatus)
+  const canBackfill = study.data?.status === "done" && !!study.data.spec
+  // counted on the lines as they are, not the paused ones
+  const live = useMemo(() => latestByKey(ev.lines), [ev.lines])
+  const backfillTodo = live.filter(backfillable).length
+  const backfillFilled = live.filter((l) => !!l.backfilled).length
+  // a backfill rewrites lines in place, which the stream does not send again: load them again once per finished job,
+  // whatever way it ended (a cancel or a failure keeps what was written) and also when it is first seen finished
+  const backfillKey = backfill && !backfill.active ? `${backfill.id}:${backfill.status}` : null
+  const reloaded = useRef<string | null>(null)
   const { reload } = ev
   useEffect(() => {
-    if (seenStatus.current !== undefined && seenStatus.current !== backfillStatus && backfillStatus === "done") reload()
-    seenStatus.current = backfillStatus
-  }, [backfillStatus, reload])
+    if (backfillKey === null || reloaded.current === backfillKey) return
+    reloaded.current = backfillKey
+    reload()
+  }, [backfillKey, reload])
   const poleSets = [...new Set(all.map((l) => l.pole_set).filter((p): p is string => !!p))].sort()
   const ratios = [...new Set(all.map((l) => l.ratio).filter((r): r is number => r != null))].sort((a, b) => a - b)
   const chosen = all.filter((l) => selected.includes(l.key))
@@ -146,8 +154,9 @@ export function StudyPage() {
     },
   })
   const brush = (changed: Partial<Ranges>) => setFilters((f) => ({ ...f, ranges: { ...f.ranges, ...changed } }))
-  const goalOptions = GOALS.filter((g) => CLASSIC.includes(g) || goals.includes(g)).map((g) => [g, GOAL_INFO[g].label] as [string, string])
-  const sorts = [...SORTS.filter(([k]) => !(magnetic && k === "rated_peak")), ...(goalStudy ? GOAL_SORTS : [])]
+  const goalOptions = GOALS.filter((g) => CLASSIC.includes(g) || goals.includes(g)).map((g) => [g, goalLabel(g, goalStudy)] as [string, string])
+  const sortLabel = (k: SortKey) => (k === "rated_peak" ? "Rated peak kW/kg" : goalLabel(k, goalStudy))
+  const sorts = [...SORTS.filter((k) => !(magnetic && k === "rated_peak")), ...(goalStudy ? GOAL_SORTS : [])].map((k) => [k, sortLabel(k)] as [string, string])
 
   return (
     <div className="flex flex-col gap-4">
@@ -160,7 +169,7 @@ export function StudyPage() {
           {magneticNotes.length ? magneticNotes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(" ") : MAGNETIC_NOTE}
         </p>
       )}
-      <GoalBackfill studyId={id} job={backfill} canStart={canBackfill} />
+      <GoalBackfill studyId={id} job={backfill} canStart={canBackfill} todo={backfillTodo} filled={backfillFilled} />
 
       <search className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Filter designs">
         <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.feasible} onCheckedChange={(v) => setFilters((f) => ({ ...f, feasible: v === true }))} />Feasible only</label>
@@ -171,7 +180,7 @@ export function StudyPage() {
         <Button variant="outline" className="min-h-11" onClick={() => setAsc((a) => !a)}>
           {asc ? <ArrowUpNarrowWide data-icon="inline-start" /> : <ArrowDownNarrowWide data-icon="inline-start" />}{asc ? "Low first" : "High first"}
         </Button>
-        <RangesPopover goals={goals} ranges={filters.ranges} onChange={(g, r) => brush({ [g]: r })} />
+        <RangesPopover goals={goals} ranges={filters.ranges} stage2={goalStudy} onChange={(g, r) => brush({ [g]: r })} />
         <p role="status" className="num text-sm text-muted-foreground">{shown.length} of {all.length} shown</p>
       </search>
 
