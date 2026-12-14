@@ -5,7 +5,7 @@ The setup is evaluated as the web Evaluate does it, without the thermal rating (
 choice). Then at two points, base speed with the required peak torque and top speed with the required peak power
 (torque = P / omega), the least-copper stroke of the chosen winding is solved with every phase excited at once
 (`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to 4 passes; each pass solves every phase at once and
-runs the joint drive model of all phases on the flux linearised there). Torques are shaft torques: the stroke is asked for 1.12 x the required torque and the constant 0.12 x
+runs the joint drive model of all phases on the map's own flux plus the all-phase difference linearised there). Torques are shaft torques: the stroke is asked for 1.12 x the required torque and the constant 0.12 x
 required is taken off (builder's call B11). The stack is the evaluated one. When no stroke reaches that ask, the
 torque asked is lowered in steps of `ASK_STEP` of the required torque, down to `ASK_FLOOR`, until one does (the 1.12
 and 0.12 then apply to the lowered torque): the coupling is then measured within one step of the highest torque the

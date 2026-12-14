@@ -22,9 +22,9 @@ ANGLES = np.arange(60) * TAU / 60
 TABLE = np.arange(drive.N_THETA - 1) * TAU / (drive.N_THETA - 1)
 
 
-def _stroke(rpm, share):
-    capped = drive.capped_map(RESULT, LIMIT)
-    env = drive.envelope(RESULT, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+def _stroke(rpm, share, result=RESULT):
+    capped = drive.capped_map(result, LIMIT)
+    env = drive.envelope(result, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
     first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, share * float(env.torque[0]))
     t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
     return first, t
@@ -34,20 +34,85 @@ def _rms(x):
     return float(np.sqrt(np.mean(np.square(x))))
 
 
+def _no_coupling(t, first, rpm, volts=VOLTS):
+    """The joint stroke whose all-phase state is the map's own: flux and incremental inductance of every phase from
+    the table at the drive model's currents."""
+    i0 = cp._phase_currents([first.current] * Q, ANGLES, t.theta, TAU, Q)
+    psi, _ = cp.map_values(t, ANGLES, i0)
+    return jt.joint_stroke(t, ANGLES, psi, i0, cp.map_l_inc(t, ANGLES, i0), rpm=rpm, bus_voltage=volts, resistance=R,
+                           theta_on=first.theta_on, theta_off=first.theta_off)
+
+
+SAT02 = synthetic_map(n_angles=24, psi_sat=0.02)
+SAT015 = synthetic_map(n_angles=48, psi_sat=0.015, currents=np.linspace(0, 20, 41))
+
+
 @pytest.mark.parametrize("rpm, share, continuous", [(6000.0, 0.5, False), (3000.0, 0.99, False),
                                                     (20000.0, 0.9, True), (30000.0, 0.5, True)])
 def test_no_mutual_flux_gives_the_fixed_stroke_of_every_phase(rpm, share, continuous):
     first, t = _stroke(rpm, share)
     assert (first.psi_on > 0) == continuous
-    i0 = cp._phase_currents([first.current] * Q, ANGLES, t.theta, TAU, Q)
-    psi, _ = cp.map_values(t, ANGLES, i0)
-    tr = jt.joint_stroke(ANGLES, psi, i0, cp.map_l_inc(t, ANGLES, i0), period=TAU, rpm=rpm, bus_voltage=VOLTS,
-                         resistance=R, current_limit=first.current_limit, theta_on=first.theta_on,
-                         theta_off=first.theta_off)
+    tr = _no_coupling(t, first, rpm)
     assert tr.valid and tr.converged and not tr.beyond
     for j in range(Q):
         own = np.interp(TABLE + j * TAU / Q, tr.theta, tr.current[:, j], period=TAU)   # phase j in A's frame
-        assert _rms(own - first.current) < 0.005 * _rms(first.current), j
+        assert _rms(own - first.current) < 1e-6 * _rms(first.current), j
+
+
+@pytest.mark.parametrize("result", [SAT02, SAT015], ids=["sat02", "sat015"])
+@pytest.mark.parametrize("rpm", [3000.0, 6000.0, 12000.0, 20000.0])
+@pytest.mark.parametrize("share", [0.5, 0.9])
+def test_no_mutual_flux_on_a_strongly_saturated_map_gives_the_fixed_stroke(result, rpm, share):
+    # The phase's own flux is read on the table rows, so a map whose flux bends sharply between the stroke angles
+    # still gives the drive model's stroke exactly.
+    first, t = _stroke(rpm, share, result)
+    tr = _no_coupling(t, first, rpm)
+    assert tr.valid and tr.converged
+    for j in range(Q):
+        own = np.interp(TABLE + j * TAU / Q, tr.theta, tr.current[:, j], period=TAU)
+        assert _rms(own - first.current) < 1e-6 * _rms(first.current), j
+
+
+HIGH_L = synthetic_map(n_angles=24, l0=1.1e-3, l1=0.9e-3)
+
+
+def _beyond_case(on, off, volts=60.0, limit=12.0, rpm=12000.0):
+    n = drive.N_THETA - 1
+    capped = drive.capped_map(HIGH_L, limit)
+    t = drive._tables(capped, TAU, limit, drive.N_THETA)
+    run = drive._run(t, rpm * 2 * math.pi / 60, volts, R, np.array([on]), np.array([off]), np.zeros(1))
+    one = drive.fixed_stroke(capped, MACHINE, volts, R, rpm, on / n * TAU, off / n * TAU, limit)
+    return t, run, one, _no_coupling(t, one, rpm, volts)
+
+
+def test_single_pulse_beyond_the_limit_is_valid_as_in_the_envelope():
+    # The tail after turn-off would need more than -V to stay under the limit, and the current is back to zero
+    # before the next turn-on: the envelope keeps the stroke, and so does the joint model, which reports `beyond`.
+    t, run, one, tr = _beyond_case(93, 224)
+    assert run[5][0] and run[3][0] == 0.0               # beyond, and the flux is gone at the end of the period
+    assert one.valid and one.psi_on == 0.0
+    assert tr.valid and tr.beyond and tr.converged
+    for j in range(Q):
+        own = np.interp(TABLE + j * TAU / Q, tr.theta, tr.current[:, j], period=TAU)
+        assert _rms(own - one.current) < 1e-6 * _rms(one.current), j
+
+
+def test_single_pulse_beyond_with_a_tail_under_one_percent_is_valid():
+    # The envelope's single-pulse rule lets the flux end the period at up to 1 % of its peak; its trace starts from
+    # zero. The joint model keeps the stroke too, at its periodic state: the envelope's stroke started from the flux
+    # it ends with.
+    t, run, one, tr = _beyond_case(88, 184)
+    end, peak = run[3][0], run[4][0]
+    assert run[5][0] and 0 < end <= 0.01 * peak
+    assert one.valid and one.psi_on == 0.0
+    assert tr.valid and tr.beyond and tr.converged
+    *_, i_r = drive._run(t, 12000.0 * 2 * math.pi / 60, 60.0, R, np.array([88]), np.array([184]), np.array([end]),
+                         trace=True)
+    periodic = np.roll(i_r[:-1, 0], 88)
+    for j in range(Q):
+        own = np.interp(TABLE + j * TAU / Q, tr.theta, tr.current[:, j], period=TAU)
+        assert _rms(own - periodic) < 1e-6 * _rms(periodic), j
+        assert _rms(own - one.current) < 0.02 * _rms(one.current), j
 
 
 # A linear motor with constant mutual inductance: phase j has L(θ - j·τ/q) of the synthetic map, the neighbours m.
@@ -120,11 +185,15 @@ def _phase_a_frame(trace, j):
     return np.interp(TABLE + j * TAU / Q, trace.theta, trace.current[:, j], period=TAU)
 
 
+def _linear_tables(limit):
+    return drive._tables(drive.capped_map(LINEAR, limit), TAU, limit, drive.N_THETA)
+
+
 def _linear_trace(rpm, volts, limit, on, off, m=0.0):
     mx, _ = _matrix(ANGLES, m)
     zero = np.zeros((ANGLES.size, Q))      # a linear model is its own linearisation at any state
-    return jt.joint_stroke(ANGLES, zero, zero, mx, period=TAU, rpm=rpm, bus_voltage=volts, resistance=R,
-                           current_limit=limit, theta_on=on * TAU, theta_off=off * TAU)
+    return jt.joint_stroke(_linear_tables(limit), ANGLES, zero, zero, mx, rpm=rpm, bus_voltage=volts, resistance=R,
+                           theta_on=on * TAU, theta_off=off * TAU)
 
 
 def test_modes_follow_the_converter():
@@ -142,7 +211,7 @@ def test_modes_follow_the_converter():
         assert runs == [jt.VOLTAGE, jt.LIMIT, jt.VOLTAGE, jt.ZERO], j
         assert np.all(cur[mode == jt.ZERO][1:] == 0.0) and cur[0] == 0.0
         held = np.flatnonzero(mode == jt.LIMIT)
-        np.testing.assert_allclose(cur[held[1:]], 10.0, rtol=1e-12)
+        np.testing.assert_allclose(cur[held[1:]], 10.0, rtol=1e-9)      # the period's start: its periodic tolerance
         assert np.flatnonzero(mode == jt.LIMIT)[-1] == off - on - 1     # chops up to turn-off
         assert cur.max() <= 10.0 * (1 + 1e-9)
 
@@ -230,8 +299,9 @@ def test_cross_saturation_settles_where_the_frozen_offset_does_not(rpm):
     assert c.coupling_rel > 0.05                       # the shared path aids every phase
     # the energy balance of the settled stroke equals the model's torque at its currents
     v = motor.solve(ANGLES, c.currents)
-    tr = jt.joint_stroke(ANGLES, v.psi, c.currents, v.l_inc, period=TAU, rpm=rpm, bus_voltage=VOLTS, resistance=R,
-                         current_limit=c.current_limit, theta_on=c.theta_on, theta_off=c.theta_off)
+    t = drive._tables(drive.capped_map(result, LIMIT), TAU, c.current_limit, drive.N_THETA)
+    tr = jt.joint_stroke(t, ANGLES, v.psi, c.currents, v.l_inc, rpm=rpm, bus_voltage=VOLTS, resistance=R,
+                         theta_on=c.theta_on, theta_off=c.theta_off)
     assert tr.valid
     assert tr.torque_loop == pytest.approx(float(np.mean(v.torque)), rel=0.01)
     assert float(np.mean(v.torque)) - c.loss_torque_nm == pytest.approx(c.torque_coupled_nm, rel=1e-12)
@@ -240,8 +310,9 @@ def test_cross_saturation_settles_where_the_frozen_offset_does_not(rpm):
 def test_shapes_and_pulse_checked():
     zero = np.zeros((ANGLES.size, Q))
     mx, _ = _matrix(ANGLES, 0.0)
-    kw = dict(period=TAU, rpm=3000.0, bus_voltage=VOLTS, resistance=R, current_limit=10.0)
+    t = _linear_tables(10.0)
+    kw = dict(rpm=3000.0, bus_voltage=VOLTS, resistance=R)
     with pytest.raises(ValueError, match="l_inc"):
-        jt.joint_stroke(ANGLES, zero, zero, mx[:, :3], theta_on=0.5, theta_off=0.9, **kw)
+        jt.joint_stroke(t, ANGLES, zero, zero, mx[:, :3], theta_on=0.5, theta_off=0.9, **kw)
     with pytest.raises(ValueError, match="theta_on"):
-        jt.joint_stroke(ANGLES, zero, zero, mx, theta_on=0.9, theta_off=0.5, **kw)
+        jt.joint_stroke(t, ANGLES, zero, zero, mx, theta_on=0.9, theta_off=0.5, **kw)

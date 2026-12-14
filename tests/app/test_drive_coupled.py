@@ -87,6 +87,38 @@ def test_constant_mutual_flux_leaves_the_current():
     np.testing.assert_allclose(c.mutual_flux, 3e-3, rtol=1e-12)
 
 
+SAT02 = synthetic_map(n_angles=24, psi_sat=0.02)
+SAT015 = synthetic_map(n_angles=48, psi_sat=0.015, currents=np.linspace(0, 20, 41))
+
+
+@pytest.mark.parametrize("result", [SAT02, SAT015], ids=["sat02", "sat015"])
+@pytest.mark.parametrize("rpm", [3000.0, 6000.0, 12000.0, 20000.0])
+@pytest.mark.parametrize("share", [0.5, 0.9])
+def test_solve_equal_to_the_map_settles_in_one_pass_on_a_saturated_map(result, rpm, share):
+    # A solve that returns the map's own flux and incremental inductance has no coupling: the first pass settles at
+    # the drive model's stroke of every phase, however sharply the map saturates between the stroke angles.
+    env = drive.envelope(result, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+    req = share * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
+    capped = drive.capped_map(result, LIMIT)
+    first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, req * (1 + RATED_ALLOWANCE))
+    t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
+
+    def solve(angles, currents, start):
+        psi, torque = cp.map_values(t, angles, currents)
+        return StrokeValues(angles, psi, torque, None, cp.map_l_inc(t, angles, currents))
+
+    c = cp.coupled_on_map(result, MACHINE, VOLTS, R, LIMIT, rpm, req, solve, ANGLES)
+    assert c.passes == 1 and not c.unsettled and abs(c.coupling_rel) < cp.COUPLING_TOL
+    table = np.arange(drive.N_THETA - 1) * TAU / (drive.N_THETA - 1)
+    for j in range(4):
+        fixed = np.interp(ANGLES - j * TAU / 4, table, first.current, period=TAU)
+        assert _rms(c.currents[:, j] - fixed) < 1e-3 * _rms(fixed), j
+
+
+def _rms(x):
+    return float(np.sqrt(np.mean(np.square(x))))
+
+
 def test_shaft_torque_takes_the_constant_loss_torque_off():
     rpm, eps = 6000.0, 0.03
     req = _required(rpm)

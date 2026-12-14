@@ -1,51 +1,134 @@
-"""Joint drive model: every phase's voltage equation solved together on a linearised all-phase flux model.
+"""Joint drive model: every phase's voltage equation solved together, on the map's own flux plus a linearised
+difference.
 
-The flux of the phases is ψ(θ, i) ≈ ψ_k(θ) + L_k(θ)(i - I_k(θ)) around a known state: the phase currents I_k (n_t, q)
-at the stroke angles, the all-phase flux ψ_k there and the incremental inductance matrix L_k = ∂ψ/∂i (n_t, q, q),
-each linear between the stroke angles and periodic over one rotor pole pitch τ. All q phases run at once on the
-table grid of the drive envelope (n_theta - 1 steps per pitch, rotor angle θ, phase A aligned at 0). Phase j fires
-at phase A's turn-on and turn-off shifted by j·τ/q, snapped to the grid as `envelope.fixed_stroke` snaps them.
+The phase-A tables `t` of the drive envelope (`envelope._tables`: n_theta rows over one rotor pole pitch τ, rotor
+angle θ, phase A aligned at 0, current axis 0 to the current limit) give each phase's own flux: phase j at grid row
+k reads row k - s_j, s_j = round(j·n/q), n = n_theta - 1, as `envelope._run` reads phase A. An all-phase state
+known at the stroke angles (the phase currents I (n_t, q), the all-phase flux ψ and the incremental inductance
+matrix L = ∂ψ/∂i (n_t, q, q)) adds what the map lacks. The flux of the phases is
+
+    ψ_j(θ, i) = w_j(θ) ψ_map,j(θ, i_j) + G_j(θ) + Σ_m M_jm(θ)(i_m - I_m(θ)),
+
+with G = ψ - w ψ_map(I) and M = L - diag(w L_map(I)) (L_map the map's own incremental inductance at I, `map_l_inc`),
+so the model equals the all-phase flux and its incremental inductance at I. Only w, G, M and I are linear between
+the stroke angles (periodic); the own flux is read on the table rows. w_j = min(1, L_jj / L_map,jj(I_j)) is the
+share of the map's own curvature the phase keeps: 1 where the all-phase self inductance is at least the map's (with
+no coupling w = 1, G = 0 and M = 0, and every phase runs the drive envelope's own stroke on the same table,
+`envelope.fixed_stroke`), below 1 where the other phases saturate the phase's path, so the model's own incremental
+inductance w L_map(i_j) + M_jj stays at or above 0 at every current (the map's own curvature, taken whole, would
+drive it negative there). All q phases run at once on the table grid (n steps per pitch). Phase j fires at phase
+A's turn-on and turn-off shifted by s_j rows, snapped to the grid as `envelope.fixed_stroke` snaps them.
 
 Each phase is in one of three converter modes during a step, as in `envelope._run`:
 - voltage: the phase flux follows dψ_j = (v_j - R i_j)/ω dθ (explicit in i_j), v_j = +V while the pulse is on and
   -V after turn-off;
 - limit: during the pulse the current is held at the current limit (ideal chopping);
 - zero: the current is held at 0 (the switches and diodes carry no negative current).
-A step solves the mixed linear system (the currents of the voltage-mode phases from their fluxes, the fluxes of the
-others from their fixed currents) and then moves phases between modes: voltage to limit when the current passes the
-limit in the pulse, voltage to zero when it falls below 0, limit to voltage when holding the limit needs more than
-+V, zero to voltage when the applied voltage would drive the current above 0. A phase that changed mode once in a
-step keeps its new mode for the rest of that step. `beyond` is set, as in `_run`, when holding the limit needs less
-than -V or a phase after turn-off carries more than the limit: the current would rise above the limit whatever the
-converter does.
+A step solves the voltage-mode currents from their fluxes with the other phases at their fixed currents (Newton on
+the phases' own flux u_j = ψ_map,j(i_j), the table slope and M in the Jacobian; with M = 0 the own flux is
+(ψ - G)/w, no iteration), then moves phases between modes: voltage to limit when the own flux passes the table's
+flux at the limit in the pulse, voltage to zero when it falls below 0, limit to voltage when holding the limit needs
+more than +V, zero to voltage when the applied voltage would drive the current above 0. A phase that changed mode
+once in a step keeps its new mode for the rest of that step. `beyond` is set, as in `_run`, when holding the limit
+needs less than -V or a phase after turn-off has an own flux above the limit's: the current would rise above the
+limit whatever the converter does (the current read from the table stops at the limit).
 
 The periodic steady state is the start flux x (one value per phase at θ = 0) whose period ends where it started.
 Each period is simulated from x; Newton steps on F(x) - x (F the end flux of a period, its Jacobian by finite
 differences, then Broyden updates while each step at least halves the change) move x; a step that does not is
-followed by one plain step x ← F(x) and a fresh Jacobian. It has converged
-when the flux of every phase changes by less than `PERIODIC_TOL` of the peak flux over one period, within
-`MAX_PERIODS` simulated periods; else the trace is not valid."""
+followed by one plain step x ← F(x) and a fresh Jacobian. It has converged when the flux of every phase changes by
+less than `PERIODIC_TOL` of the table's largest flux over one period, within `MAX_PERIODS` simulated periods. As in
+the envelope, a stroke is valid when it converged and either no step was `beyond` or every phase is a single pulse:
+its own flux at its turn-on is at most 1 % of its peak own flux (the envelope's single-pulse rule, which ignores
+`beyond`)."""
 import math
 from dataclasses import dataclass
 
 import numpy as np
 
-from .envelope import N_THETA
-
 VOLTAGE, LIMIT, ZERO = 0, 1, 2
-PERIODIC_TOL = 1e-6          # flux change over one period at the periodic state, fraction of the peak flux
+PERIODIC_TOL = 1e-6          # flux change over one period at the periodic state, fraction of the table's largest flux
 MAX_PERIODS = 50             # periods simulated in the periodic search, finite-difference periods included
-_FD_STEP = 1e-5              # finite-difference flux step of the Newton Jacobian, fraction of the peak flux
+SINGLE_PULSE_SHARE = 0.01    # own flux at turn-on, fraction of the phase's peak own flux, of a single pulse
+_FD_STEP = 1e-5              # finite-difference flux step of the Newton Jacobian, fraction of the table's largest flux
+_NEWTON_TOL = 1e-12          # flux residual of a step's current solve, fraction of the table's largest flux
+_NEWTON_MAX = 30
+_W_MIN = 1e-3                # smallest share of the map's own curvature, so the own flux stays a usable unknown
 _EPS = 1e-9
+
+
+def map_values(t, angles: np.ndarray, currents: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The map's own (uncoupled) flux of every phase (n_t, q) and the sum of the phase torques (n_t,) at the rotor
+    `angles` with the phase currents `currents` (n_t, q): phase j at angle θ reads phase A's table at θ - j·τ/q.
+    `t` is the envelope's table of the stroke (`envelope._tables`); between table rows the values are linear in θ."""
+    tau = float(t.theta[-1])
+    n = t.theta.size - 1
+    q = currents.shape[1]
+    psi = np.empty_like(currents, dtype=float)
+    torque = np.zeros(len(angles))
+    for j in range(q):
+        x = ((np.asarray(angles) - j * tau / q) % tau) / tau * n
+        k = np.minimum(np.floor(x).astype(int), n - 1)
+        f = x - k
+        for out, table in ((psi, t.psi), (None, t.torque)):
+            lo = np.array([np.interp(c, t.current, table[kk]) for c, kk in zip(currents[:, j], k)])
+            hi = np.array([np.interp(c, t.current, table[kk + 1]) for c, kk in zip(currents[:, j], k)])
+            value = (1 - f) * lo + f * hi
+            if out is None:
+                torque += value
+            else:
+                out[:, j] = value
+    return psi, torque
+
+
+def map_l_inc(t, angles: np.ndarray, currents: np.ndarray) -> np.ndarray:
+    """The map's own incremental inductance as a diagonal matrix (n_t, q, q), H: phase j's ∂ψ/∂i read from phase
+    A's table at θ - j·τ/q (`map_values`), the secant over half a current step of the table on each side (one-sided
+    at 0 and at the table's top). No mutual terms."""
+    top, h = float(t.current[-1]), 0.5 * float(t.current[1] - t.current[0])
+    lo, hi = np.maximum(currents - h, 0.0), np.minimum(currents + h, top)
+    psi_lo, _ = map_values(t, angles, lo)
+    psi_hi, _ = map_values(t, angles, hi)
+    diag = (psi_hi - psi_lo) / (hi - lo)
+    out = np.zeros(currents.shape + (currents.shape[1],))
+    idx = np.arange(currents.shape[1])
+    out[:, idx, idx] = diag
+    return out
+
+
+def corrections(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray,
+                l_inc: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The terms (w (n_t, q), G (n_t, q), M (n_t, q, q)) of the joint model (see the module) built on the all-phase
+    state (`current`, `psi`, `l_inc`) at the stroke `angles`."""
+    base, _ = map_values(t, angles, current)
+    own_l = np.diagonal(map_l_inc(t, angles, current), axis1=1, axis2=2)
+    self_l = np.diagonal(l_inc, axis1=1, axis2=2)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        w = np.where(own_l > 0, np.clip(self_l / own_l, _W_MIN, 1.0), 1.0)
+    g = psi - w * base
+    m = np.array(l_inc, dtype=float, copy=True)
+    idx = np.arange(current.shape[1])
+    m[:, idx, idx] -= w * own_l
+    return w, g, m
+
+
+def model_flux(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_inc: np.ndarray,
+               at: np.ndarray) -> np.ndarray:
+    """The flux (n_t, q) the joint model built on the state (`current`, `psi`, `l_inc`) gives at the phase currents
+    `at` (n_t, q), all at the stroke `angles`: w ψ_map(at) + G + M·(at - current)."""
+    w, g, m = corrections(t, angles, psi, current, l_inc)
+    own, _ = map_values(t, angles, at)
+    return w * own + g + np.einsum("tjl,tl->tj", m, at - current)
 
 
 @dataclass(frozen=True, eq=False)
 class JointTrace:
     """One periodic stroke of all phases on the table grid `theta` (n,) = k·τ/n, rotor angle. `psi` and `current`
-    (n, q) are the state at each grid angle (Wb-turns, A), `mode` (n, q) the converter mode of the step that starts
-    there (`VOLTAGE`, `LIMIT`, `ZERO`). `valid` is true when the periodic state converged and no step was `beyond`
-    the current limit. `periods` counts the simulated periods. `torque_loop` is Σ_j ∮ i_j dψ_j / τ, the mean torque
-    (N·m) the energy balance of the flux model gives for the stroke."""
+    (n, q) are the state at each grid angle (total flux in Wb-turns, A), `mode` (n, q) the converter mode of the step
+    that starts there (`VOLTAGE`, `LIMIT`, `ZERO`). `valid` is true when the periodic state converged and either no
+    step was `beyond` the current limit or every phase is a single pulse (see the module). `periods` counts the
+    simulated periods. `torque_loop` is Σ_j ∮ i_j dψ_j / τ, the mean torque (N·m) the energy balance of the flux
+    model gives for the stroke."""
     theta: np.ndarray
     psi: np.ndarray
     current: np.ndarray
@@ -76,71 +159,124 @@ def _periodic_interp(theta: np.ndarray, angles: np.ndarray, values: np.ndarray, 
 
 
 class _Model:
-    """The linearised flux model and the converter on the table grid; `run_period(x)` runs one period from the start
-    flux x."""
+    """The flux model and the converter on the table grid; `run_period(x)` runs one period from the start flux x.
+    The state of a phase is its total flux, its own flux (the map's flux at its current) and its current."""
 
-    def __init__(self, angles, psi, current, l_inc, period, omega, volts, resistance, current_limit, on, off,
-                 n_theta):
-        n = n_theta - 1
-        q = psi.shape[1]
-        theta = np.arange(n + 1) * period / n
-        self.n, self.q, self.dth, self.period = n, q, period / n, period
-        self.L = _periodic_interp(theta, angles, l_inc, period)
+    def __init__(self, t, angles, w, g, m, current, omega, volts, resistance, on, off):
+        n = t.theta.size - 1
+        q = g.shape[1]
+        period = float(t.theta[-1])
+        theta = np.arange(n) * period / n
+        self.n, self.q, self.dth, self.period = n, q, t.theta[1] - t.theta[0], period
+        self.tpsi, self.tcur = t.psi, t.current
+        self.limit = float(t.current[-1])
+        self.w = _periodic_interp(theta, angles, w, period)
+        self.g = _periodic_interp(theta, angles, g, period)
+        self.m = _periodic_interp(theta, angles, m, period)
         self.I = _periodic_interp(theta, angles, current, period)
-        g = psi - np.einsum("tjl,tl->tj", l_inc, current)
-        self.P = _periodic_interp(theta, angles, g, period) + np.einsum("tjl,tl->tj", self.L, self.I)
-        self.omega, self.volts, self.r, self.limit = omega, volts, resistance, current_limit
-        shift = np.rint(np.arange(q) * n / q).astype(int)
+        self.coupled = bool(np.any(self.m != 0.0))
+        self.omega, self.volts, self.r = omega, volts, resistance
+        self.shift = np.rint(np.arange(q) * n / q).astype(int)
         width = off - on
         rows = np.arange(n)[:, None]
-        self.pulse = ((rows - shift[None, :] - on) % n < width) if width < n else np.ones((n, q), bool)
-        self.peak = max(float(np.abs(psi).max()), 1e-12)
+        self.on = on
+        self.pulse = ((rows - self.shift[None, :] - on) % n < width) if width < n else np.ones((n, q), bool)
+        self.peak = max(float(t.psi[:, -1].max()), 1e-12)
+        self.newton_tol = _NEWTON_TOL * self.peak
 
-    def solve(self, k, psi_v, mode):
-        """State at grid index k: voltage-mode phases take the flux `psi_v`, the others their fixed current.
-        Returns (flux, current)."""
-        P, I, L = self.P[k], self.I[k], self.L[k]
-        fixed = mode != VOLTAGE
+    def rows(self, a: int, end: bool) -> np.ndarray:
+        """Table rows of every phase at grid index `a` (start of a step) or at the end of the step from `a`: rows
+        1..n at the end, as `envelope._run` reads them."""
+        r = (a - self.shift) % self.n
+        return r + 1 if end else r
+
+    def own_current(self, rows, u, which):
+        """Current and its slope ∂i/∂u of the phases `which` (indices) from their own flux u on their table rows."""
+        cur, slope = np.zeros(len(which)), np.zeros(len(which))
+        for c, j in enumerate(which):
+            row = self.tpsi[rows[j]]
+            if u[c] > 0:
+                cur[c] = np.interp(u[c], row, self.tcur)
+            k = min(max(int(np.searchsorted(row, u[c], side="right")) - 1, 0), row.size - 2)
+            d = row[k + 1] - row[k]
+            if u[c] <= row[-1] and d > 0:
+                slope[c] = (self.tcur[k + 1] - self.tcur[k]) / d
+        return cur, slope
+
+    def solve(self, k, rows, psi_v, mode, guess):
+        """State at grid index k (table rows `rows`): voltage-mode phases take the total flux `psi_v`, the others
+        their fixed current. `guess` is a current to start the voltage-mode solve from. Returns (total flux, own
+        flux, current)."""
+        W, G, M, I = self.w[k % self.n], self.g[k % self.n], self.m[k % self.n], self.I[k % self.n]
+        top = self.tpsi[rows, -1]
         cur = np.where(mode == LIMIT, self.limit, 0.0)
-        d = cur - I
-        v = ~fixed
-        if v.any():
-            rhs = psi_v[v] - P[v] - L[np.ix_(v, fixed)] @ d[fixed]
-            d[v] = np.linalg.solve(L[np.ix_(v, v)], rhs)
-            cur = np.where(v, I + d, cur)
-        psi = np.where(v, psi_v, P + L @ d)
-        return psi, cur
+        own = np.where(mode == LIMIT, top, 0.0)
+        v = np.flatnonzero(mode == VOLTAGE)
+        if v.size:
+            trial = np.where(mode == VOLTAGE, guess, cur)
+            u = (psi_v[v] - G[v] - M[v] @ (trial - I)) / W[v]
+            i_v, s_v = self.own_current(rows, u, v)
+            cur[v] = i_v
+            if self.coupled:
+                res = W[v] * u + G[v] + M[v] @ (cur - I) - psi_v[v]
+                for _ in range(_NEWTON_MAX):
+                    if np.abs(res).max() <= self.newton_tol:
+                        break
+                    jac = np.diag(W[v]) + M[np.ix_(v, v)] * s_v[None, :]
+                    try:
+                        du = np.linalg.solve(jac, res)
+                    except np.linalg.LinAlgError:
+                        du = res / W[v]
+                    for _ in range(20):          # halve the step until the residual falls
+                        u_new = u - du
+                        i_new, s_new = self.own_current(rows, u_new, v)
+                        c_new = cur.copy()
+                        c_new[v] = i_new
+                        r_new = W[v] * u_new + G[v] + M[v] @ (c_new - I) - psi_v[v]
+                        if np.abs(r_new).max() < np.abs(res).max():
+                            break
+                        du = 0.5 * du
+                    u, s_v, cur, res = u_new, s_new, c_new, r_new
+            own[v] = u
+        psi = W * own + G + M @ (cur - I)
+        psi[v] = psi_v[v]
+        return psi, own, cur
 
     def start_state(self, x):
-        """A consistent state at index 0 from the start flux x: phases whose current would be below 0 are held at
-        0, phases in the pulse above the limit at the limit."""
+        """A consistent state at index 0 from the start flux x: phases whose own flux would be below 0 are held at
+        0, phases in the pulse above the limit's flux at the limit."""
+        rows = self.rows(0, end=False)
+        top = self.tpsi[rows, -1]
         mode = np.full(self.q, VOLTAGE)
-        psi, cur = self.solve(0, x, mode)
+        guess = self.I[0]
+        psi, own, cur = self.solve(0, rows, x, mode, guess)
         for _ in range(self.q + 1):
             new = mode.copy()
-            new[(mode == VOLTAGE) & (cur < 0)] = ZERO
-            new[(mode == VOLTAGE) & self.pulse[0] & (cur > self.limit * (1 + _EPS))] = LIMIT
+            new[(mode == VOLTAGE) & (own < 0)] = ZERO
+            new[(mode == VOLTAGE) & self.pulse[0] & (own > top)] = LIMIT
             if np.array_equal(new, mode):
                 break
             mode = new
-            psi, cur = self.solve(0, np.where(mode == VOLTAGE, x, 0.0), mode)
-        return psi, cur, mode
+            psi, own, cur = self.solve(0, rows, x, mode, cur)
+        return psi, own, cur, mode
 
     def step(self, a, psi, cur, mode):
-        """One step from grid index a (state psi, cur, mode at a) to a + 1. Returns (psi, cur, mode, beyond)."""
+        """One step from grid index a (total flux psi, current cur, mode at a) to a + 1. Returns (psi, own, cur,
+        mode, beyond)."""
         pulse = self.pulse[a]
-        kb = (a + 1) % self.n
+        rows = self.rows(a, end=True)
+        top = self.tpsi[rows, -1]
         vapp = np.where(pulse, self.volts, -self.volts)
         mode = np.where((mode == LIMIT) & ~pulse, VOLTAGE, mode)
         target = psi + (vapp - self.r * cur) / self.omega * self.dth
         locked = np.zeros(self.q, bool)
         for _ in range(self.q + 1):
-            new_psi, new_cur = self.solve(kb, target, mode)
-            v_need = self.omega * (new_psi - psi) / self.dth + self.r * np.where(mode == LIMIT, self.limit, 0.0)
+            new_psi, new_own, new_cur = self.solve(a + 1, rows, target, mode, cur)
+            v_need = self.omega * (new_psi - psi) / self.dth + self.r * cur
             new = mode.copy()
             volt = mode == VOLTAGE
-            new[volt & pulse & (new_cur > self.limit * (1 + _EPS))] = LIMIT
-            new[volt & (new_cur < 0)] = ZERO
+            new[volt & pulse & (new_own > top)] = LIMIT
+            new[volt & (new_own < 0)] = ZERO
             new[(mode == LIMIT) & (v_need > self.volts + _EPS * self.volts)] = VOLTAGE
             new[(mode == ZERO) & (vapp > v_need + _EPS * self.volts)] = VOLTAGE
             new = np.where(locked, mode, new)
@@ -149,49 +285,61 @@ class _Model:
             locked |= new != mode
             mode = new
         beyond = bool(np.any((mode == LIMIT) & (v_need < -self.volts - _EPS * self.volts))
-                      or np.any((mode == VOLTAGE) & ~pulse & (new_cur > self.limit * (1 + 1e-6))))
-        return new_psi, new_cur, mode, beyond
+                      or np.any((mode == VOLTAGE) & ~pulse & (new_own > top * (1 + _EPS))))
+        return new_psi, new_own, new_cur, mode, beyond
 
     def run_period(self, x, record=False):
-        psi, cur, mode = self.start_state(x)
+        psi, own, cur, mode = self.start_state(x)
         beyond = False
         if record:
-            ps, cs, ms = np.empty((self.n, self.q)), np.empty((self.n, self.q)), np.empty((self.n, self.q), np.int8)
+            shape = (self.n, self.q)
+            ps, us, cs, ms = np.empty(shape), np.empty(shape), np.empty(shape), np.empty(shape, np.int8)
         for a in range(self.n):
             if record:
-                ps[a], cs[a] = psi, cur
-            psi, cur, mode, b = self.step(a, psi, cur, mode)
+                ps[a], us[a], cs[a] = psi, own, cur
+            psi, own, cur, mode, b = self.step(a, psi, cur, mode)
             if record:
                 ms[a] = mode
             beyond |= b
-        return (psi, beyond, ps, cs, ms) if record else (psi, beyond)
+        return (psi, beyond, ps, us, cs, ms) if record else (psi, beyond)
+
+    def single_pulse(self, own: np.ndarray) -> bool:
+        """True when every phase's own flux at its turn-on is at most `SINGLE_PULSE_SHARE` of its peak own flux."""
+        at_on = own[(self.on + self.shift) % self.n, np.arange(self.q)]
+        peak = np.abs(own).max(axis=0)
+        return bool(np.all(at_on <= SINGLE_PULSE_SHARE * peak))
 
 
-def joint_stroke(angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_inc: np.ndarray, *, period: float,
-                 rpm: float, bus_voltage: float, resistance: float, current_limit: float, theta_on: float,
-                 theta_off: float, n_theta: int = N_THETA, max_periods: int = MAX_PERIODS) -> JointTrace:
-    """The periodic stroke of all phases on the flux model linearised at the state (`current`, `psi`, `l_inc`) given
-    at the rotor `angles` (n_t,) over one rotor pole pitch `period` (rad). `psi` and `current` are (n_t, q) in
-    Wb-turns and A, `l_inc` (n_t, q, q) in H. Phase A fires from `theta_on` to `theta_off` (rad on phase A's table,
-    0 = aligned; `theta_off` may exceed one pitch), phase j the same shifted by j·period/q, with the hysteresis limit
-    `current_limit` (A), bus voltage `bus_voltage` (V), phase resistance `resistance` (Ω) at `rpm`."""
+def joint_stroke(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_inc: np.ndarray, *, rpm: float,
+                 bus_voltage: float, resistance: float, theta_on: float, theta_off: float,
+                 max_periods: int = MAX_PERIODS) -> JointTrace:
+    """The periodic stroke of all phases on phase A's tables `t` (`envelope._tables`; the current limit is the
+    table's top current) corrected by the all-phase state (`current`, `psi`, `l_inc`) given at the rotor `angles`
+    (n_t,) over one rotor pole pitch: `psi` and `current` are (n_t, q) in Wb-turns and A, `l_inc` (n_t, q, q) in H.
+    Phase A fires from `theta_on` to `theta_off` (rad on phase A's table, 0 = aligned; `theta_off` may exceed one
+    pitch), phase j the same shifted by j·τ/q, at bus voltage `bus_voltage` (V), phase resistance `resistance` (Ω)
+    and `rpm`."""
     angles = np.asarray(angles, dtype=float)
     psi, current, l_inc = (np.asarray(a, dtype=float) for a in (psi, current, l_inc))
     n_t, q = psi.shape
     if current.shape != (n_t, q) or l_inc.shape != (n_t, q, q) or angles.shape != (n_t,):
         raise ValueError(f"angles (n_t,), psi and current (n_t, q) and l_inc (n_t, q, q) must agree, got "
                          f"{angles.shape}, {psi.shape}, {current.shape}, {l_inc.shape}")
-    if not current_limit > 0:
-        raise ValueError(f"current limit {current_limit} A must be positive")
-    n = n_theta - 1
+    if not float(t.current[-1]) > 0:
+        raise ValueError(f"the table's current limit {t.current[-1]} A must be positive")
+    period = float(t.theta[-1])
+    n = t.theta.size - 1
     on, off = round(theta_on / period * n), round(theta_off / period * n)
     if not 0 <= on < off:
         raise ValueError(f"the pulse needs 0 <= theta_on < theta_off, got {theta_on} and {theta_off} rad")
     omega = rpm * 2 * math.pi / 60
-    m = _Model(angles, psi, current, l_inc, period, omega, bus_voltage, resistance, current_limit, on, off, n_theta)
+    w, g, mm = corrections(t, angles, psi, current, l_inc)
+    m = _Model(t, angles, w, g, mm, current, omega, bus_voltage, resistance, on, off)
     tol = PERIODIC_TOL * m.peak
     h = _FD_STEP * m.peak
-    x = m.P[0].copy()
+    rows0 = m.rows(0, end=False)
+    own0 = np.array([np.interp(m.I[0, j], t.current, t.psi[rows0[j]]) for j in range(q)])
+    x = m.w[0] * own0 + m.g[0]
     count = 0
 
     def F(y):
@@ -229,7 +377,8 @@ def joint_stroke(angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_inc
         if not newton or np.abs(g_y).max() < np.abs(g).max():
             x, end, g = y, end_y, g_y
     converged = bool(np.abs(g).max() <= tol)
-    end, beyond, ps, cs, ms = m.run_period(x, record=True)
+    end, beyond, ps, us, cs, ms = m.run_period(x, record=True)
     count += 1
     theta = np.arange(n) * period / n
-    return JointTrace(theta, ps, cs, ms, period, converged and not beyond, converged, beyond, count)
+    valid = converged and (not beyond or m.single_pulse(us))
+    return JointTrace(theta, ps, cs, ms, period, valid, converged, beyond, count)
