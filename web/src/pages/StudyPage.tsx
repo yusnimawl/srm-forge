@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowDownNarrowWide, ArrowUpNarrowWide } from "lucide-react"
 import { useNavigate, useParams } from "react-router"
@@ -9,6 +9,7 @@ import { CompareTable, COMPARE_MAX } from "@/components/generate/CompareTable"
 import { DesignCard } from "@/components/generate/DesignCard"
 import { DesignSheet } from "@/components/generate/DesignSheet"
 import { GalleryPlots, goalsWithValues, type Ranges } from "@/components/generate/GalleryPlots"
+import { GoalBackfill } from "@/components/generate/GoalBackfill"
 import { ProgressStrip } from "@/components/generate/ProgressStrip"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -18,10 +19,19 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { errorMessage } from "@/lib/errorMessage"
-import { GOALS, GOAL_INFO, applyFilters, latestByKey, openEach, openSummary, sortLines, updateCount, type BoostSpec, type Filters, type Goal, type SortKey } from "@/lib/study"
+import {
+  GOALS, GOAL_INFO, NO_RANGES, applyFilters, hasGoals, latestByKey, needsGoals, openEach, openSummary, sortLines, updateCount,
+  type BoostSpec, type Filters, type Goal, type SortKey,
+} from "@/lib/study"
 
-const NO_RANGES = Object.fromEntries(GOALS.map((g) => [g, null])) as Ranges
 const SORTS: [SortKey, string][] = [["mass", "Mass"], ["torque", "Torque"], ["power", "Power"], ["rated_peak", "Rated peak kW/kg"]]
+const GOAL_SORTS: [SortKey, string][] = [["torque_base", "Torque at base"], ["power_top", "Power at top"], ["ripple", "Ripple"]]
+/** The goals a study offers as plot axes: the first four always, the coupled ones when a line has them. */
+const CLASSIC: Goal[] = ["mass", "torque", "power", "ripple"]
+type Axes = { x: Goal; y: Goal; colour: Goal }
+const CLASSIC_AXES: Axes = { x: "mass", y: "torque", colour: "power" }
+const GOAL_AXES: Axes = { x: "mass", y: "torque_base", colour: "power_top" }
+const MAGNETIC_NOTE = "Magnetic only: no heat rating, so no winner."
 const ALL = "all"
 
 function Pick({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
@@ -73,7 +83,10 @@ export function StudyPage() {
   const { id = "" } = useParams()
   const navigate = useNavigate()
   const ev = useStudyEvents(id)
-  const study = useStudy(id, ev.job?.active ? 5000 : undefined)
+  const [polling, setPolling] = useState(false)
+  const study = useStudy(id, ev.job?.active || polling ? 5000 : undefined)
+  const backfillActive = !!study.data?.backfill_job?.active
+  useEffect(() => setPolling(backfillActive), [backfillActive])
   // a resume (here or on the Runs page) gives the study a new job after the stream ended: follow that one
   const studyJob = study.data?.job?.id
   const { reopen } = ev
@@ -81,7 +94,7 @@ export function StudyPage() {
   const [filters, setFilters] = useState<Filters>({ feasible: false, rated: false, poleSet: ALL, ratio: ALL, ranges: NO_RANGES })
   const [sort, setSort] = useState<SortKey>("mass")
   const [asc, setAsc] = useState(true)
-  const [axes, setAxes] = useState<{ x: Goal; y: Goal; colour: Goal }>({ x: "mass", y: "torque", colour: "power" })
+  const [picked, setPicked] = useState<Axes | null>(null)   // null: the default axes of the study's lines
   const [mode, setMode] = useState<"scatter" | "parallel">("scatter")
   const [held, setHeld] = useState<typeof ev.lines | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -96,6 +109,21 @@ export function StudyPage() {
   // the parallel plot keeps every line the other filters pass, so a brush greys nothing out and the axes keep their scale
   const unranged = useMemo(() => applyFilters(all, { ...filters, ranges: NO_RANGES }), [all, filters])
   const goals = useMemo(() => goalsWithValues(all), [all])
+  const goalStudy = useMemo(() => all.some(hasGoals), [all])
+  const axes = picked ?? (goalStudy ? GOAL_AXES : CLASSIC_AXES)
+  const setAxes = (f: (a: Axes) => Axes) => setPicked(f(axes))
+  const magnetic = study.data?.spec?.rate === false || all.some((l) => !!l.magnetic_only)
+  const magneticNotes = [...new Set((study.data?.winners ?? []).flatMap((w) => w.notes).filter((t) => t.startsWith("magnetic only")))]
+  const backfill = study.data?.backfill_job
+  const canBackfill = study.data?.status === "done" && !!study.data.spec && all.some(needsGoals)
+  // a finished backfill rewrote lines in place, which the stream does not send again
+  const backfillStatus = backfill?.status
+  const seenStatus = useRef(backfillStatus)
+  const { reload } = ev
+  useEffect(() => {
+    if (seenStatus.current !== undefined && seenStatus.current !== backfillStatus && backfillStatus === "done") reload()
+    seenStatus.current = backfillStatus
+  }, [backfillStatus, reload])
   const poleSets = [...new Set(all.map((l) => l.pole_set).filter((p): p is string => !!p))].sort()
   const ratios = [...new Set(all.map((l) => l.ratio).filter((r): r is number => r != null))].sort((a, b) => a - b)
   const chosen = all.filter((l) => selected.includes(l.key))
@@ -118,21 +146,28 @@ export function StudyPage() {
     },
   })
   const brush = (changed: Partial<Ranges>) => setFilters((f) => ({ ...f, ranges: { ...f.ranges, ...changed } }))
-  const goalOptions = GOALS.map((g) => [g, GOAL_INFO[g].label] as [string, string])
+  const goalOptions = GOALS.filter((g) => CLASSIC.includes(g) || goals.includes(g)).map((g) => [g, GOAL_INFO[g].label] as [string, string])
+  const sorts = [...SORTS.filter(([k]) => !(magnetic && k === "rated_peak")), ...(goalStudy ? GOAL_SORTS : [])]
 
   return (
     <div className="flex flex-col gap-4">
       <title>{`${name} · Study · SRM designer`}</title>
       <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
       {study.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(study.error)}</p>}
-      {study.data?.origin !== "import" && <ProgressStrip job={ev.job} studyId={id} studyName={name} spec={study.data?.spec} />}
+      {study.data?.origin !== "import" && <ProgressStrip job={ev.job} studyId={id} studyName={name} spec={study.data?.spec} magnetic={magnetic} />}
+      {magnetic && (
+        <p role="note" className="text-sm text-muted-foreground">
+          {magneticNotes.length ? magneticNotes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(" ") : MAGNETIC_NOTE}
+        </p>
+      )}
+      <GoalBackfill studyId={id} job={backfill} canStart={canBackfill} />
 
       <search className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Filter designs">
         <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.feasible} onCheckedChange={(v) => setFilters((f) => ({ ...f, feasible: v === true }))} />Feasible only</label>
-        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.rated} onCheckedChange={(v) => setFilters((f) => ({ ...f, rated: v === true }))} />Rated only</label>
+        {!magnetic && <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox checked={filters.rated} onCheckedChange={(v) => setFilters((f) => ({ ...f, rated: v === true }))} />Rated only</label>}
         <Pick id="f-pole" label="Pole set" value={filters.poleSet} options={[[ALL, "All"], ...poleSets.map((p) => [p, p] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, poleSet: v }))} />
         <Pick id="f-ratio" label="Ratio" value={String(filters.ratio)} options={[[ALL, "All"], ...ratios.map((r) => [String(r), String(r)] as [string, string])]} onChange={(v) => setFilters((f) => ({ ...f, ratio: v === ALL ? ALL : Number(v) }))} />
-        <Pick id="f-sort" label="Sort" value={sort} options={SORTS} onChange={(v) => setSort(v as SortKey)} />
+        <Pick id="f-sort" label="Sort" value={sort} options={sorts} onChange={(v) => setSort(v as SortKey)} />
         <Button variant="outline" className="min-h-11" onClick={() => setAsc((a) => !a)}>
           {asc ? <ArrowUpNarrowWide data-icon="inline-start" /> : <ArrowDownNarrowWide data-icon="inline-start" />}{asc ? "Low first" : "High first"}
         </Button>

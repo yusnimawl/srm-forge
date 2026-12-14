@@ -21,6 +21,12 @@ describe("ProgressStrip", () => {
     expect(host.textContent).toContain("about 3 h 10 min")
     expect(nameOf(host.querySelector('[role="progressbar"]')!)).toBe("Designs done")
   })
+  it("shows no rating count for a magnetic-only study", () => {
+    const j = job("running", { designs_done: 2, designs_total: 9, rated_done: 0, rated_total: 0 })
+    const host = render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ProgressStrip job={j} studyId="s1" studyName="bike" magnetic /></MemoryRouter></QueryClientProvider>)
+    expect(host.textContent).toContain("designs 2/9")
+    expect(host.textContent).not.toContain("rated")
+  })
   it("offers resume for an interrupted study", () => {
     const labels = Array.from(strip(job("interrupted", null)).querySelectorAll("button")).map((b) => b.textContent)
     expect(labels).toContain("Resume")

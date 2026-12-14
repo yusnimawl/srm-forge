@@ -22,6 +22,7 @@ export const createStudy = (spec: StudySpec) =>
   api<StudyCreated>("/api/studies", { method: "POST", body: JSON.stringify(spec) })
 
 export const resumeStudy = (id: string) => api<StudyCreated>(`/api/studies/${id}/resume`, { method: "POST" })
+export const backfillStudy = (id: string) => api<StudyCreated>(`/api/studies/${id}/backfill`, { method: "POST" })
 export const cancelStudy = (id: string) => api<unknown>(`/api/studies/${id}/cancel`, { method: "POST" })
 export const deleteStudy = (id: string) => api<void>(`/api/studies/${id}`, { method: "DELETE" })
 export const openAsCase = (id: string, key: string) =>

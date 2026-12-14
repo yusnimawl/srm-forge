@@ -103,3 +103,18 @@ it("reopens after end when asked (a resume) and takes the new job's lines; befor
   expect(seen.job?.id).toBe("j2")
   expect(seen.lines.map((l) => l.n)).toEqual([1, 2, 3])
 })
+
+it("reloads lines rewritten in place and keeps lines streamed after them", async () => {
+  vi.stubGlobal("EventSource", FakeEventSource)
+  let body = [{ n: 1, key: "a" }, { n: 2, key: "b" }]
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })))
+  const root = createRoot(document.createElement("div"))
+  roots.push(root)
+  await act(async () => { root.render(<Probe />) })
+  await act(async () => { last().emit("design", { n: 3, key: "c" }) })
+  body = [{ n: 1, key: "a", ripple: 0.1 } as never, { n: 2, key: "b" }]
+  await act(async () => { seen.reload() })
+  await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+  expect(seen.lines.map((l) => l.n)).toEqual([1, 2, 3])
+  expect(seen.lines[0].ripple).toBe(0.1)
+})

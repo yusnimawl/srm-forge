@@ -17,8 +17,11 @@ type Current = { machine?: { n_stator_poles?: number; n_rotor_poles?: number } }
 
 const RESUMABLE = ["interrupted", "cancelled", "failed"]
 
-/** The live state of a study's job: status, run key, counts, time left and the design being mapped. */
-export function ProgressStrip({ job, studyId, studyName, spec }: { job: JobOut | null; studyId: string; studyName: string; spec?: StudySpec | null }) {
+/** The live state of a study's job: status, run key, counts, time left and the design being mapped. A magnetic-only
+ *  study rates nothing, so it shows no rating count. */
+export function ProgressStrip({ job, studyId, studyName, spec, magnetic = false }: {
+  job: JobOut | null; studyId: string; studyName: string; spec?: StudySpec | null; magnetic?: boolean
+}) {
   const [offerCopy, setOfferCopy] = useState(false)
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -60,7 +63,7 @@ export function ProgressStrip({ job, studyId, studyName, spec }: { job: JobOut |
         </div>
       </div>
       {offerCopy && <p role="status" className="text-sm text-muted-foreground">This study cannot continue: its spec or the program version changed since the first designs were made. Copy it as a new study to run it again.</p>}
-      <p aria-live="polite" className="num text-sm">{`designs ${dd}/${dt} · rated ${Number(p.rated_done ?? 0)}/${Number(p.rated_total ?? 0)}`}</p>
+      <p aria-live="polite" className="num text-sm">{magnetic ? `designs ${dd}/${dt}` : `designs ${dd}/${dt} · rated ${Number(p.rated_done ?? 0)}/${Number(p.rated_total ?? 0)}`}</p>
       <Progress value={dt > 0 ? dd : null} max={Math.max(dt, 1)} aria-label="Designs done" getAriaValueText={() => `${dd} of ${dt}`}>
         <ProgressValue>{() => `${dd} of ${dt}`}</ProgressValue>
       </Progress>

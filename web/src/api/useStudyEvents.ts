@@ -6,12 +6,14 @@ const RETRY_MS = 2000
 
 /** The design lines of a study, live. It loads the lines first, then follows the event stream from the last line it holds;
  *  a dropped stream is reopened after 2 s from the line it holds (not when the study is gone, a 404), and `end` closes it.
- *  `reopen` follows the study again after `end` (a resume starts a new job); before `end` it does nothing. */
-export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean; reopen: () => void } {
+ *  `reopen` follows the study again after `end` (a resume starts a new job); before `end` it does nothing. `reload`
+ *  loads every line again, for lines rewritten in place (a backfill), which the stream does not send twice. */
+export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null; connected: boolean; reopen: () => void; reload: () => void } {
   const [lines, setLines] = useState<Line[]>([])
   const [job, setJob] = useState<JobOut | null>(null)
   const [connected, setConnected] = useState(false)
   const reopenRef = useRef(() => {})
+  const reloadRef = useRef(() => {})
 
   useEffect(() => {
     let es: EventSource | null = null
@@ -60,6 +62,17 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
       open()
     }
 
+    reloadRef.current = () => {
+      api<Line[]>(`/api/studies/${id}/designs`)
+        .then((all) => {
+          if (stopped) return
+          const top = all.reduce((m, l) => Math.max(m, l.n), 0)
+          last = Math.max(last, top)
+          setLines((old) => [...all, ...old.filter((l) => l.n > top)])   // keep lines the stream sent since the request
+        })
+        .catch(() => {})
+    }
+
     api<Line[]>(`/api/studies/${id}/designs`)
       .then((all) => {
         if (stopped) return
@@ -77,5 +90,6 @@ export function useStudyEvents(id: string): { lines: Line[]; job: JobOut | null;
   }, [id])
 
   const reopen = useCallback(() => reopenRef.current(), [])
-  return { lines, job, connected, reopen }
+  const reload = useCallback(() => reloadRef.current(), [])
+  return { lines, job, connected, reopen, reload }
 }
