@@ -9,19 +9,77 @@
     "current_a": 158.27,
     "resistance_ohm": 0.3294387647953513
   },
-  "evaluate_s": 251.5269171979744,
+  "evaluate_s": 52.66177540598437,
   "coupled_s": {
-    "base": 1.7492694950196892,
-    "top": 2.060769870877266
+    "base": 63.15291969990358,
+    "top": 60.02460519084707
   },
   "points": [
     {
       "point": "base",
-      "reached": false
+      "reached": true,
+      "need_nm": 43.20948681227927,
+      "ask_share": 0.94,
+      "rpm": 6630.0,
+      "required_nm": 40.61691760354251,
+      "em_nm": 45.490947715967614,
+      "drive_nm": 40.61736575966117,
+      "uncoupled_nm": 40.63634757599634,
+      "uncoupled_fe_nm": null,
+      "first_pass_nm": 45.2844760382642,
+      "coupled_nm": 45.2844760382642,
+      "coupling_rel": 0.11438351966980138,
+      "ripple_uncoupled": 0.2590228138350572,
+      "ripple_coupled": 0.49611329166027385,
+      "i_rms_uncoupled_a": 88.21128129252105,
+      "i_rms_a": 88.21128129252105,
+      "i_peak_a": 150.56384341484497,
+      "i_rms_phases_a": [
+        88.21128129252105,
+        88.21128129252105,
+        88.21128129252105,
+        88.21128129252105
+      ],
+      "passes": 1,
+      "last_change": 0.0,
+      "unsettled": true,
+      "mutual_asymmetry": 0.4322890376777222,
+      "theta_on": 0.2617993877991494,
+      "theta_off": 0.8319402767839637,
+      "current_limit_a": 150.85109375000002
     },
     {
       "point": "top",
-      "reached": false
+      "reached": true,
+      "need_nm": 14.40316227075976,
+      "ask_share": 0.98,
+      "rpm": 19890.0,
+      "required_nm": 14.115099025344565,
+      "em_nm": 15.808910908385911,
+      "drive_nm": 14.144807380222474,
+      "uncoupled_nm": 14.149133547909134,
+      "uncoupled_fe_nm": null,
+      "first_pass_nm": 18.15384086615911,
+      "coupled_nm": 18.15384086615911,
+      "coupling_rel": 0.28303551625193096,
+      "ripple_uncoupled": 0.8637793703009754,
+      "ripple_coupled": 0.7481857404105694,
+      "i_rms_uncoupled_a": 77.95114766014439,
+      "i_rms_a": 77.95114766014439,
+      "i_peak_a": 116.19573694860391,
+      "i_rms_phases_a": [
+        77.95114766014437,
+        77.95114766014437,
+        77.95114766014439,
+        77.95114766014437
+      ],
+      "passes": 1,
+      "last_change": 0.0,
+      "unsettled": true,
+      "mutual_asymmetry": 0.3605184429064817,
+      "theta_on": 0.2617993877991494,
+      "theta_off": 0.8261225126106492,
+      "current_limit_a": 116.22953125000001
     }
   ]
 }
