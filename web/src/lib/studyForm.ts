@@ -22,18 +22,22 @@ export type StudyFormValues = {
   coolings: string[]
   margin: number
   designs: string; seeds: string; shortlist: string; perPoleSet: string; mesh: "screening" | "full"; finalists: string
+  /** Magnetic only: no heat rating; the RMS current-density cap `jLimit` (A/mm²) stands in for heat. */
+  magneticOnly: boolean; jLimit: string
 }
 
 type Raw = Record<string, unknown>
 type Conv = (x: number) => number
 const KW: [Conv, Conv] = [(w) => w / 1000, (kw) => kw * 1000]   // [from SI, to SI]
 const MM: [Conv, Conv] = [(m) => m * 1000, (mm) => mm / 1000]
+const A_MM2: [Conv, Conv] = [(a) => a / 1e6, (amm) => amm * 1e6]   // A/m² and A/mm²
 // A value no field edits comes back unchanged (the run hash follows it), so a number is shown at full precision.
 const text = (v: unknown, c?: [Conv, Conv]): string =>
   typeof v === "number" ? String(c ? Number(c[0](v).toPrecision(15)) : v) : typeof v === "string" ? v : ""
 
-/** The spec as form text; `stackTarget` is the margin shown when the spec has none. */
-export function specToForm(spec: StudySpec, stackTarget: number): StudyFormValues {
+/** The spec as form text; `stackTarget` is the margin shown when the spec has none. Magnetic only is on for a spec
+ *  with `rate` false, and with `magneticDefault` (the bike preset). The cap comes from the spec only, never a default. */
+export function specToForm(spec: StudySpec, stackTarget: number, magneticDefault = false): StudyFormValues {
   const r = spec.requirements as Raw
   const s = spec.settings as Raw
   const sets = Array.isArray(s.pole_sets)
@@ -54,6 +58,7 @@ export function specToForm(spec: StudySpec, stackTarget: number): StudyFormValue
     margin: spec.margin ?? stackTarget,
     designs: text(s.n_candidates), seeds: spec.seeds.join(", "), shortlist: text(s.shortlist), perPoleSet: text(s.per_pole_set),
     mesh: s.preset === "full" ? "full" : "screening", finalists: text(spec.finalists),
+    magneticOnly: spec.rate === false || magneticDefault, jLimit: text(s.j_limit, A_MM2),
   }
 }
 
@@ -78,7 +83,9 @@ const list = (v: string) => v.split(",").map((t) => num(t) ?? t.trim()).filter((
 const drop = (o: Raw): Raw => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
 /** The request body: `base` keeps what the form has no field for (the switching frequency, `stack_solve`, the preset name).
- *  The margin goes as null when it equals the preset's `stackTarget` to 3 decimals. */
+ *  The margin goes as null when it equals the preset's `stackTarget` to 3 decimals. Magnetic only sends `rate` false
+ *  and the cap as `settings.j_limit` in A/m²; `goals` stays as in `base`, and null with `rate` false means the
+ *  default goals. */
 export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: number): StudySpec {
   const baseReq = base.requirements as Raw
   const keep = (o: Raw, drop_: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !drop_.includes(k)))
@@ -91,7 +98,8 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
   const baseSet = base.settings as Raw
   const allSets = v.poleSets.length === POLE_SET_OPTIONS.length
   const settings = drop({
-    ...keep(baseSet, ["n_candidates", "shortlist", "per_pole_set", "preset", "pole_sets", "materials"]),
+    ...keep(baseSet, ["n_candidates", "shortlist", "per_pole_set", "preset", "pole_sets", "materials", ...(v.magneticOnly ? ["j_limit"] : [])]),
+    ...(v.magneticOnly ? { j_limit: num(v.jLimit, A_MM2) } : {}),
     n_candidates: num(v.designs), shortlist: num(v.shortlist), per_pole_set: num(v.perPoleSet), preset: v.mesh,
     // the search's own defaults are left out so the run hash does not change
     pole_sets: allSets && !("pole_sets" in baseSet) ? undefined : POLE_SET_OPTIONS.filter((o) => v.poleSets.includes(o.label)).map((o) => o.set),
@@ -104,12 +112,13 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
     // the setups come from `base` unchanged, in its order: the first cooling runs the shared search
     coolings: Object.fromEntries(Object.entries(base.coolings).filter(([k]) => v.coolings.includes(k))),
     margin: atTarget ? null : v.margin,
+    rate: !v.magneticOnly,
   }
 }
 
 /** The form field a server issue belongs to (the server checks `requirements` and `settings` as a whole, so those messages go to the bar), by the longest matching start of its `loc` (without the leading "body"). */
 const FIELD_OF: [string, keyof StudyFormValues][] = [
-  ["name", "name"], ["margin", "margin"], ["seeds", "seeds"], ["finalists", "finalists"], ["coolings", "coolings"],
+  ["name", "name"], ["margin", "margin"], ["settings.j_limit", "jLimit"], ["seeds", "seeds"], ["finalists", "finalists"], ["coolings", "coolings"],
   ["speed.wheel_rpm", "wheelRpm"], ["speed.base_share", "baseShare"], ["speed.ratios", "ratios"],
 ]
 /** Fields inside the folded Budget section. */
@@ -130,6 +139,9 @@ export function issuesByField(issues: ValidationIssue[]): Errors {
 }
 
 const isNum = (t: string) => typeof num(t) === "number"
+
+/** The cap a magnetic-only study needs is a positive number; a rated study needs none. */
+export const capReady = (v: StudyFormValues): boolean => !v.magneticOnly || (isNum(v.jLimit) && (num(v.jLimit) as number) > 0)
 const isInt = (t: string) => isNum(t) && Number.isInteger(num(t))
 const isList = (t: string, whole: boolean) => t.trim() !== "" && t.split(",").every((x) => (whole ? isInt(x) : isNum(x)))
 
@@ -146,6 +158,7 @@ export function checkForm(v: StudyFormValues): Errors {
   need(["perPoleSet"], blankOk(isInt), "Enter a whole number or leave it empty.")
   need(["seeds"], (t) => isList(t, true), "Enter whole numbers separated by commas.")
   if (v.speedMode === "sweep") need(["ratios"], (t) => isList(t, false), "Enter numbers separated by commas.")
+  if (!capReady(v)) out.jLimit = "Enter a positive number."
   if (v.poleSets.length === 0) out.poleSets = "Tick at least one pole set."
   if (v.coolings.length === 0) out.coolings = "Tick at least one cooling."
   return out

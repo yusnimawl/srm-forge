@@ -15,10 +15,11 @@ import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { errorMessage } from "@/lib/errorMessage"
 import { estimateText } from "@/lib/study"
 import {
-  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, checkForm, coolingText, formToSpec, issuesByField, specToForm,
+  BUDGET_FIELDS, POLE_SET_OPTIONS, bikeToStudy, capReady, checkForm, coolingText, formToSpec, issuesByField, specToForm,
   type Errors, type StudyFormValues,
 } from "@/lib/studyForm"
 
@@ -81,7 +82,8 @@ const count = (text: string) => text.split(",").filter((t) => t.trim() !== "").l
 
 export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   const [base, setBase] = useState(preset.spec)
-  const [v, setV] = useState<StudyFormValues>(() => specToForm(preset.spec, preset.stack_target))
+  // the bike preset starts magnetic only (owner's order: magnetic numbers before more heat work)
+  const [v, setV] = useState<StudyFormValues>(() => specToForm(preset.spec, preset.stack_target, true))
   const [errors, setErrors] = useState<Errors>({})
   const [focusTick, setFocusTick] = useState(0)
   const [budgetOpen, setBudgetOpen] = useState(false)
@@ -95,9 +97,9 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
     setV((old) => ({ ...old, [k]: value }))
     setErrors((old) => (k in old ? { ...old, [k]: undefined } : old))
   }
-  const load = (spec: typeof base) => {
+  const load = (spec: typeof base, magneticDefault = false) => {
     setBase(spec)
-    setV(specToForm(spec, preset.stack_target))
+    setV(specToForm(spec, preset.stack_target, magneticDefault))
     setErrors({})
   }
 
@@ -148,9 +150,11 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   const ratios = v.speedMode === "sweep" ? count(v.ratios) : 1
   // the search runs once per ratio and seed, shared by the coolings; the finalists are rated per cooling
   const runs = ratios * count(v.seeds)
-  const ratings = ratios * Math.max(1, v.coolings.length) * (Number(v.finalists) || 0)
+  // a magnetic-only study rates no finalist
+  const ratings = v.magneticOnly ? 0 : ratios * Math.max(1, v.coolings.length) * (Number(v.finalists) || 0)
   const estimate = estimateText(runs, Number(v.shortlist) || 0, preset.design_seconds, ratings, preset.rating_seconds)
-  const budgetLine = `${v.designs} designs per run, ${seedWords(v.seeds)}, ${v.mesh}, rate top ${v.finalists}`
+  const budgetLine = `${v.designs} designs per run, ${seedWords(v.seeds)}, ${v.mesh}, ${v.magneticOnly ? `${v.finalists} finalists` : `rate top ${v.finalists}`}`
+  const capMissing = !capReady(v)
   const e = (k: keyof StudyFormValues) => errors[k]
 
   return (
@@ -159,13 +163,33 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="preset">Preset</FieldLabel>
-            <Select value="bike" onValueChange={() => { load(preset.spec) }}>
+            <Select value="bike" onValueChange={() => { load(preset.spec, true) }}>
               <SelectTrigger id="preset" className="min-h-11 w-full"><SelectValue>Bike</SelectValue></SelectTrigger>
               <SelectContent><SelectGroup><SelectItem value="bike">Bike</SelectItem></SelectGroup></SelectContent>
             </Select>
           </Field>
           <Entry name="name" label="Name" numeric={false} value={v.name} error={e("name")} onChange={(x) => set("name", x)} />
         </div>
+
+        <Card>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <Field orientation="horizontal" className="min-h-11 items-start">
+              <Switch id="magnetic-only" checked={v.magneticOnly} aria-describedby="magnetic-only-hint" onCheckedChange={(on) => set("magneticOnly", on)} />
+              <div className="flex flex-col gap-1">
+                <FieldLabel htmlFor="magnetic-only">Magnetic only</FieldLabel>
+                <FieldDescription id="magnetic-only-hint">
+                  {v.magneticOnly
+                    ? "No heat rating. Designs are judged on mass, torque at base, power at top and ripple, with phase coupling; the finalists are spread over the best trade-offs and stay unrated."
+                    : "The finalists get a heat rating for each cooling."}
+                </FieldDescription>
+              </div>
+            </Field>
+            {v.magneticOnly && (
+              <Entry name="jLimit" label="Current-density cap (A/mm², RMS)" value={v.jLimit} error={e("jLimit")} onChange={(x) => set("jLimit", x)}
+                hint="Required. It stands in for heat: no winding may carry more RMS current density. No default." />
+            )}
+          </CardContent>
+        </Card>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Section title="Load (hard minimum)">
@@ -239,7 +263,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
 
           <Section title="Cooling">
             <FieldSet data-invalid={e("coolings") ? true : undefined}>
-              <FieldLegend variant="label">Coolings to rate</FieldLegend>
+              <FieldLegend variant="label">{v.magneticOnly ? "Coolings" : "Coolings to rate"}</FieldLegend>
               {Object.entries(base.coolings).map(([name, setup], n) => {
                 const t = coolingText(name, setup)
                 const describedBy = [e("coolings") && "coolings-error", t.hint && `cooling-${n}-hint`].filter(Boolean).join(" ") || undefined
@@ -275,7 +299,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
                   <Entry name="seeds" label="Seeds" numeric={false} hint="Comma separated." value={v.seeds} error={e("seeds")} onChange={(x) => set("seeds", x)} />
                   <Entry name="shortlist" label="Shortlist" value={v.shortlist} error={e("shortlist")} onChange={(x) => set("shortlist", x)} />
                   <Entry name="perPoleSet" hint="Optional. Empty: no cap." label="Per pole set" value={v.perPoleSet} error={e("perPoleSet")} onChange={(x) => set("perPoleSet", x)} />
-                  <Entry name="finalists" label="Rate top" value={v.finalists} error={e("finalists")} onChange={(x) => set("finalists", x)} />
+                  <Entry name="finalists" label={v.magneticOnly ? "Finalists" : "Rate top"} value={v.finalists} error={e("finalists")} onChange={(x) => set("finalists", x)} />
                   <FieldSet data-invalid={e("mesh") ? true : undefined}>
                     <FieldLegend variant="label">Mesh</FieldLegend>
                     <RadioGroup aria-label="Mesh" aria-invalid={e("mesh") ? true : undefined} aria-describedby={e("mesh") ? "mesh-error" : undefined} value={v.mesh} onValueChange={(m) => set("mesh", m as StudyFormValues["mesh"])} className="flex gap-x-5">
@@ -297,11 +321,12 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
         <div className="sticky bottom-16 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border bg-card p-3 md:bottom-0">
           <div className="flex min-w-0 flex-col gap-1">
             <p className="num text-sm">{estimate}</p>
+            {capMissing && <p id="generate-hint" className="text-sm text-muted-foreground">Enter the current-density cap to generate.</p>}
             {errors[""] && <FieldError>{errors[""]}</FieldError>}
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" className="min-h-11" onClick={() => fileRef.current?.click()}>Import setup</Button>
-            <Button type="submit" className="min-h-11" disabled={busy}>Generate</Button>
+            <Button type="submit" className="min-h-11" disabled={busy || capMissing} aria-describedby={capMissing ? "generate-hint" : undefined}>Generate</Button>
           </div>
         </div>
       </form>

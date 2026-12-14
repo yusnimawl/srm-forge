@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { bikeToStudy, coolingText, formToSpec, specToForm } from "@/lib/studyForm"
+import { bikeToStudy, capReady, checkForm, coolingText, formToSpec, specToForm } from "@/lib/studyForm"
 
 // The bike search spec the full search runs (ratios, seeds and coolings as committed).
 const BIKE = JSON.parse(readFileSync(new URL("../../../examples/bike_search.json", import.meta.url), "utf8")) as Record<string, unknown>
@@ -30,5 +30,39 @@ describe("study form coolings", () => {
     expect(coolingText("both", { end_spray: { inlet_c: 60, flow_m3s: 1e-4, rig: "nozzle_hairpin" } } as never))
       .toEqual({ label: "Water jacket + end spray, nozzle rig", hint: undefined })
     expect(coolingText("bare", { jacket: null } as never)).toEqual({ label: "bare" })
+  })
+})
+
+describe("magnetic only", () => {
+  const spec = bikeToStudy(BIKE, "full")
+  it("is off for a rated spec and on for the preset default or a spec with rate false", () => {
+    expect(spec.rate).toBe(true)
+    expect(specToForm(spec, 1.232).magneticOnly).toBe(false)
+    expect(specToForm(spec, 1.232, true).magneticOnly).toBe(true)
+    expect(specToForm(bikeToStudy({ ...BIKE, rate: false }, "m"), 1.232).magneticOnly).toBe(true)
+  })
+  it("has no default cap and reads one from the spec in A/mm²", () => {
+    expect(specToForm(spec, 1.232, true).jLimit).toBe("")
+    expect(specToForm({ ...spec, settings: { ...spec.settings, j_limit: 20e6 } }, 1.232).jLimit).toBe("20")
+  })
+  it("sends rate false and the cap in A/m², and leaves a rated spec as it was", () => {
+    const v = specToForm(spec, 1.232, true)
+    const out = formToSpec({ ...v, jLimit: "15" }, spec, 1.232)
+    expect(out.rate).toBe(false)
+    expect((out.settings as Record<string, unknown>).j_limit).toBe(15e6)
+    expect(out.goals ?? null).toBeNull()
+    const rated = formToSpec(specToForm(spec, 1.232), spec, 1.232)
+    expect(rated.rate).toBe(true)
+    expect(rated.settings).toEqual(formToSpec(specToForm(spec, 1.232), spec, 1.232).settings)
+    expect(rated.settings).not.toHaveProperty("j_limit")
+  })
+  it("needs a positive cap only when on", () => {
+    const v = specToForm(spec, 1.232, true)
+    expect(capReady(v)).toBe(false)
+    expect(checkForm(v).jLimit).toBe("Enter a positive number.")
+    expect(capReady({ ...v, jLimit: "0" })).toBe(false)
+    expect(capReady({ ...v, jLimit: "20" })).toBe(true)
+    expect(capReady({ ...v, magneticOnly: false })).toBe(true)
+    expect(checkForm({ ...v, magneticOnly: false }).jLimit).toBeUndefined()
   })
 })
