@@ -1,6 +1,6 @@
 # Magnetic design part B web: the four goals in the web app
 
-Merged on merge, PR on open. Versions after the merge: `web/` 0.15.0 (srmcore 0.8.0, srmapp 0.22.0 and srmweb 0.15.0 unchanged).
+Merged 2026-12-14, PR #66. Versions after the merge: `web/` 0.15.0 (srmcore 0.8.0, srmapp 0.22.0 and srmweb 0.15.0 unchanged).
 Spec `docs/superpowers/specs/2026-12-07-generate-programme-design.md` section 7. Plan `docs/superpowers/plans/2026-12-13-magnetic-design.md` part B, items B6 and B7. Backend report `docs/reports/magnetic-goals-backend.md`.
 
 ## Goal
