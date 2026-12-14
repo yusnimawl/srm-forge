@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import type { Data, Layout } from "plotly.js-dist-min"
 import { Plot, plotTheme, useColors } from "@/components/PlotlyPlot"
 import { INFERNO_SCALE } from "@/lib/inferno"
-import { GOALS, GOAL_INFO, goalValue, designName, type Goal, type Line } from "@/lib/study"
+import { GOALS, GOAL_INFO, STAGE2_GOALS, goalValue, designName, hasGoals, type Goal, type Line } from "@/lib/study"
 
 export const NOTE = "EM numbers are 15 to 19 % off measured motors, above the 10 to 15 % target. Close designs compare better than these absolute values."
 
@@ -14,8 +14,29 @@ const disp = (l: Line, g: Goal) => {
 }
 const title = (g: Goal) => (GOAL_INFO[g].unit ? `${GOAL_INFO[g].label} (${GOAL_INFO[g].unit})` : GOAL_INFO[g].label)
 
-/** The goals with at least one finite value among the lines. */
-export const goalsWithValues = (lines: Line[]): Goal[] => GOALS.filter((g) => lines.some((l) => disp(l, g) != null))
+/** The goals with at least one finite value among the lines: the four stage-2 goals when a line carries them, else
+ *  mass and the uncoupled torque and power. */
+export const goalsWithValues = (lines: Line[]): Goal[] =>
+  (lines.some(hasGoals) ? STAGE2_GOALS : GOALS).filter((g) => lines.some((l) => disp(l, g) != null))
+
+/** Lines through the designs of one cross-section in stack order (a swept family), one family after another with a
+ *  gap between them; empty when no cross-section has two plotted designs. */
+export function familyPath(lines: Line[], x: Goal, y: Goal): { x: (number | null)[]; y: (number | null)[] } {
+  const fams = new Map<string, Line[]>()
+  for (const l of lines) {
+    if (!l.cross_section || disp(l, x) == null || disp(l, y) == null) continue
+    fams.set(l.cross_section, [...(fams.get(l.cross_section) ?? []), l])
+  }
+  const out: { x: (number | null)[]; y: (number | null)[] } = { x: [], y: [] }
+  const order = (l: Line) => l.stack_index ?? l.stack_m ?? 0
+  for (const fam of fams.values()) {
+    if (fam.length < 2) continue
+    for (const l of [...fam].sort((a, b) => order(a) - order(b))) { out.x.push(disp(l, x)); out.y.push(disp(l, y)) }
+    out.x.push(null)
+    out.y.push(null)
+  }
+  return out
+}
 
 export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBrush, onPick }: {
   lines: Line[]; ranges: Ranges; x: Goal; y: Goal; colour: Goal; mode: "scatter" | "parallel"; selected: ReadonlySet<string>
@@ -31,6 +52,10 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
     const [cmin, cmax] = cv.length ? [Math.min(...cv), Math.max(...cv)] : [0, 1]
     const sets = [...new Set(shown.map((l) => l.pole_set ?? "?"))].sort()
     const traces: Record<string, unknown>[] = []
+    const path = familyPath(shown, x, y)
+    if (path.x.length) {
+      traces.push({ ...path, type: "scatter", mode: "lines", name: "Stack sweep", hoverinfo: "skip", connectgaps: false, line: { color: c.muted, width: 1 } })
+    }
     let bar = false
     sets.forEach((p, i) => {
       const symbol = SYMBOLS[i % SYMBOLS.length]
@@ -81,6 +106,7 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
     }]
   }, [lines, goals, colour, ranges, c])
 
+  const families = mode === "scatter" && (scatter[0] as { name?: string } | undefined)?.name === "Stack sweep"
   const axis = (g: Goal) => ({ ...theme.xaxis, title: { text: title(g) } })
   const layout = {
     ...theme, autosize: true, height: 420, uirevision: JSON.stringify(ranges),
@@ -110,7 +136,7 @@ export function GalleryPlots({ lines, ranges, x, y, colour, mode, selected, onBr
       />
       <figcaption className="text-sm text-muted-foreground">
         {mode === "scatter"
-          ? `${GOAL_INFO[x].label} against ${GOAL_INFO[y].label.toLowerCase()}, colour shows ${GOAL_INFO[colour].label.toLowerCase()}. Filled: feasible. Hollow: infeasible. Marker shape: pole set.`
+          ? `${GOAL_INFO[x].label} against ${GOAL_INFO[y].label.toLowerCase()}, colour shows ${GOAL_INFO[colour].label.toLowerCase()}. Filled: feasible. Hollow: infeasible. Marker shape: pole set.${families ? " Lines join the stacks of one cross-section." : ""}`
           : `Parallel plot of ${goals.map((g) => GOAL_INFO[g].label.toLowerCase()).join(", ")}, colour shows ${GOAL_INFO[colour].label.toLowerCase()}. Drag on an axis to keep a range.`}
       </figcaption>
       <p className="text-sm">{NOTE}</p>

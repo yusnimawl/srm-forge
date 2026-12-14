@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest"
 import { INFERNO_SCALE } from "@/lib/inferno"
-import type { Line } from "@/lib/study"
+import { NO_RANGES, type Goal, type Line } from "@/lib/study"
 
 type P = { data: Record<string, unknown>[]; layout: Record<string, unknown> }
 const seen: P[] = []
@@ -11,16 +11,24 @@ vi.mock("@/components/PlotlyPlot", () => ({
   plotTheme: () => ({}),
 }))
 
-import { GalleryPlots, NOTE, type Ranges } from "./GalleryPlots"
+import { GalleryPlots, NOTE, familyPath, goalsWithValues, type Ranges } from "./GalleryPlots"
 import { OLD_LINE, RATED_LINE, cleanup, render } from "./testKit"
 
 cleanup()
 const lines = [RATED_LINE, { ...OLD_LINE, n: 2, key: "k2", feasible: false, torque_nm: 100 } as Line, { ...OLD_LINE, n: 3, key: "k3", pole_set: "6/4" } as Line]
-let ranges: Ranges = { mass: null, torque: null, power: null, ripple: null }
-const plots = (mode: "scatter" | "parallel") => {
+let ranges: Ranges = NO_RANGES
+const plots = (mode: "scatter" | "parallel", ls: Line[] = lines, y: Goal = "torque", colour: Goal = "power") => {
   seen.length = 0
-  return render(<GalleryPlots lines={lines} ranges={ranges} x="mass" y="torque" colour="power" mode={mode} selected={new Set()} onBrush={() => {}} onPick={() => {}} />)
+  return render(<GalleryPlots lines={ls} ranges={ranges} x="mass" y={y} colour={colour} mode={mode} selected={new Set()} onBrush={() => {}} onPick={() => {}} />)
 }
+const goal = (o: Partial<Line>) => ({ ...RATED_LINE, kind: "design", magnetic_only: true, torque_base_nm: 200, power_top_w: 30000, ripple: 0.3, ...o }) as Line
+const swept = [
+  goal({ n: 1, key: "a-s2", cross_section: "a", stack_index: 2, mass_kg: 14, torque_base_nm: 240 }),
+  goal({ n: 2, key: "a-s0", cross_section: "a", stack_index: 0, mass_kg: 10, torque_base_nm: 180 }),
+  goal({ n: 3, key: "a-s1", cross_section: "a", stack_index: 1, mass_kg: 12, torque_base_nm: 210 }),
+  goal({ n: 4, key: "b-s0", cross_section: "b", stack_index: 0, mass_kg: 9, torque_base_nm: 150 }),
+  goal({ n: 5, key: "b-s1", cross_section: "b", stack_index: 1, mass_kg: 11, torque_base_nm: 170, ripple: 0.25 }),
+]
 
 describe("GalleryPlots", () => {
   it("draws infeasible designs open on the inferno scale, with no transition", () => {
@@ -41,13 +49,42 @@ describe("GalleryPlots", () => {
     expect(dims).toContain("Mass")
   })
   it("draws a filter range as the axis brush, in display units", () => {
-    ranges = { mass: [10, 20], torque: null, power: [1000, Infinity], ripple: null }
+    ranges = { ...NO_RANGES, mass: [10, 20], power: [1000, Infinity] }
     plots("parallel")
     const dims = (seen.at(-1)!.data[0] as { dimensions: { label: string; constraintrange?: number[]; values: number[] }[] }).dimensions
     expect(dims.find((d) => d.label === "Mass")!.constraintrange).toEqual([10, 20])
     expect(dims.find((d) => d.label === "Torque")!.constraintrange).toBeUndefined()
     const power = dims.find((d) => d.label === "Power")!
     expect(power.constraintrange).toEqual([1, Math.max(...power.values)])
-    ranges = { mass: null, torque: null, power: null, ripple: null }
+    ranges = NO_RANGES
+  })
+  it("joins the stacks of one cross-section in stack order, one family after another", () => {
+    const path = familyPath(swept, "mass", "torque_base")
+    expect(path.x).toEqual([10, 12, 14, null, 9, 11, null])
+    expect(path.y).toEqual([180, 210, 240, null, 150, 170, null])
+    expect(familyPath([swept[0], swept[3]], "mass", "torque_base").x).toEqual([])
+  })
+  it("draws the swept families on the goal axes and says so", () => {
+    const host = plots("scatter", swept, "torque_base", "power_top")
+    const line = seen.at(-1)!.data.find((t) => t.mode === "lines") as { x: unknown[]; name: string; line: { color: unknown } }
+    expect(line.name).toBe("Stack sweep")
+    expect(line.x).toEqual([10, 12, 14, null, 9, 11, null])
+    const cap = host.querySelector("figcaption")!.textContent!
+    expect(cap).toContain("Mass against torque at base, colour shows power at top")
+    expect(cap).toContain("Lines join the stacks of one cross-section.")
+  })
+  it("draws no family line for a rated study without goals", () => {
+    const host = plots("scatter")
+    expect(seen.at(-1)!.data.some((t) => t.mode === "lines")).toBe(false)
+    expect(host.querySelector("figcaption")!.textContent).not.toContain("Lines join")
+  })
+  it("uses the four goals as parallel axes, ripple in percent", () => {
+    expect(goalsWithValues(swept)).toEqual(["mass", "torque_base", "power_top", "ripple"])
+    expect(goalsWithValues(lines)).toEqual(["mass", "torque", "power"])
+    plots("parallel", swept, "torque_base", "power_top")
+    const dims = (seen.at(-1)!.data[0] as { dimensions: { label: string; values: number[] }[] }).dimensions
+    expect(dims.map((d) => d.label)).toEqual(["Mass", "Torque at base", "Power at top", "Ripple"])
+    expect(dims[2].values[0]).toBe(30)
+    expect(dims[3].values).toContain(25)
   })
 })

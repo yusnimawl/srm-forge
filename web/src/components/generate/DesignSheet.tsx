@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { errorMessage } from "@/lib/errorMessage"
 import { download } from "@/lib/exports"
 import { fmt } from "@/lib/format"
-import { bindingText, boostText, cardNumbers, designName, type BoostSpec, type Line } from "@/lib/study"
+import { MAGNETIC_CHIP, bindingText, boostText, cardNumbers, designName, goalNotes, goalRows, hasGoals, type BoostSpec, type Line } from "@/lib/study"
 import { outlineUrl } from "./DesignCard"
 import { NOTE } from "./GalleryPlots"
 
@@ -34,12 +34,17 @@ export function DesignSheet({ studyId, hasSpec, line, boost, open, onOpenChange 
     onError: (e) => toast.error(errorMessage(e)),
   })
   const n = cardNumbers(line)
-  const numbers: [string, string][] = [
-    ["OD×stack", `${n.od_mm}×${n.stack_mm} mm`], ["Mass", `${n.mass_kg} kg`], ["Torque", `${n.torque_nm} N·m`], ["Power", `${n.power_kw} kW`],
-    ["Ripple", n.ripple], ["Rated continuous", `${dash(line.rated_continuous_kw_per_kg)} kW/kg`], ["Rated peak", `${dash(line.rated_peak_kw_per_kg)} kW/kg`],
-    ["Torque ratio", dash(line.torque_ratio)], ["Power ratio", dash(line.power_ratio)], ["Length", `${dash(line.length_m == null ? null : line.length_m * 1e3)} mm`],
-    ["Thermal headroom", `${dash(line.thermal_headroom_k)} K`], ["Heat proxy", `${dash(line.continuous_loss_w_per_kg)} W/kg`],
+  const rated: [string, string][] = line.magnetic_only ? [] : [
+    ["Rated continuous", `${dash(line.rated_continuous_kw_per_kg)} kW/kg`], ["Rated peak", `${dash(line.rated_peak_kw_per_kg)} kW/kg`],
   ]
+  const numbers: [string, string][] = [
+    ["OD×stack", `${n.od_mm}×${n.stack_mm} mm`], ["Mass", `${n.mass_kg} kg`],
+    [hasGoals(line) ? "Torque, uncoupled" : "Torque", `${n.torque_nm} N·m`], [hasGoals(line) ? "Power, uncoupled" : "Power", `${n.power_kw} kW`],
+    ...goalRows(line), ["Ripple", n.ripple], ...rated,
+    ["Torque ratio", dash(line.torque_ratio)], ["Power ratio", dash(line.power_ratio)], ["Length", `${dash(line.length_m == null ? null : line.length_m * 1e3)} mm`],
+    ...(line.magnetic_only ? [] : [["Thermal headroom", `${dash(line.thermal_headroom_k)} K`], ["Heat proxy", `${dash(line.continuous_loss_w_per_kg)} W/kg`]] as [string, string][]),
+  ]
+  const notes = goalNotes(line)
   const w = line.winding ?? {}
   const losses = (line.loss_points ?? []) as { rpm?: number; torque_nm?: number; iron_w?: number; copper_w?: number; mechanical_w?: number }[]
   const noSpec = !hasSpec
@@ -53,6 +58,7 @@ export function DesignSheet({ studyId, hasSpec, line, boost, open, onOpenChange 
               {line.feasible ? <CircleCheck data-icon="inline-start" /> : <CircleX data-icon="inline-start" />}
               {line.feasible ? "Feasible" : "Infeasible"}
             </Badge>
+            {line.magnetic_only && <Badge variant="outline">{MAGNETIC_CHIP}</Badge>}
             {bindingText(line)}
           </SheetDescription>
         </SheetHeader>
@@ -65,6 +71,11 @@ export function DesignSheet({ studyId, hasSpec, line, boost, open, onOpenChange 
             <dt className="text-muted-foreground">Failed limits</dt><dd>{list(line.failed_limits)}</dd>
             <dt className="text-muted-foreground">Not run</dt><dd>{list(line.not_run_limits)}</dd>
           </dl>
+          {notes.length > 0 && (
+            <ul aria-label="Notes on the goal values" className="flex flex-col gap-1 text-sm text-muted-foreground">
+              {notes.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          )}
           <p className="num text-sm">{boostText(line, boost)}</p>
           {line.cooling_note ? <p className="text-sm text-muted-foreground">{line.cooling_note}</p> : null}
           {line.error ? <p role="note" className="text-sm text-destructive">{line.error}</p> : null}
