@@ -294,6 +294,32 @@ def test_fe_solve_scales_turns_stack_and_end_winding(monkeypatch):
     np.testing.assert_allclose(v.l_inc, np.broadcast_to(expected, (2, 4, 4)), rtol=1e-14)
 
 
+def test_fe_solve_l_inc_is_the_derivative_of_its_flux(monkeypatch):
+    # A saturating all-phase flux of the coil currents: the L_inc the solve returns equals a central difference of
+    # the flux it returns in the phase currents.
+    target = REF.machine.model_copy(update={"stack_length": 1.5 * REF.machine.stack_length})
+    coupling = np.array([[1.0, 0.2, 0.0, 0.1], [0.2, 1.0, 0.2, 0.0], [0.0, 0.2, 1.0, 0.2], [0.1, 0.0, 0.2, 1.0]])
+    a, b = 4e-3, 6.0
+
+    def fake_values(static, design, angles, currents, **kw):
+        u = currents @ coupling.T
+        psi = a * np.tanh(u / b)
+        l_inc = (a / b) / np.cosh(u / b)[:, :, None] ** 2 * coupling[None, :, :]
+        return StrokeValues(angles, psi, np.zeros(len(angles)), None, l_inc if kw.get("with_l_inc") else None)
+
+    monkeypatch.setattr(cp, "stroke_values", fake_values)
+    solve = cp.fe_solve(None, REF, WINDING, target)
+    angles = np.array([0.1, 0.2])
+    currents = np.array([[3.0, 9.0, 0.5, 6.0], [12.0, 0.0, 4.0, 1.0]])
+    v = solve(angles, currents, None)
+    h = 1e-4
+    for m in range(4):
+        e = np.zeros(4)
+        e[m] = h
+        up, down = solve(angles, currents + e, None).psi, solve(angles, currents - e, None).psi
+        np.testing.assert_allclose(v.l_inc[:, :, m], (up - down) / (2 * h), rtol=1e-6, atol=1e-12)
+
+
 def test_fe_solve_refuses_a_machine_that_differs_beyond_the_stack():
     with pytest.raises(ValueError, match="stack_length"):
         cp.fe_solve(None, REF, WINDING, REF.machine.model_copy(update={"air_gap": REF.machine.air_gap * 1.1}))
