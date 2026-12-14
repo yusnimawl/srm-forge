@@ -3,13 +3,13 @@
 The drive envelope simulates phase A on its own map (the other phases open) and sums the phases with no mutual
 coupling. Here the phase currents over one rotor pole pitch are solved with every phase excited in the same field
 solve (`srmcore.maps.stroke.stroke_values`, on the reference-turns design), which gives the coupled flux of each
-phase and the torque of all phases at once. The mutual flux of phase j is its coupled flux minus the map's flux at
-its own current (phase A's map read at θ - j·τ/q); it lumps the other phases' flux and the cross-saturation they
-cause. The mutual paths of the phases differ (pole polarities), so each phase keeps its own current: phase j's
-mutual flux is moved into phase A's frame, phase A's voltage equation is run again with it as a known offset, at
-the same firing angles and current limit, and the new current is moved back to phase j's angles. The solve and the
-re-runs repeat until the currents settle. The start is the drive model's state: every phase carries phase A's
-least-copper current shifted by its stroke angle.
+phase, the torque of all phases at once and the incremental inductance matrix. The start is the drive model's state:
+every phase carries phase A's least-copper current shifted by its stroke angle. Each pass then runs the joint drive
+model (`drive.joint`): the voltage equations of all phases at once, at phase A's firing angles and current limit
+(phase j shifted by j·τ/q), on the flux linearised at the pass's currents. Its currents are the next pass's, a
+Newton step on the whole stroke; the passes repeat until the currents settle. The mutual flux of phase j (its
+coupled flux minus the map's flux at its own current, phase A's map read at θ - j·τ/q) is reported; it lumps the
+other phases' flux and the cross-saturation they cause.
 
 Shaft torque follows builder's call B11 of the generate spec: the stroke is asked for EM torque = required x
 (1 + allowance), and the constant required x allowance is taken off as the loss torque."""
@@ -27,14 +27,17 @@ from srmcore.model.design import Design, RadialSRMParams
 from ..sizing.winding import Winding
 from ..stack import RATED_ALLOWANCE
 from ..turns import END_IMAGE_FACTOR, rescale_turns, restack, turns_scale
-from .envelope import N_THETA, StrokeTrace, _tables, capped_map, fixed_stroke, min_copper_stroke
+from .envelope import N_THETA, StrokeTrace, _tables, capped_map, min_copper_stroke
+from .joint import joint_stroke
 from .ripple import ripple
 
 COUPLING_TOL = 0.005     # largest RMS change of a phase current between passes at which the coupled stroke has settled
+FLUX_TOL = 0.01          # largest flux residual (predicted minus solved flux, over the peak flux) of a settled stroke
 MAX_PASSES = 4           # all-phase solves per coupled stroke
 
-# solve(angles (n_t,), phase currents (n_t, q) A, start) -> StrokeValues with psi (Wb-turns) and torque (N·m) of the
-# chosen winding on the target machine, end winding included.
+# solve(angles (n_t,), phase currents (n_t, q) A, start) -> StrokeValues with psi (Wb-turns), torque (N·m) and the
+# incremental inductance matrix l_inc (H; None falls back to the map's own, no mutual terms) of the chosen winding on
+# the target machine, end winding included.
 PhaseSolve = Callable[[np.ndarray, np.ndarray, "np.ndarray | None"], StrokeValues]
 
 
@@ -47,11 +50,14 @@ class CoupledStroke:
     phase j's own current at the stroke angles, `i_rms_phases` its RMS, and `i_rms` and `i_peak` the largest over
     the phases (`i_rms_uncoupled` likewise over the drive model's currents); `current` and `mutual_flux` are phase
     A's columns. `passes` counts all-phase solves; `last_change` is the largest over the phases of the RMS change of
-    the phase current made by the last re-run, relative to its RMS; `unsettled` is true when it is at least the
-    tolerance after the last pass or a re-run found no valid stroke. `torque_drive_nm` is the least-copper stroke's
-    torque on the drive's own table angles minus the loss torque; it differs from `torque_uncoupled_nm` by the
-    sampling at the stroke angles. `torque_first_pass_nm` is the coupled torque at the drive model's own currents
-    (no re-run) and `torque_uncoupled_fe_nm` the phase-A-alone solve summed over the phases (None unless asked): the
+    the phase current that the joint drive model of the last pass makes, relative to its RMS (NaN when it found no
+    valid stroke); `flux_residual` is the largest difference between the last pass's flux and the flux the previous
+    pass's linearised model predicted at its currents (the drive model's own map flux for the first pass), over the
+    pass's peak flux; `unsettled` is true unless the last pass has a change under the tolerance and a flux residual
+    under `FLUX_TOL` (so also when a joint run found no valid stroke). `torque_drive_nm` is the least-copper
+    stroke's torque on the drive's own table angles minus the loss torque; it differs from `torque_uncoupled_nm` by
+    the sampling at the stroke angles. `torque_first_pass_nm` is the coupled torque at the drive model's own currents
+    (no joint run) and `torque_uncoupled_fe_nm` the phase-A-alone solve summed over the phases (None unless asked): the
     difference between it and `torque_uncoupled_nm` is the map's interpolation error, not coupling.
     `mutual_asymmetry` is the largest difference between the mutual flux of any phase, moved to phase A's angle, and
     phase A's own, over phase A's peak flux, in the last solve: how far the phases' mutual paths differ."""
@@ -85,6 +91,7 @@ class CoupledStroke:
     mutual: np.ndarray                # (n_t, q) mutual flux of each phase of the last solve, Wb-turns
     torque_drive_nm: float = float("nan")    # the drive model's own shaft torque (its table angles, not the stroke angles)
     torque_uncoupled_fe_nm: float | None = None
+    flux_residual: float = float("nan")      # the last pass's predicted minus solved flux, over its peak flux
 
 
 def map_values(t, angles: np.ndarray, currents: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -190,8 +197,13 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     """The coupled stroke on the chosen winding's map `result` (phase A excited, end winding included), with
     `solve` the all-phase solve in the same units (see `PhaseSolve`). `current_limit` is the winding's current limit
     (A, the map is capped there as the thermal rating caps it) and `angles` the stroke angles over one rotor pole
-    pitch. Each phase's current is held in phase A's frame on the table angles (phase j's current at rotor angle θ is
-    its trace at θ - j·τ/q) and re-run with phase A's table, firing angles and current limit. None when no stroke
+    pitch. Every pass solves all phases at the current phase currents; the joint drive model (`drive.joint`) on the
+    flux linearised there (the pass's flux and incremental inductance matrix; the map's own incremental inductance,
+    no mutual terms, when `solve` gives none) runs every phase at phase A's firing angles (phase j shifted by j·τ/q)
+    and current limit and gives the next currents. The stroke has settled at a pass when the joint model moves the
+    currents by less than `tol` (largest phase RMS change over its RMS) and the flux the previous pass's model
+    predicted at these currents (the drive model's own map flux for the first pass) is within `FLUX_TOL` of the
+    pass's flux; a pass whose change is larger than the previous pass's takes half the step. None when no stroke
     reaches the EM torque."""
     if max_passes < 1:
         raise ValueError("max_passes must be at least 1")
@@ -202,38 +214,43 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     angles = base.angles
     q, tau = machine.n_phases, 2 * math.pi / machine.n_rotor_poles
     loss, em, first, t = base.loss_torque_nm, base.em_nm, base.first, base.tables
-    capped = capped_map(result, current_limit)
-    grid = t.theta                                   # n_theta table angles 0..tau
 
-    def at_angles(traces):
-        return _phase_currents(traces, angles, grid, tau, q)
-
-    cur = [first.current] * q                        # per phase, phase A's frame, table angles grid[:-1]
     i0 = base.currents
+    currents = i0
+    predicted, _ = map_values(t, angles, currents)      # the drive model's flux at its own currents
     start = None
-    change, valid = float("nan"), True
+    change, residual, valid, settled = float("nan"), float("nan"), True, False
+    last_change = math.inf
     for p in range(1, max_passes + 1):
-        currents = at_angles(cur)
         vals = solve(angles, currents, start)
         start = vals.a
         if p == 1:
             first_torque = vals.torque
-        own, _ = map_values(t, angles, currents)
-        mutual = vals.psi - own                       # (n_t, q)
-        new, change = [], 0.0
-        for j in range(q):
-            offset = np.interp(grid + j * tau / q, angles, mutual[:, j], period=tau)   # phase j's, in A's frame
-            trace = fixed_stroke(capped, machine, bus_voltage, resistance, rpm, first.theta_on, first.theta_off,
-                                 first.current_limit, n_theta=n_theta, flux_offset=offset)
-            if not trace.valid:
-                valid = False
-                break
-            ref = _rms(cur[j])
-            change = max(change, _rms(trace.current - cur[j]) / ref if ref > 0 else 0.0)
-            new.append(trace.current)
-        if not valid or change < tol:
+        l_inc = vals.l_inc if vals.l_inc is not None else map_l_inc(t, angles, currents)
+        peak = float(np.abs(vals.psi).max()) or 1.0
+        residual = float(np.abs(vals.psi - predicted).max()) / peak
+        trace = joint_stroke(angles, vals.psi, currents, l_inc, period=tau, rpm=rpm, bus_voltage=bus_voltage,
+                             resistance=resistance, current_limit=first.current_limit, theta_on=first.theta_on,
+                             theta_off=first.theta_off, n_theta=n_theta)
+        if not trace.valid:
+            valid, change = False, float("nan")
             break
-        cur = new
+        step = trace.currents_at(angles) - currents
+        ref = np.sqrt(np.mean(np.square(currents), axis=0))
+        moved = np.sqrt(np.mean(np.square(step), axis=0))
+        change = float(np.max(np.where(ref > 0, moved / np.where(ref > 0, ref, 1.0), 0.0)))
+        if change < tol and residual < FLUX_TOL:
+            settled = True
+            break
+        if p == max_passes:
+            break
+        if change > last_change:
+            step = 0.5 * step
+        last_change = change
+        predicted = vals.psi + np.einsum("tjl,tl->tj", l_inc, step)
+        currents = currents + step
+    own, _ = map_values(t, angles, currents)
+    mutual = vals.psi - own                           # (n_t, q)
     peak = float(np.abs(own[:, 0]).max()) or 1.0
     asym = max((float(np.abs(np.interp(angles + j * tau / q, angles, mutual[:, j], period=tau) - mutual[:, 0]).max())
                 for j in range(1, q)), default=0.0) / peak
@@ -254,10 +271,11 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         ripple_uncoupled=ripple(uncoupled), ripple_coupled=ripple(coupled),
         i_rms=float(rms_phases.max()), i_peak=float(np.abs(currents).max()),
         i_rms_uncoupled=float(np.sqrt(np.mean(np.square(i0), axis=0)).max()),
-        passes=p, last_change=change, unsettled=not valid or not change < tol,
+        passes=p, last_change=change, unsettled=not (valid and settled),
         torque_first_pass_nm=float(np.mean(first_torque - loss)), mutual_asymmetry=asym, angles=angles, torque=coupled,
         torque_uncoupled=uncoupled, current=currents[:, 0], mutual_flux=mutual[:, 0], i_rms_phases=rms_phases,
-        currents=currents, mutual=mutual, torque_drive_nm=first.torque_avg - loss, torque_uncoupled_fe_nm=fe_unc)
+        currents=currents, mutual=mutual, torque_drive_nm=first.torque_avg - loss, torque_uncoupled_fe_nm=fe_unc,
+        flux_residual=residual)
 
 
 def winding_map(raw: MapResult, ref: Design, w: Winding, machine: RadialSRMParams | None = None) -> MapResult:
@@ -272,11 +290,13 @@ def winding_map(raw: MapResult, ref: Design, w: Winding, machine: RadialSRMParam
 
 def fe_solve(static, ref: Design, w: Winding, machine: RadialSRMParams | None = None, *, solver: str = "ngsolve",
              workers: int | None = None, cache_dir=None, progress: Callable[[int, int], None] | None = None,
-             cancel: Callable[[], bool] | None = None) -> PhaseSolve:
+             cancel: Callable[[], bool] | None = None, with_l_inc: bool = True) -> PhaseSolve:
     """The all-phase solve for winding `w`: each stroke is solved on `ref` (its turns and stack) with coil current =
     phase current x k, k = turns / (paths x ref turns), so the ampere-turns are the physical ones; flux scales by
     k x the stack ratio plus the end winding k² L_end i of each phase (L_end of `machine` at the reference turns),
-    torque by the stack ratio."""
+    torque by the stack ratio. The incremental inductance is the derivative of that flux in the phase current:
+    k² x (the stack ratio x the reference design's L_inc + L_end on the diagonal); with `with_l_inc` False the solves
+    leave it out (`l_inc` None, the cache key of the values alone)."""
     m = ref.machine if machine is None else machine
     if m.model_dump(exclude={"stack_length"}) != ref.machine.model_dump(exclude={"stack_length"}):
         raise ValueError("the target machine must differ from the reference machine only in stack_length")
@@ -286,8 +306,9 @@ def fe_solve(static, ref: Design, w: Winding, machine: RadialSRMParams | None = 
 
     def solve(angles, currents, start):
         v = stroke_values(static, ref, angles, currents * k, solver=solver, workers=workers, cache_dir=cache_dir,
-                          progress=progress, cancel=cancel, start=start)
-        return StrokeValues(v.angles, k * s * v.psi + k * k * l_end * currents, s * v.torque, v.a)
+                          progress=progress, cancel=cancel, start=start, with_l_inc=with_l_inc)
+        l_inc = None if v.l_inc is None else k * k * (s * v.l_inc + l_end * np.eye(currents.shape[1]))
+        return StrokeValues(v.angles, k * s * v.psi + k * k * l_end * currents, s * v.torque, v.a, l_inc)
     return solve
 
 

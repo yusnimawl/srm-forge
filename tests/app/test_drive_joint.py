@@ -1,4 +1,5 @@
 """Joint drive model of all phases (`srmapp.drive.joint`) on analytic flux models, no FE."""
+import dataclasses
 import math
 
 import numpy as np
@@ -9,6 +10,8 @@ from map_fixtures import L0, L1, NR, synthetic_map
 from srmapp.drive import coupled as cp
 from srmapp.drive import envelope as drive
 from srmapp.drive import joint as jt
+from srmapp.stack import RATED_ALLOWANCE
+from srmcore.maps.stroke import StrokeValues
 
 MACHINE = make_8_6()
 Q = MACHINE.n_phases
@@ -47,7 +50,7 @@ def test_no_mutual_flux_gives_the_fixed_stroke_of_every_phase(rpm, share, contin
         assert _rms(own - first.current) < 0.005 * _rms(first.current), j
 
 
-# A linear motor: phase j has L(θ - j·τ/q) of the synthetic map, the neighbours a constant mutual inductance m.
+# A linear motor with constant mutual inductance: phase j has L(θ - j·τ/q) of the synthetic map, the neighbours m.
 LINEAR = synthetic_map(n_angles=24)
 
 
@@ -57,6 +60,60 @@ def _matrix(theta, m):
     self_l = L0 + L1 * np.cos(NR * th)
     ring = m * (np.roll(eye, 1, 1) + np.roll(eye, -1, 1))
     return np.einsum("tj,jl->tjl", self_l, eye) + ring, -NR * L1 * np.sin(NR * th)
+
+
+def _linear_solve(m):
+    def solve(angles, currents, start):
+        mx, dl = _matrix(angles, m)
+        return StrokeValues(angles, np.einsum("tjl,tl->tj", mx, currents), np.sum(0.5 * dl * currents**2, axis=1),
+                            None, mx)
+    return solve
+
+
+def _direct(m, rpm, volts, limit, on, off, refine=4, n=drive.N_THETA - 1, max_periods=3000):
+    """Direct joint integration of the exact linear model on a grid `refine` times finer, by active sets: each step
+    takes every phase's voltage, then holds at 0 the phases whose current would fall below it and at the limit
+    those above it in the pulse, until none is left. Returns (angles, currents) of the periodic state."""
+    nf = n * refine
+    dth, omega = TAU / nf, rpm * 2 * math.pi / 60
+    mx, _ = _matrix(np.arange(nf + 1) * dth, m)
+    shift = np.arange(Q) * n // Q * refine
+    pulse = ((np.arange(nf)[:, None] - shift - on * refine) % nf) < (off - on) * refine
+    psi, i = np.zeros(Q), np.zeros(Q)
+    for _ in range(max_periods):
+        psi_start, rec = psi.copy(), np.empty((nf, Q))
+        for b in range(nf):
+            rec[b] = i
+            trial = psi + (np.where(pulse[b], volts, -volts) - R * i) / omega * dth
+            mb, fixed, val = mx[b + 1], np.zeros(Q, bool), np.zeros(Q)
+            while True:
+                free, i = ~fixed, val.copy()
+                if free.any():
+                    rhs = trial[free] - mb[np.ix_(free, fixed)] @ val[fixed]
+                    i[free] = np.linalg.solve(mb[np.ix_(free, free)], rhs)
+                low, high = free & (i < 0), free & pulse[b] & (i > limit)
+                if not (low.any() or high.any()):
+                    break
+                fixed |= low | high
+                val[high] = limit
+            psi = np.where(fixed, mb @ i, trial)
+        if np.abs(psi - psi_start).max() < 1e-12:
+            return np.arange(nf) * dth, rec
+    raise AssertionError("the direct integration found no periodic state")
+
+
+@pytest.mark.parametrize("rpm, share, m", [(6000.0, 0.5, 2e-4), (3000.0, 0.9, 4e-4), (9000.0, 0.9, -3e-4)])
+def test_linear_coupled_motor_settles_in_two_passes_on_the_direct_solution(rpm, share, m):
+    env = drive.envelope(LINEAR, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+    required = share * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
+    c = cp.coupled_on_map(LINEAR, MACHINE, VOLTS, R, LIMIT, rpm, required, _linear_solve(m), ANGLES)
+    assert c.passes == 2 and not c.unsettled
+    assert c.last_change < cp.COUPLING_TOL and c.flux_residual < 1e-9
+    n = drive.N_THETA - 1
+    theta, rec = _direct(m, rpm, VOLTS, c.current_limit, round(c.theta_on / TAU * n), round(c.theta_off / TAU * n))
+    for j in range(Q):
+        ref = np.interp(ANGLES, theta, rec[:, j], period=TAU)
+        assert _rms(c.currents[:, j] - ref) < 0.005 * _rms(ref), j
 
 
 def _phase_a_frame(trace, j):
@@ -101,6 +158,83 @@ def test_beyond_when_the_bus_cannot_hold_the_limit_past_alignment(volts, valid):
     if valid:
         assert one.psi_on > 0                 # continuous conduction
         assert _rms(_phase_a_frame(tr, 0) - one.current) < 0.005 * _rms(one.current)
+
+
+class _CrossSaturating:
+    """W' = Σ_j ½ l_j i_j² + A·B·log cosh(u/B), u = Σ_j k_j i_j, with l_j and k_j of phase j at θ - j·τ/q: every phase
+    links a shared saturable path, so ψ_j = l_j i_j + k_j·A·tanh(u/B) and the torque ∂W'/∂θ are energy-consistent."""
+
+    def __init__(self, l0=0.5e-3, l1=0.3e-3, k0=1.0, k1=0.5, a=0.03, b=8.0):
+        self.l0, self.l1, self.k0, self.k1, self.a, self.b = l0, l1, k0, k1, a, b
+
+    def _lk(self, th):
+        c, s = np.cos(NR * th), np.sin(NR * th)
+        return self.l0 + self.l1 * c, -NR * self.l1 * s, self.k0 + self.k1 * c, -NR * self.k1 * s
+
+    def solve(self, angles, currents, start=None):
+        l, dl, k, dk = self._lk(np.asarray(angles)[:, None] - np.arange(Q) * TAU / Q)
+        u = np.sum(k * currents, axis=1)
+        f1, f2 = self.a * np.tanh(u / self.b), self.a / self.b / np.cosh(u / self.b) ** 2
+        psi = l * currents + k * f1[:, None]
+        torque = np.sum(0.5 * dl * currents**2, axis=1) + f1 * np.sum(dk * currents, axis=1)
+        l_inc = np.einsum("tj,jl->tjl", l, np.eye(Q)) + f2[:, None, None] * k[:, :, None] * k[:, None, :]
+        return StrokeValues(angles, psi, torque, None, l_inc)
+
+    def own_map(self):
+        """The map of phase A alone (the other phases open)."""
+        r = synthetic_map(n_angles=48, currents=np.linspace(0, 20, 41), la_node=False)
+        l, dl, k, dk = self._lk(r.angles[:, None])
+        i = r.currents[None, :]
+        psi = np.zeros(r.psi.shape)
+        psi[..., 0] = l * i + k * self.a * np.tanh(k * i / self.b)
+        torque = 0.5 * dl * i**2 + self.a * np.tanh(k * i / self.b) * dk * i
+        return dataclasses.replace(r, psi=psi, torque_arkkio=torque, torque_virtual_work=torque)
+
+
+def _frozen_offset(result, solve, rpm, required, passes=cp.MAX_PASSES):
+    """The phase-by-phase re-run the joint solve replaces: each phase runs phase A's voltage equation with the mutual
+    flux of the last all-phase solve frozen as an offset. Returns (settled, valid)."""
+    base = cp.uncoupled_on_map(result, MACHINE, VOLTS, R, LIMIT, rpm, required, ANGLES)
+    first, t = base.first, base.tables
+    capped = drive.capped_map(result, LIMIT)
+    cur = [first.current] * Q
+    for _ in range(passes):
+        currents = cp._phase_currents(cur, ANGLES, t.theta, TAU, Q)
+        own, _ = cp.map_values(t, ANGLES, currents)
+        mutual = solve(ANGLES, currents).psi - own
+        new, change = [], 0.0
+        for j in range(Q):
+            offset = np.interp(t.theta + j * TAU / Q, ANGLES, mutual[:, j], period=TAU)
+            tr = drive.fixed_stroke(capped, MACHINE, VOLTS, R, rpm, first.theta_on, first.theta_off,
+                                    first.current_limit, flux_offset=offset)
+            if not tr.valid:
+                return False, False
+            change = max(change, _rms(tr.current - cur[j]) / _rms(cur[j]))
+            new.append(tr.current)
+        if change < cp.COUPLING_TOL:
+            return True, True
+        cur = new
+    return False, True
+
+
+@pytest.mark.parametrize("rpm", [3000.0, 6000.0])
+def test_cross_saturation_settles_where_the_frozen_offset_does_not(rpm):
+    motor = _CrossSaturating()
+    result = motor.own_map()
+    env = drive.envelope(result, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+    required = 0.7 * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
+    assert _frozen_offset(result, motor.solve, rpm, required) == (False, True)
+    c = cp.coupled_on_map(result, MACHINE, VOLTS, R, LIMIT, rpm, required, motor.solve, ANGLES)
+    assert not c.unsettled and c.passes <= cp.MAX_PASSES
+    assert c.last_change < cp.COUPLING_TOL and c.flux_residual < cp.FLUX_TOL
+    assert c.coupling_rel > 0.05                       # the shared path aids every phase
+    # the energy balance of the settled stroke equals the model's torque at its currents
+    v = motor.solve(ANGLES, c.currents)
+    tr = jt.joint_stroke(ANGLES, v.psi, c.currents, v.l_inc, period=TAU, rpm=rpm, bus_voltage=VOLTS, resistance=R,
+                         current_limit=c.current_limit, theta_on=c.theta_on, theta_off=c.theta_off)
+    assert tr.valid
+    assert tr.torque_loop == pytest.approx(float(np.mean(v.torque)), rel=0.01)
+    assert float(np.mean(v.torque)) - c.loss_torque_nm == pytest.approx(c.torque_coupled_nm, rel=1e-12)
 
 
 def test_shapes_and_pulse_checked():
