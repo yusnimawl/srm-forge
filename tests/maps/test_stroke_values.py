@@ -152,3 +152,23 @@ def test_withheld_l_inc_raises(static, angles, monkeypatch):
     monkeypatch.setattr(stroke, "solve_point", no_l_inc)
     with pytest.raises(MapFailed, match="incremental inductance"):
         stroke_values(static, DESIGN, angles[:1], np.ones((1, 4)), workers=1, with_l_inc=True)
+
+
+def test_warm_start_that_withholds_l_inc_is_solved_again_cold(static, angles, monkeypatch):
+    # A warm-started solve that converges but withholds L_inc is repeated from zero, as a non-converged one is.
+    angles = angles[:2]
+    currents = phase_currents(np.array([0.0, 8.0, 16.0, 4.0]), 4)[:2]
+    first = stroke_values(static, DESIGN, angles, currents, workers=1)
+    cold = stroke_values(static, DESIGN, angles, currents, workers=1, with_l_inc=True)
+    real = stroke.solve_point
+    seen = []
+
+    def warm_withholds(*args, initial=None, **kw):
+        seen.append(initial is not None)
+        r = real(*args, initial=initial, **kw)
+        return dataclasses.replace(r, l_inc=None) if initial is not None else r
+
+    monkeypatch.setattr(stroke, "solve_point", warm_withholds)
+    warm = stroke_values(static, DESIGN, angles, currents, workers=1, start=first.a, with_l_inc=True)
+    assert seen == [True, False, True, False]
+    np.testing.assert_allclose(warm.l_inc, cold.l_inc, rtol=1e-9, atol=1e-15)

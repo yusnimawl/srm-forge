@@ -167,7 +167,7 @@ def _values_job(job):
     angle, currents, a0, with_l_inc = job
     args = (_WORKER["static"], _WORKER["design"], angle, currents, _WORKER["solver"])
     r = solve_point(*args, initial=a0, keep_field=True, with_l_inc=with_l_inc)
-    if a0 is not None and r.status is SolveStatus.NONCONVERGED:
+    if a0 is not None and (r.status is SolveStatus.NONCONVERGED or (with_l_inc and r.l_inc is None)):
         r = solve_point(*args, keep_field=True, with_l_inc=with_l_inc)
     if r.status is SolveStatus.NONCONVERGED:
         return r.status, None, None, None, None
@@ -290,8 +290,8 @@ def stroke_values(static: StaticMesh, design: Design, angles: np.ndarray, curren
     """Flux linkage per circuit and Arkkio torque at each of `angles` (n_t,) with the coil currents `currents`
     (n_t, n_phases), every phase in the same solve. The arguments, the failures and `start` are those of
     `stroke_fields`. With `with_l_inc`, `l_inc` holds the incremental inductance matrix of every solve
-    (`solve_point(with_l_inc=True)`); a solve whose L_inc is withheld (not converged at full load) raises MapFailed
-    naming its angle. With `cache_dir`, psi and torque (and L_inc when asked) are stored under `strokes/` (their own
+    (`solve_point(with_l_inc=True)`); a warm-started solve that withholds it is repeated from zero, and a solve from
+    zero that withholds it (not converged at full load) raises MapFailed naming its angle. With `cache_dir`, psi and torque (and L_inc when asked) are stored under `strokes/` (their own
     key, beside the fields; the flag is part of the key)."""
     p = design.machine
     angles = np.asarray(angles, dtype=float)
