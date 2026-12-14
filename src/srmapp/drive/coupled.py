@@ -111,6 +111,21 @@ def map_values(t, angles: np.ndarray, currents: np.ndarray) -> tuple[np.ndarray,
     return psi, torque
 
 
+def map_l_inc(t, angles: np.ndarray, currents: np.ndarray) -> np.ndarray:
+    """The map's own incremental inductance as a diagonal matrix (n_t, q, q), H: phase j's ∂ψ/∂i read from phase
+    A's table at θ - j·τ/q (`map_values`), the secant over half a current step of the table on each side (one-sided
+    at 0 and at the table's top). No mutual terms."""
+    top, h = float(t.current[-1]), 0.5 * float(t.current[1] - t.current[0])
+    lo, hi = np.maximum(currents - h, 0.0), np.minimum(currents + h, top)
+    psi_lo, _ = map_values(t, angles, lo)
+    psi_hi, _ = map_values(t, angles, hi)
+    diag = (psi_hi - psi_lo) / (hi - lo)
+    out = np.zeros(currents.shape + (currents.shape[1],))
+    idx = np.arange(currents.shape[1])
+    out[:, idx, idx] = diag
+    return out
+
+
 def _shift_sum(values: np.ndarray, angles: np.ndarray, tau: float, q: int) -> np.ndarray:
     """Σ_j values(θ - j·τ/q) of a phase-A trace sampled at `angles` (periodic over tau)."""
     return sum(np.interp(angles - j * tau / q, angles, values, period=tau) for j in range(q))
