@@ -12,11 +12,11 @@ and 0.12 then apply to the lowered torque): the coupling is then measured within
 winding reaches, and `ask_share` (the share of the required torque asked) says so.
 
 Columns: need = the required shaft torque; ask % = the share of it asked (100 unless lowered); drive, uncoupled,
-first and coupled are at the torque asked; drive = the drive model's own torque; uncoupled = the map's torque at
-the stroke angles, phases summed; first = coupled at the drive model's currents (no re-run); coupled = after the passes; rel = coupled / uncoupled - 1;
-Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS current. A second table gives each
-phase's coupled RMS current and the mutual-flux asymmetry (the largest difference between a phase's mutual flux, moved
-to phase A's angle, and phase A's own, over phase A's peak flux).
+first and coupled are at the torque asked; drive = the drive model's own torque; uncoupled = the map's torque at the
+stroke angles, phases summed; first = coupled at the drive model's currents (no re-run); coupled = after the passes;
+rel = coupled / uncoupled - 1; Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS
+current. A second table gives each phase's coupled RMS current and the mutual-flux asymmetry (the largest difference
+between a phase's mutual flux, moved to phase A's angle, and phase A's own, over phase A's peak flux).
 With --uncoupled-fe, phase A alone is also solved and summed over the phases: uncoupled minus that is the map's
 interpolation error, not coupling.
 
