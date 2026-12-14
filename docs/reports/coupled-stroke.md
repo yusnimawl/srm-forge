@@ -31,7 +31,8 @@ The 8/6 test machine is not a bike design; the bike finalists are checked next o
 - 2026-12-13, owner: build phase coupling into the magnetic design, not only a finalist check ("Build it in", 12 Dec); approve the four-part plan ("Go ahead", 13 Dec).
 - 2026-12-13, builder: the stroke asks for the required torque plus the rated allowance and subtracts the same allowance as loss torque, so the coupled number is a shaft torque.
 - 2026-12-13, builder (after review): every phase is re-run with its own mutual flux, since a one-phase re-run copied to the others was wrong by the 5 to 7 % asymmetry; this halved the coupling estimate (-3.41 % to -1.30 % at base).
-- 2026-12-14, owner: merge the coupling check fix ("Merge", PR #67); the check is an example script, so the stage-2 goals keep their rule that a stack with no stroke at the required torque x 1.12 is infeasible.
+- 2026-12-14, owner: merge the coupling check fix ("Merge", PR #67).
+- 2026-12-14, builder: the lowered ask is in the example script only; the stage-2 goals keep their rule that a stack with no stroke at the required torque x 1.12 is infeasible.
 
 ## Open after this step
 
