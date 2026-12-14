@@ -14,6 +14,7 @@ from srmcore.model.design import Design, RegionMaterials
 from .cooling import TORQUE_FLOOR
 from .limits import SEARCH_REQUIRES_PASS, frequency_limit, hard_limits
 from .evaluate import Evaluation, StageTwoGrid, evaluate_stage2
+from .goals import GoalSettings
 from .pareto import pareto_mask
 from .requirements import Requirements
 from .sizing.estimates import J_PEAK, J_PEAK_SCREEN, J_SCREEN, active_mass
@@ -46,6 +47,7 @@ class SearchSettings:
     stack_solve: bool = False       # solve each design's stack length for the target instead of sampling it
     rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
     stack_target_override: float | None = field(default=None, repr=False)   # replaces the stack target; feasibility keeps resolved_margin
+    goals: GoalSettings | None = field(default=None, repr=False)   # stage-2 goals and stack sweep (`goals.GoalSettings`); None: stage 1
 
     def __post_init__(self):
         if self.loss_only and self.thermal:
@@ -193,6 +195,22 @@ def search_notes(evals: Sequence[Rankable]) -> tuple[str, ...]:
     return ()
 
 
+def search_candidates(req: Requirements, settings: SearchSettings) -> tuple[list, dict, dict[str, str]]:
+    """The candidates `run_search` samples (deterministic for a seed): (candidates, sampling drops, pole sets
+    dropped above the iron-frequency cap with their notes)."""
+    dropped_sets, pole_sets = {}, []
+    for ns, nr, m in settings.pole_sets:
+        lim = frequency_limit(nr, req)
+        if lim.status == "fail":
+            dropped_sets[f"{ns}/{nr}"] = lim.note
+        else:
+            pole_sets.append((ns, nr, m))
+    candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
+                                           materials=settings.materials, preset=settings.preset,
+                                           stack_solve=settings.stack_solve)
+    return candidates, dropped, dropped_sets
+
+
 def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *, solver: str = "ngsolve",
                workers: int | None = None, cache_dir=None,
                progress: Callable[[int, int], None] | None = None,
@@ -207,16 +225,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
     whose id is in `done` is not evaluated again: it counts toward the budget, the per-pole-set cap and the
     same-failure stop, and appears in none of `evaluations`, `progress` or `on_evaluation`. `on_candidate(design)`
     is called just before each new design is evaluated."""
-    dropped_sets, pole_sets = {}, []
-    for ns, nr, m in settings.pole_sets:
-        lim = frequency_limit(nr, req)
-        if lim.status == "fail":
-            dropped_sets[f"{ns}/{nr}"] = lim.note
-        else:
-            pole_sets.append((ns, nr, m))
-    candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
-                                           materials=settings.materials, preset=settings.preset,
-                                           stack_solve=settings.stack_solve)
+    candidates, dropped, dropped_sets = search_candidates(req, settings)
     margin = settings.resolved_margin
     scored = [(c, stage1(req, c.design.machine, margin, settings.j_peak, settings.peak_cap))
               for c in candidates]
@@ -276,7 +285,7 @@ def run_search(req: Requirements, settings: SearchSettings = SearchSettings(), *
                                              margin=margin, solver=solver, workers=workers, scan_workers=workers,
                                              cache_dir=cache_dir, progress=on_point, cancel=cancel,
                                              thermal=settings.thermal, n_speeds=settings.n_speeds, loss_only=settings.loss_only,
-                                             stack_target=target,
+                                             stack_target=target, goals=settings.goals,
                                              fields_out=None if on_fields is None else (lambda f, c=candidate: on_fields(c.id, f)))
                 if evaluation.status == "cancelled":
                     cancelled = True

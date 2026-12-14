@@ -13,10 +13,14 @@ import numpy as np
 
 import srmcore
 from srmcore.materials import MissingLossData
-from srmcore.maps import build_map
+from srmcore.maps import MapResult, build_map
+from srmcore.maps.dataset import cached_map, provenance
+from srmcore.maps.grids import GRID_SIZES, aligned_angle, angle_grid, current_grid
+from srmcore.mesh.settings import resolve_mesh_settings
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
 from srmcore.maps.results import KeyNumbers, key_numbers
 from srmcore.model.design import Design
+from srmcore.solvers.factory import make_solver
 
 from . import __version__
 from .cooling import MissingCoolingData, ROWS, STACK_RULE, TORQUE_FLOOR
@@ -25,9 +29,10 @@ from .drive.envelope import Envelope
 from .limits import Limit, gap_limit, hard_limits
 from .requirements import Requirements
 from .sizing.estimates import active_length, active_mass, active_volume, J_LIMIT, J_PEAK, J_PEAK_SCREEN, coil_side_area, peak_cap_text
-from .sizing.generator import Candidate
+from .sizing.generator import Candidate, stack_top
 from .sizing.stage1 import Stage1
 from .sizing.winding import DENSITY_MAX_TURNS, Winding
+from .goals import GoalSettings, Goals, SolveFactory, stack_goals, stack_values
 from .stack import at_stack, lower_stack, solve_stack
 from .turns import END_IMAGE_FACTOR, _envelope, ripple_note, ScanCancelled, ScanPoint, choose_turns, requirement_ratios, rescale_turns, restack, speed_grid, turns_scale  # noqa: F401
 
@@ -104,6 +109,8 @@ class Evaluation:
     boost_min_kw: float = _NAN                 # that lowest power, kW
     boost_meets: bool | None = None            # boost_min_kw reaches `Requirements.boost.power_w`; None without boost
     boost_binding: str = ""                    # what binds at the speed of the lowest boost power; "" without boost
+    goals: "Goals | None" = None               # stage-2 goal values (`goals.stack_goals`); None without goals
+    sweep: "tuple[Evaluation, ...]" = ()       # the other swept stacks of the cross-section, with goals
 
     @property
     def nominal_holds(self) -> bool:
@@ -112,6 +119,23 @@ class Evaluation:
     @property
     def hard_limit_failed(self) -> bool:
         return any(lim.status == "fail" for lim in self.limits)
+
+
+MAP_MISSING = "map_missing"
+
+
+def cached_raw_map(design: Design, i_max: float, *, solver: str = "ngsolve", n_angles: int | None = None,
+                   n_currents: int | None = None, cache_dir=None) -> MapResult | None:
+    """The phase-A map `build_map` would serve from `cache_dir` for these arguments, or None when it is not there.
+    Mirrors the grids and provenance of `srmcore.maps.api.build_map`; never solves."""
+    if cache_dir is None:
+        return None
+    default_a, default_i = GRID_SIZES[design.mesh.preset]
+    divisions = resolve_mesh_settings(design.machine, design.mesh).band_divisions
+    angles = angle_grid(design.machine, divisions, default_a if n_angles is None else n_angles,
+                        aligned=aligned_angle(design.machine, "A"))
+    currents = current_grid(i_max, default_i if n_currents is None else n_currents)
+    return cached_map(cache_dir, provenance(design, angles, currents, "A", make_solver(solver)))
 
 
 def _failed(candidate: Candidate, stage: Stage1, status: str, error: str, j_limit: float) -> Evaluation:
@@ -167,7 +191,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                     scan_progress: Callable[[int, int], None] | None = None, thermal: bool = True, n_speeds: int = 6,
                     thermal_progress: Callable[[str, int, int], None] | None = None, rate_failed: bool = False,
                     fields_out: "Callable[[ThermalFields], None] | None" = None, loss_only: bool = False,
-                    stack_target: float | None = None) -> Evaluation:
+                    stack_target: float | None = None, stack_m: float | None = None,
+                    goals: GoalSettings | None = None, coupled_solve: SolveFactory | None = None,
+                    map_cached_only: bool = False) -> Evaluation:
     """`only` evaluates that one winding instead of scanning; `i_map` replaces `stage.i_map` as the map's I_max;
     `on_scan` is called once the map is complete (built or cached), before the winding is chosen. The winding scan
     runs on `scan_workers` processes (None: half the logical CPUs) and reports `scan_progress(done, total)`;
@@ -182,14 +208,29 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     continuous power for each rating speed (`thermal.loss_proxy`), and the design is infeasible where no stroke
     covers that torque or a refusal comes up. With `stack_target` the stack length is solved (`stack.solve_stack`) on
     the restacked map: the shortest stack whose winding scan has a worst ratio of at least the target; the evaluation
-    then runs at that stack, and the first note says so (or that the target was not reached)."""
+    then runs at that stack, and the first note says so (or that the target was not reached). `stack_m` instead
+    evaluates at that stack on the restacked map. `map_cached_only` takes the map from `cache_dir` only and gives
+    status `MAP_MISSING` when it is not there. With `goals` the evaluation carries the stage-2 goal values
+    (`goals.stack_goals`, coupled numbers at the two goal points) and is infeasible below their hard minimum; its id
+    becomes `<candidate id>-s0`, and the other swept stacks (`GoalSettings.stacks`, from the evaluated stack to
+    `generator.stack_top`) come back in `Evaluation.sweep` as `<candidate id>-s<k>`. `coupled_solve` replaces the
+    all-phase solve (`drive.coupled.fe_solve`) in tests."""
     if loss_only and thermal:
         raise ValueError("loss_only needs thermal=False")
+    if stack_m is not None and stack_target is not None:
+        raise ValueError("stack_m and stack_target exclude each other")
     design = candidate.design
     machine = design.machine
     try:
-        result = build_map(design, stage.i_map if i_map is None else i_map, solver=solver, workers=workers, n_angles=grid.n_angles,
-                           n_currents=grid.n_currents, cache_dir=cache_dir, progress=progress, cancel=cancel)
+        if map_cached_only:
+            result = cached_raw_map(design, stage.i_map if i_map is None else i_map, solver=solver,
+                                    n_angles=grid.n_angles, n_currents=grid.n_currents, cache_dir=cache_dir)
+            if result is None:
+                return _failed(candidate, stage, MAP_MISSING, "map not in the cache", j_limit)
+        else:
+            result = build_map(design, stage.i_map if i_map is None else i_map, solver=solver, workers=workers,
+                               n_angles=grid.n_angles, n_currents=grid.n_currents, cache_dir=cache_dir,
+                               progress=progress, cancel=cancel)
     except Exception as exc:  # batch boundary: one bad design must not lose the search (not BaseException)
         _log.exception("map of candidate %s failed", candidate.id)
         return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
@@ -208,29 +249,96 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                             margin=margin, max_turns=max_turns, only=only, workers=scan_workers,
                             progress=scan_progress, cancel=cancel)
     notes = []
-    try:
-        if stack_target is None:
-            choice = scan(machine, result)
-        else:
-            scans = {}
+    ref, raw_machine, base_stage = design, machine, stage
+    scans = {}
 
-            def worst(s):
-                m_s = at_stack(machine, s)
-                r_s = with_end_winding(restack(raw, machine, m_s), end_winding_inductance(m_s, image_factor=END_IMAGE_FACTOR))
-                scans[s] = (m_s, r_s, c := scan(m_s, r_s))
-                return max((p.worst for p in c.scan), default=0.0)
-            solved = solve_stack(worst, lower_stack(machine, stage, req, stack_target), machine.stack_length, stack_target)
-            machine, result, choice = scans[solved.stack_m]
+    def at(s):
+        """(machine, map with end winding, winding choice) at stack s on the restacked map, scanned once."""
+        if s not in scans:
+            m_s = at_stack(raw_machine, s)
+            r_s = with_end_winding(restack(raw, raw_machine, m_s), end_winding_inductance(m_s, image_factor=END_IMAGE_FACTOR))
+            scans[s] = (m_s, r_s, scan(m_s, r_s))
+        return scans[s]
+    try:
+        if stack_target is None and stack_m is None:
+            choice = scan(machine, result)
+            scans[machine.stack_length] = (machine, result, choice)
+        else:
+            if stack_m is not None:
+                machine, result, choice = at(stack_m)
+            else:
+                def worst(s):
+                    return max((p.worst for p in at(s)[2].scan), default=0.0)
+                solved = solve_stack(worst, lower_stack(machine, stage, req, stack_target), machine.stack_length, stack_target)
+                machine, result, choice = scans[solved.stack_m]
+                notes.append(solved.note)
             l_end = end_winding_inductance(machine, image_factor=END_IMAGE_FACTOR)
             design = design.model_copy(update={"machine": machine})
             candidate = dataclasses.replace(candidate, design=design)   # later failures describe the solved stack
             stage = dataclasses.replace(stage, mass=active_mass(machine))
-            notes.append(solved.note)
     except ScanCancelled:
         return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
     except Exception as exc:  # batch boundary, as for the map
         _log.exception("winding choice of candidate %s failed", candidate.id)
         return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
+    finish = dict(req=req, cap=cap, j_limit=j_limit, j_peak=j_peak, max_turns=max_turns, thermal=thermal,
+                  loss_only=loss_only, n_speeds=n_speeds, solver=solver, workers=workers, cache_dir=cache_dir,
+                  cancel=cancel, thermal_progress=thermal_progress, fields_out=fields_out, rate_failed=rate_failed)
+    stacks = [machine.stack_length]
+    if goals is not None:
+        stacks = stack_values(stacks, stack_top(raw_machine, req.max_length_m), goals.stacks)
+        if len(stacks) > 1:
+            notes.append(f"stack sweep 1 of {len(stacks)}: {machine.stack_length * 1e3:.1f} mm")
+    first = _finish(candidate, stage, design, machine, result, l_end, choice, notes, **finish)
+    if goals is None or first.status == "cancelled":
+        return first
+    evals, machines, results = [first], [machine], [result]
+    try:
+        for k, s in enumerate(stacks[1:], 1):
+            m_k, r_k, c_k = at(s)
+            d_k = ref.model_copy(update={"machine": m_k})
+            e_k = _finish(dataclasses.replace(candidate, design=d_k), dataclasses.replace(base_stage, mass=active_mass(m_k)),
+                          d_k, m_k, r_k, end_winding_inductance(m_k, image_factor=END_IMAGE_FACTOR), c_k,
+                          [f"stack sweep {k + 1} of {len(stacks)}: {s * 1e3:.1f} mm"], **finish)
+            if e_k.status == "cancelled":
+                return e_k
+            evals.append(e_k)
+            machines.append(m_k)
+            results.append(r_k)
+    except ScanCancelled:
+        return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
+    except Exception as exc:  # batch boundary, as for the map
+        _log.exception("stack sweep of candidate %s failed", candidate.id)
+        return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
+    try:
+        g = stack_goals(evals, machines, results, raw, ref, req, margin, goals, cross_section=candidate.id,
+                        solver=solver, workers=workers, cache_dir=cache_dir, cancel=cancel, coupled_solve=coupled_solve)
+    except InterruptedError:
+        return _failed(candidate, stage, "cancelled", "coupled stroke cancelled", j_limit)
+    except ScanCancelled:
+        return _failed(candidate, stage, "cancelled", "winding scan cancelled", j_limit)
+    except Exception as exc:  # batch boundary, as for the map
+        _log.exception("stage-2 goals of candidate %s failed", candidate.id)
+        return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
+    out = [_with_goals(e, gk) for e, gk in zip(evals, g)]
+    return dataclasses.replace(out[0], sweep=tuple(out[1:]))
+
+
+def _with_goals(e: Evaluation, g: Goals) -> Evaluation:
+    """`e` with its goal values, renamed `<cross-section>-s<k>`, infeasible below the goals' hard minimum."""
+    notes = [n for n in (e.error, g.note) if n]
+    if g.reason and e.status == "ok":
+        notes.append(f"stage-2 goals: {g.reason}")
+    return dataclasses.replace(e, id=f"{g.cross_section}-s{g.stack_index}", goals=g,
+                               feasible=bool(e.feasible and g.meets), error="; ".join(notes))
+
+
+def _finish(candidate: Candidate, stage: Stage1, design: Design, machine, result, l_end: float, choice, notes: list,
+            *, req: Requirements, cap: float, j_limit: float, j_peak: float, max_turns: int, thermal: bool,
+            loss_only: bool, n_speeds: int, solver: str, workers, cache_dir, cancel, thermal_progress, fields_out,
+            rate_failed: bool) -> Evaluation:
+    """The evaluation of `candidate` at `machine` (reference turns, the evaluated stack) from its winding choice:
+    the loss proxy or the thermal checks and rating, the notes, the limits and the metrics."""
     if choice.point is None:
         cap_text = f" ({peak_cap_text(cap)})" if req.wire_mode and math.isfinite(cap) else ""
         return _failed(candidate, stage, "no_winding",

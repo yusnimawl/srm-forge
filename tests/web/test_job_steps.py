@@ -20,6 +20,7 @@ SEQUENCES = {
     "losses": ["queued", "strokes", "fields", "losses", "saved"],
     "hil_flash": ["queued", "build", "flash", "saved"],
     "study": ["queued", "designs", "rating", "saved"],
+    "study_backfill": ["queued", "backfill", "saved"],
 }
 
 

@@ -1832,6 +1832,17 @@
       "DesignLineOut": {
         "description": "One design or rated line of a study file: `n` is its line number in the file (from 1), `key` its identity\nin the study routes. Every field of the line is optional, so a line written before a field existed reads null.",
         "properties": {
+          "backfilled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfilled"
+          },
           "binding": {
             "anyOf": [
               {
@@ -1920,6 +1931,94 @@
             ],
             "title": "Cooling Note"
           },
+          "coupled_meets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupled Meets"
+          },
+          "coupling_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling From"
+          },
+          "coupling_passes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling Passes"
+          },
+          "coupling_rel_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling Rel Base"
+          },
+          "coupling_rel_top": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling Rel Top"
+          },
+          "coupling_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling Spread"
+          },
+          "coupling_unsettled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupling Unsettled"
+          },
+          "cross_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cross Section"
+          },
           "design": {
             "anyOf": [
               {
@@ -1979,6 +2078,17 @@
             ],
             "title": "Feasible"
           },
+          "goals_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals Reason"
+          },
           "hard_limit_failed": {
             "anyOf": [
               {
@@ -1989,6 +2099,17 @@
               }
             ],
             "title": "Hard Limit Failed"
+          },
+          "i_ripple_limited_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Ripple Limited A"
           },
           "id": {
             "anyOf": [
@@ -2015,6 +2136,17 @@
               }
             ],
             "title": "Kind"
+          },
+          "l_inc_min_h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "L Inc Min H"
           },
           "length_m": {
             "anyOf": [
@@ -2052,6 +2184,17 @@
               }
             ],
             "title": "Loss Points"
+          },
+          "magnetic_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Magnetic Only"
           },
           "mass_kg": {
             "anyOf": [
@@ -2148,6 +2291,17 @@
             ],
             "title": "Power Ratio"
           },
+          "power_top_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Top W"
+          },
           "power_w": {
             "anyOf": [
               {
@@ -2203,6 +2357,72 @@
             ],
             "title": "Ratio"
           },
+          "ripple": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple"
+          },
+          "ripple_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple Base"
+          },
+          "ripple_top": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple Top"
+          },
+          "ripple_uncoupled": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple Uncoupled"
+          },
+          "ripple_uncoupled_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple Uncoupled Base"
+          },
+          "ripple_uncoupled_top": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ripple Uncoupled Top"
+          },
           "run_hash": {
             "anyOf": [
               {
@@ -2257,6 +2477,17 @@
               }
             ],
             "title": "Srmcore Version"
+          },
+          "stack_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack Index"
           },
           "stack_m": {
             "anyOf": [
@@ -2323,6 +2554,17 @@
               }
             ],
             "title": "Thermal Which"
+          },
+          "torque_base_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torque Base Nm"
           },
           "torque_nm": {
             "anyOf": [
@@ -3115,6 +3357,18 @@
             "title": "Feasible",
             "type": "boolean"
           },
+          "goals": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals"
+          },
           "i_rms_a": {
             "anyOf": [
               {
@@ -3351,6 +3605,15 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "sweep": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sweep",
+            "type": "array"
           },
           "thermal_check": {
             "anyOf": [
@@ -3687,6 +3950,44 @@
           "machine"
         ],
         "title": "GeometrySection",
+        "type": "object"
+      },
+      "GoalSettings": {
+        "additionalProperties": false,
+        "description": "How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),\n`couple` which of them get their own coupled strokes (\"pareto\": those on the cross-section's Pareto set before\ncoupling; \"all\": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke\nangles over one rotor pole pitch.",
+        "properties": {
+          "couple": {
+            "default": "pareto",
+            "enum": [
+              "pareto",
+              "all"
+            ],
+            "title": "Couple",
+            "type": "string"
+          },
+          "max_passes": {
+            "default": 4,
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Max Passes",
+            "type": "integer"
+          },
+          "n_angles": {
+            "default": 60,
+            "maximum": 360.0,
+            "minimum": 8.0,
+            "title": "N Angles",
+            "type": "integer"
+          },
+          "stacks": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Stacks",
+            "type": "integer"
+          }
+        },
+        "title": "GoalSettings",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -7807,6 +8108,16 @@
       },
       "StudyOut": {
         "properties": {
+          "backfill_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created": {
             "title": "Created",
             "type": "string"
@@ -7953,7 +8264,7 @@
       },
       "StudySpec": {
         "additionalProperties": false,
-        "description": "What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,\nand the search settings. Every study is a loss-only search whose finalists are rated.",
+        "description": "What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,\nand the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a\nmagnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over\nthe Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep.",
         "properties": {
           "coolings": {
             "additionalProperties": {
@@ -7968,6 +8279,16 @@
             "minimum": 1.0,
             "title": "Finalists",
             "type": "integer"
+          },
+          "goals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "margin": {
             "anyOf": [
@@ -7998,6 +8319,11 @@
               }
             ],
             "title": "Preset Name"
+          },
+          "rate": {
+            "default": true,
+            "title": "Rate",
+            "type": "boolean"
           },
           "requirements": {
             "additionalProperties": true,
@@ -9106,7 +9432,7 @@
   },
   "info": {
     "title": "srmweb",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -11434,8 +11760,49 @@
         "summary": "Get Study"
       }
     },
+    "/api/studies/{study_id}/backfill": {
+      "post": {
+        "description": "Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).\nOnly a study whose run is done; the backfill job is kept beside the run job, so the study's status stays\nthe run's.",
+        "operationId": "backfill_study_api_studies__study_id__backfill_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Backfill Study"
+      }
+    },
     "/api/studies/{study_id}/cancel": {
       "post": {
+        "description": "Cancel the study's run, or its backfill when that is the job queued or running.",
         "operationId": "cancel_study_api_studies__study_id__cancel_post",
         "parameters": [
           {

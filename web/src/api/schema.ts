@@ -969,6 +969,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studies/{study_id}/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backfill Study
+         * @description Add the stage-2 goal fields to the study's old lines from the maps in the study cache (no map is solved).
+         *     Only a study whose run is done; the backfill job is kept beside the run job, so the study's status stays
+         *     the run's.
+         */
+        post: operations["backfill_study_api_studies__study_id__backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studies/{study_id}/cancel": {
         parameters: {
             query?: never;
@@ -978,7 +1000,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Study */
+        /**
+         * Cancel Study
+         * @description Cancel the study's run, or its backfill when that is the job queued or running.
+         */
         post: operations["cancel_study_api_studies__study_id__cancel_post"];
         delete?: never;
         options?: never;
@@ -1714,6 +1739,8 @@ export interface components {
          *     in the study routes. Every field of the line is optional, so a line written before a field existed reads null.
          */
         DesignLineOut: {
+            /** Backfilled */
+            backfilled?: boolean | null;
             /** Binding */
             binding?: string | null;
             /** Boost Binding */
@@ -1730,6 +1757,22 @@ export interface components {
             cooling?: string | null;
             /** Cooling Note */
             cooling_note?: string | null;
+            /** Coupled Meets */
+            coupled_meets?: boolean | null;
+            /** Coupling From */
+            coupling_from?: string | null;
+            /** Coupling Passes */
+            coupling_passes?: number | null;
+            /** Coupling Rel Base */
+            coupling_rel_base?: number | null;
+            /** Coupling Rel Top */
+            coupling_rel_top?: number | null;
+            /** Coupling Spread */
+            coupling_spread?: number | null;
+            /** Coupling Unsettled */
+            coupling_unsettled?: boolean | null;
+            /** Cross Section */
+            cross_section?: string | null;
             /** Design */
             design?: {
                 [key: string]: unknown;
@@ -1742,14 +1785,20 @@ export interface components {
             failed_limits?: string[] | null;
             /** Feasible */
             feasible?: boolean | null;
+            /** Goals Reason */
+            goals_reason?: string | null;
             /** Hard Limit Failed */
             hard_limit_failed?: boolean | null;
+            /** I Ripple Limited A */
+            i_ripple_limited_a?: number | null;
             /** Id */
             id?: string | null;
             /** Key */
             key: string;
             /** Kind */
             kind?: string | null;
+            /** L Inc Min H */
+            l_inc_min_h?: number | null;
             /** Length M */
             length_m?: number | null;
             /** Loss Only */
@@ -1758,6 +1807,8 @@ export interface components {
             loss_points?: {
                 [key: string]: unknown;
             }[] | null;
+            /** Magnetic Only */
+            magnetic_only?: boolean | null;
             /** Mass Kg */
             mass_kg?: number | null;
             /** N */
@@ -1776,6 +1827,8 @@ export interface components {
             pole_set?: string | null;
             /** Power Ratio */
             power_ratio?: number | null;
+            /** Power Top W */
+            power_top_w?: number | null;
             /** Power W */
             power_w?: number | null;
             /** Rank */
@@ -1786,6 +1839,18 @@ export interface components {
             rated_peak_kw_per_kg?: number | null;
             /** Ratio */
             ratio?: number | null;
+            /** Ripple */
+            ripple?: number | null;
+            /** Ripple Base */
+            ripple_base?: number | null;
+            /** Ripple Top */
+            ripple_top?: number | null;
+            /** Ripple Uncoupled */
+            ripple_uncoupled?: number | null;
+            /** Ripple Uncoupled Base */
+            ripple_uncoupled_base?: number | null;
+            /** Ripple Uncoupled Top */
+            ripple_uncoupled_top?: number | null;
             /** Run Hash */
             run_hash?: string | null;
             /** Seconds */
@@ -1796,6 +1861,8 @@ export interface components {
             srmapp_version?: string | null;
             /** Srmcore Version */
             srmcore_version?: string | null;
+            /** Stack Index */
+            stack_index?: number | null;
             /** Stack M */
             stack_m?: number | null;
             /** Status */
@@ -1808,6 +1875,8 @@ export interface components {
             thermal_rpm?: number | null;
             /** Thermal Which */
             thermal_which?: string | null;
+            /** Torque Base Nm */
+            torque_base_nm?: number | null;
             /** Torque Nm */
             torque_nm?: number | null;
             /** Torque Ratio */
@@ -2003,6 +2072,10 @@ export interface components {
             error: string;
             /** Feasible */
             feasible: boolean;
+            /** Goals */
+            goals?: {
+                [key: string]: unknown;
+            } | null;
             /** I Rms A */
             i_rms_a?: number | null;
             /** Id */
@@ -2056,6 +2129,13 @@ export interface components {
             srmcore_version?: string | null;
             /** Status */
             status: string;
+            /**
+             * Sweep
+             * @default []
+             */
+            sweep: {
+                [key: string]: unknown;
+            }[];
             thermal_check?: components["schemas"]["ThermalCheckOut"] | null;
             /** Thermal Fields */
             thermal_fields?: string | null;
@@ -2158,6 +2238,36 @@ export interface components {
              * @enum {string}
              */
             preset: "screening" | "full";
+        };
+        /**
+         * GoalSettings
+         * @description How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),
+         *     `couple` which of them get their own coupled strokes ("pareto": those on the cross-section's Pareto set before
+         *     coupling; "all": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke
+         *     angles over one rotor pole pitch.
+         */
+        GoalSettings: {
+            /**
+             * Couple
+             * @default pareto
+             * @enum {string}
+             */
+            couple: "pareto" | "all";
+            /**
+             * Max Passes
+             * @default 4
+             */
+            max_passes: number;
+            /**
+             * N Angles
+             * @default 60
+             */
+            n_angles: number;
+            /**
+             * Stacks
+             * @default 5
+             */
+            stacks: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3707,6 +3817,7 @@ export interface components {
         };
         /** StudyOut */
         StudyOut: {
+            backfill_job?: components["schemas"]["JobOut"] | null;
             /** Created */
             created: string;
             /** Designs */
@@ -3751,7 +3862,9 @@ export interface components {
         /**
          * StudySpec
          * @description What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
-         *     and the search settings. Every study is a loss-only search whose finalists are rated.
+         *     and the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a
+         *     magnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over
+         *     the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep.
          */
         StudySpec: {
             /** Coolings */
@@ -3763,12 +3876,18 @@ export interface components {
              * @default 5
              */
             finalists: number;
+            goals?: components["schemas"]["GoalSettings"] | null;
             /** Margin */
             margin?: number | null;
             /** Name */
             name: string;
             /** Preset Name */
             preset_name?: "bike" | null;
+            /**
+             * Rate
+             * @default true
+             */
+            rate: boolean;
             /** Requirements */
             requirements: {
                 [key: string]: unknown;
@@ -5980,6 +6099,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backfill_study_api_studies__study_id__backfill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyCreated"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -310,6 +310,8 @@ class EvaluationOut(_Out):
     boost_min_kw: F = None
     boost_meets: bool | None = None
     boost_binding: str | None = None
+    goals: dict[str, Any] | None = None       # stage-2 goal values (`srmapp.goals.Goals`) of a goals search; null otherwise
+    sweep: list[dict[str, Any]] = []          # the other swept stacks of a goals search; a study writes them as lines
     active_volume_l: F = None
     rated_continuous_kw_per_l: F = None
     rated_peak_kw_per_l: F = None
@@ -544,6 +546,28 @@ class DesignLineOut(_Out):
     srmapp_version: str | None = None
     srmcore_version: str | None = None
     seconds: F = None
+    magnetic_only: bool | None = None
+    backfilled: bool | None = None
+    cross_section: str | None = None       # the candidate id; every swept stack of it shares it
+    stack_index: int | None = None         # 0: the solved stack, 1..n-1: the swept stacks
+    torque_base_nm: F = None               # envelope torque at base speed x (1 + coupling at base)
+    power_top_w: F = None                  # envelope power at top speed x (1 + coupling at top)
+    ripple_base: F = None
+    ripple_top: F = None
+    ripple: F = None
+    ripple_uncoupled_base: F = None
+    ripple_uncoupled_top: F = None
+    ripple_uncoupled: F = None
+    coupling_rel_base: F = None
+    coupling_rel_top: F = None
+    coupling_passes: int | None = None
+    coupling_unsettled: bool | None = None
+    coupling_from: str | None = None       # "own" or "s<k>", the stack the coupling factor comes from
+    coupling_spread: F = None
+    i_ripple_limited_a: F = None
+    l_inc_min_h: F = None
+    coupled_meets: bool | None = None
+    goals_reason: str | None = None
 
 
 class FinalistOut(_Out):
@@ -575,6 +599,7 @@ class StudySummaryOut(_Out):
 class StudyOut(StudySummaryOut):
     spec: StudySpec | None
     job: JobOut | None
+    backfill_job: JobOut | None = None    # the newest backfill job; the study's status is the run's (`job`)
     winners: list[WinnerOut]
     report: str
     provenance: dict[str, Any] | None = None
