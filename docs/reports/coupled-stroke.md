@@ -31,10 +31,11 @@ The 8/6 test machine is not a bike design; the bike finalists are checked next o
 - 2026-12-13, owner: build phase coupling into the magnetic design, not only a finalist check ("Build it in", 12 Dec); approve the four-part plan ("Go ahead", 13 Dec).
 - 2026-12-13, builder: the stroke asks for the required torque plus the rated allowance and subtracts the same allowance as loss torque, so the coupled number is a shaft torque.
 - 2026-12-13, builder (after review): every phase is re-run with its own mutual flux, since a one-phase re-run copied to the others was wrong by the 5 to 7 % asymmetry; this halved the coupling estimate (-3.41 % to -1.30 % at base).
+- 2026-12-14, owner: merge the coupling check fix ("Merge", PR #67); the check is an example script, so the stage-2 goals keep their rule that a stack with no stroke at the required torque x 1.12 is infeasible.
 
 ## Open after this step
 
-- Run the check on the six check-study finalists and the old ratio-15 winner; record in `docs/coupling-results.md` and decide one pass or full iteration for part B (plan part A3).
+- Run the check on the levers finalists and the old ratio-15 winner; record in `docs/coupling-results.md` and decide one pass or full iteration for part B (plan part A3). The first run (2026-12-14) gave no numbers: every design reached only about 1.105 to 1.108 x the required torque, below the 1.12 the stroke asks. PR #67 (merged 2026-12-14) makes `examples/coupling_check.py` lower the torque asked in 1 % steps, down to 70 %, until a stroke exists, and prints the share it reached ("ask %"); the rerun is next.
 - All phases use phase A's firing angles; a per-phase angle search is not done.
 - Stroke pruning in a search also deletes `stroke_values` files.
 - Mutual end-winding inductance is not modelled.
