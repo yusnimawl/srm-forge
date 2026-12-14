@@ -1,0 +1,27 @@
+{
+  "setup": "runs/coupling/check-study/r15-jacket-1-a51649947f0f.srm-setup.json",
+  "srmapp": "0.22.0",
+  "srmcore": "0.8.0",
+  "winding": {
+    "turns": 101,
+    "paths": 2,
+    "strands": 1,
+    "current_a": 158.27,
+    "resistance_ohm": 0.3294387647953513
+  },
+  "evaluate_s": 251.5269171979744,
+  "coupled_s": {
+    "base": 1.7492694950196892,
+    "top": 2.060769870877266
+  },
+  "points": [
+    {
+      "point": "base",
+      "reached": false
+    },
+    {
+      "point": "top",
+      "reached": false
+    }
+  ]
+}

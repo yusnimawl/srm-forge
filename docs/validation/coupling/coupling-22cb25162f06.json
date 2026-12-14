@@ -1,0 +1,27 @@
+{
+  "setup": "runs/bike-full/setups/r15-jacket-winner.srm-setup.json",
+  "srmapp": "0.22.0",
+  "srmcore": "0.8.0",
+  "winding": {
+    "turns": 60,
+    "paths": 1,
+    "strands": 1,
+    "current_a": 155.72,
+    "resistance_ohm": 0.1953551830520137
+  },
+  "evaluate_s": 397.5502714179456,
+  "coupled_s": {
+    "base": 1.834303115028888,
+    "top": 2.0292978829238564
+  },
+  "points": [
+    {
+      "point": "base",
+      "reached": false
+    },
+    {
+      "point": "top",
+      "reached": false
+    }
+  ]
+}
