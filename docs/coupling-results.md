@@ -34,4 +34,22 @@ Rerun of the winner with `--uncoupled-fe` (same setup, `cache-coupling`, `--work
 
 Torques in N·m. The map reads 0.7 % (base) and 6.2 % (top) above phase A alone in FE, so interpolation explains little of the gap; the all-phase FE solve at the same currents gives 4.3 % (base) and 72 % (top) more than phase A alone summed. First pass equals coupled (one pass, unsettled: the re-run of phase A's voltage equation with the mutual flux found no stroke), so the coupled column is the all-phase FE torque at the drive model's own currents. The 8/6 test motor gave 1.3 to 2.8 % and 5.7 to 7.5 % asymmetry; these 4 to 72 % and 67 to 68 % are far outside that and are not checked further here.
 
+### Diagnostic: why the re-run finds no stroke (22cb25162f06, 2026-12-14)
+
+`examples/coupling_diag.py` (branch `claude/project-thread-8rrpvp`, not on main) read the two cached solves of each point back: all phases at the drive model's currents, and phase A alone. JSON: `docs/validation/coupling/diag-22cb25162f06-top.json` and `-base.json` (with the arrays). Fluxes are over phase A's peak flux; voltages are the largest omega dpsi/dtheta + R i over the stroke angles.
+
+| Point | Map vs FE alone, flux | A alone into B, C, D | Mutual, largest per phase | Arkkio / loop, all phases (N·m) | Arkkio / loop, A alone summed (N·m) | Voltage needed, all phases | Voltage needed, A alone | Bus |
+|---|---|---|---|---|---|---|---|---|
+| base | 0.9 % | 4.6, 2.0, 7.9 % | 67 to 130 % | 47.01 / 46.78 | 45.29 / 45.21 | 2.6 to 4.3 kV | 395 V | 300 V |
+| top | 2.0 % | 3.3, 1.4, 5.8 % | 79 to 149 % | 24.59 / 24.46 | 14.98 / 14.96 | 5.6 to 12.9 kV | 637 V | 300 V |
+
+(EM torques, the loss torque not taken off.) Findings:
+
+- The FE solves are consistent: the Arkkio torque equals the energy balance (sum over the phases of the loop of i dpsi over one pole pitch, divided by the pitch) within 0.5 % (all phases) and 0.2 % (alone), and the map's flux equals phase A alone in FE within 2 %.
+- The plain mutual flux (phase A alone, linked into the others) is 1.4 to 7.9 %. The mutual flux with every phase on is 67 to 149 %: it is cross-saturation, not linear mutual flux. With all four phases carrying current (continuous conduction, the lowest phase current is about 29 A at top speed), phases at low current are driven to negative flux at positive current (phase C down to -0.14 Wb-turns at 30 A, own-map flux +0.33).
+- The all-phase fluxes change between stroke angles by up to 0.03 Wb-turns a table step, against 0.0008 (top) and 0.0025 (base) that the 300 V bus can move: holding the drive model's currents needs 2.6 to 12.9 kV. So these currents cannot exist with the phases coupled, and the "coupled" torques of the earlier tables (all-phase FE at the drive model's currents) are not operating points. Every phase's re-run fails on the current limit at the cap (G(0) > 0, `beyond` at the cap), as expected with such offsets.
+- Builder's reading, not checked: in this winding the four poles of one half carry one polarity (`topology.radial._coil_sides`, ++++----), so every phase's return flux crosses the stator yoke at the two group boundaries in the same direction; with all phases on, that yoke saturates and the flux reroutes through the poles of the low-current phases. The 8/6 test motor ran with less overlap.
+
+Next (builder): a coupled answer needs the phase voltage equations solved together on an all-phase flux model, not the single-phase re-run with an offset; the polarity pattern is a candidate design variable.
+
 The first run (before PR #67, every point "no stroke reaches the torque") is kept in `runs/coupling/first-run/` on the LattePanda.
