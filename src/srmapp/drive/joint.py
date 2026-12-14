@@ -76,8 +76,8 @@ def _periodic_interp(theta: np.ndarray, angles: np.ndarray, values: np.ndarray, 
 
 
 class _Model:
-    """The linearised flux model and the converter on the table grid; `period(x)` runs one period from the start flux
-    x."""
+    """The linearised flux model and the converter on the table grid; `run_period(x)` runs one period from the start
+    flux x."""
 
     def __init__(self, angles, psi, current, l_inc, period, omega, volts, resistance, current_limit, on, off,
                  n_theta):
@@ -134,7 +134,6 @@ class _Model:
         mode = np.where((mode == LIMIT) & ~pulse, VOLTAGE, mode)
         target = psi + (vapp - self.r * cur) / self.omega * self.dth
         locked = np.zeros(self.q, bool)
-        beyond = False
         for _ in range(self.q + 1):
             new_psi, new_cur = self.solve(kb, target, mode)
             v_need = self.omega * (new_psi - psi) / self.dth + self.r * np.where(mode == LIMIT, self.limit, 0.0)
@@ -142,14 +141,14 @@ class _Model:
             volt = mode == VOLTAGE
             new[volt & pulse & (new_cur > self.limit * (1 + _EPS))] = LIMIT
             new[volt & (new_cur < 0)] = ZERO
-            new[(mode == LIMIT) & (v_need > self.volts * (1 + _EPS))] = VOLTAGE
-            new[(mode == ZERO) & (vapp > v_need * (1 + _EPS) + _EPS)] = VOLTAGE
+            new[(mode == LIMIT) & (v_need > self.volts + _EPS * self.volts)] = VOLTAGE
+            new[(mode == ZERO) & (vapp > v_need + _EPS * self.volts)] = VOLTAGE
             new = np.where(locked, mode, new)
             if np.array_equal(new, mode):
                 break
             locked |= new != mode
             mode = new
-        beyond = bool(np.any((mode == LIMIT) & (v_need < -self.volts * (1 + _EPS)))
+        beyond = bool(np.any((mode == LIMIT) & (v_need < -self.volts - _EPS * self.volts))
                       or np.any((mode == VOLTAGE) & ~pulse & (new_cur > self.limit * (1 + 1e-6))))
         return new_psi, new_cur, mode, beyond
 
