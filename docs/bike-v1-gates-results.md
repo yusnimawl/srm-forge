@@ -412,3 +412,15 @@ The two jacket finalists rated at once (`examples/rating_memory_probe.py`, `--wo
 | d41eff3ddb1a | 23 720 s (6.59 h) | 30 561 s (8.49 h) | +28.8 % | 931 |
 
 Wall time for both: 31 853 s (8.85 h) against 48 442 s (13.46 h) one after the other: 34 % less, 1.52 x the throughput. Load mean 8.4, peak 12.8 of 16 logical CPUs (5-min samples, 107). Memory: anonymous peak 7.0 GB, cgroup peak 21.5 GB (mostly page cache), swap 0; each process peaked at about 1.6 GB RSS. The single runs' stroke counts were not recorded, so the change is in time only. The 1329 stroke files the benchmark wrote (55 GB) were deleted afterwards.
+
+### Levers study 9a59d7ec: aluminium coils and base speed at half of top speed (2026-12-13 to 2026-12-14)
+
+Spec: `examples/bike_search.json` with ratio 15, cooling `spray_shaft` only (spray-only, no jacket), `base_share` 0.5 (base 9945 r/min, peak torque 28.8 N·m), coil `aluminium_1350`, seeds 0 and 1, 3 finalists; srmapp 0.20.2; `screening`. Search 3.5 h: 24 designs, 10 feasible. The study was cancelled at its rating step and the 3 finalists were rated with `examples/rating_memory_probe.py`, two at a time (`--workers 8` each, one scope with MemoryHigh 20G, MemoryMax 24G, MemorySwapMax 4G). The probe summary has no boost fields.
+
+| Finalist | Mass kg | EM peak kW/kg (search) | Rating h (strokes) | Rated peak / continuous | Nominal peak / continuous | Worst peak / continuous | Fails (rated set) | Winding |
+|---|---|---|---|---|---|---|---|---|
+| 5b341c3af754 | 8.94 | 3.70 | 12.0 (1413) | 1.67 / 0.87 | 3.17 / 1.54 | 2.25 / 0.68 | no stroke at the required torque, 9945 r/min (hot spot 12.5 K below) | 41 turns, 1 path, 141.4 A |
+| b54a7bfcb9a7 | 9.16 | 3.61 | 8.35 (1036) | 0.94 / 0.94 | 3.56 / 1.72 | 2.66 / 0.81 | no stroke at the required torque, 9945 r/min (28.0 K below) | 36 turns, 1 path, 131.6 A |
+| 930669cc2334 | 9.16 | 3.60 | 9.2 (1351) | 1.49 / 0.93 | 2.79 / 1.44 | 1.14 / 0.84 | hot spot 5.4 K above the limit, 9945 r/min | 61 turns, 2 paths, 129.4 A |
+
+No finalist passes the rated set. Against the 2026-12-08 winner (16.05 kg; EM 2.08, rated 1.87 peak and 1.00 continuous kW/kg) the levers halve the mass and raise the nominal peak to 2.8 to 3.6 kW/kg, but the rated peak is 0.94 to 1.67 kW/kg. The winding currents are 129 to 141 A, below the 170 A device peak: the ripple limit lowers them more on these low-inductance windings. The 2445 stroke files of the ratings (102 GB) were deleted afterwards.
