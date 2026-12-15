@@ -41,6 +41,20 @@ A replay of pass 1 (`runs/coupling/diag-joint/` on the LattePanda; it matches th
 
 Reading: the joint model fails on its input, not its own algebra. G, taken from one all-phase solve at the uncoupled currents, is larger than the peak flux, so the own flux it implies leaves the table. At base speed the low w blocks it as well. The fix under design starts from the map-only stroke, brings G and M in by steps and solves the FE again at the currents the model reaches. Next on the LattePanda: the same check on a516 and d41e, then a phase-pair FE check (A alone, A+B, A+C, A+D, B+D, all four) to see whether the large G is one neighbour phase using A's poles as its return path.
 
+### Other two designs and the phase-pair check (2026-12-15, 12:55 to 13:25 WIB)
+
+On a516 and d41e the joint pass 1 does not even converge (residual 0.002 to 0.09 of the peak flux after 50 periods); only the map-only variant is valid at every point. max |G| / peak is 0.94 to 1.11, w min 0.19 to 0.86, and beyond first trips on phase A at steps 0 to 4.
+
+A pair check on 22cb (base, top) and a516 (base) solved 8 stroke angles in FE with only some phases carrying their uncoupled stroke current:
+
+| Phase A's flux (Wb-turns) at 0 deg | A alone | A+B | A+C | A+D | all four |
+|---|---|---|---|---|---|
+| 22cb base (A 19.4 A, others 155.7, 105.4, 31.0 A) | 0.301 | 0.215 | 0.244 | 0.245 | 0.029 |
+| 22cb top | 0.325 | 0.291 | 0.282 | 0.227 | 0.028 |
+| a516 base | 0.267 | 0.258 | 0.252 | 0.255 | 0.057 |
+
+With B and D on and A off, A carries at most 3 % of its peak flux, so no neighbour uses A's poles as a return path. One neighbour beside A lowers A's flux by up to 12 to 38 % of its peak (D most); all four together lower it by 63 to 88 %, far more than the pairs add up to, and most where A's current is low and its neighbours' high. This fits cross-saturation of the iron around A, but a solve artefact is not yet ruled out. Next on the LattePanda: the iron flux density and pole and yoke fluxes (A alone against all four), the same point on the full and reference meshes, and the symmetry of the all-phase L_inc.
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.
