@@ -2252,8 +2252,8 @@ export interface components {
          *     coupling; "all": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke
          *     angles over one rotor pole pitch. `single_pulse` makes every stroke the search chooses a single pulse: the
          *     winding scan, the envelope, the stack solve and sweep, and the uncoupled goal strokes (the evaluation reads it
-         *     too). It is left out of the repr, so the run hash of a study without it is unchanged (`study.run_hash` adds it
-         *     when it is set).
+         *     too). It is left out of the repr, so within one srmapp version a study without it hashes as it would without the
+         *     field (`study.run_hash` adds it when it is set).
          */
         GoalSettings: {
             /**
