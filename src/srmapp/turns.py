@@ -109,15 +109,18 @@ MIN_PARALLEL_JOBS = 16     # fewer distinct drive evaluations than this run in t
 
 
 def _envelope(result: MapResult, machine: RadialSRMParams, req: Requirements, w: Winding, speeds,
-              j_limit: float) -> Envelope:
+              j_limit: float, continuous: bool = True) -> Envelope:
     return envelope(rescale_turns(result, turns_scale(machine, w)), machine, req.bus_voltage_v, w.resistance,
-                    speeds, current_limit=w.current, rms_limit=j_limit * w.paths * w.copper_area)
+                    speeds, current_limit=w.current, rms_limit=j_limit * w.paths * w.copper_area,
+                    continuous=continuous)
 
 
-def _drive_key(machine: RadialSRMParams, w: Winding, j_limit: float) -> tuple[float, float, float, float]:
-    """Everything of a winding the drive envelope reads: the turn ratio, resistance, current limit and RMS limit.
-    Windings with equal keys (for example N turns on one path and 2N turns on two) have the same envelope."""
-    return turns_scale(machine, w), w.resistance, w.current, j_limit * w.paths * w.copper_area
+def _drive_key(machine: RadialSRMParams, w: Winding, j_limit: float,
+               continuous: bool = True) -> tuple[float, float, float, float, bool]:
+    """Everything of a winding the drive envelope reads: the turn ratio, resistance, current limit and RMS limit,
+    and whether continuous-conduction strokes are allowed. Windings with equal keys (for example N turns on one path
+    and 2N turns on two) have the same envelope."""
+    return turns_scale(machine, w), w.resistance, w.current, j_limit * w.paths * w.copper_area, continuous
 
 
 _SCAN: dict = {}
@@ -128,16 +131,16 @@ def _scan_init(result: MapResult, machine: RadialSRMParams, bus_voltage: float, 
 
 
 def _drive_summary(result: MapResult, machine: RadialSRMParams, bus_voltage: float, band: np.ndarray,
-                   key: tuple[float, float, float, float]):
+                   key: tuple[float, float, float, float, bool]):
     """(speeds, torque, power, i_rms, single-pulse torque) of the drive envelope of one `_drive_key` over `band`; no
     waveforms."""
-    k, resistance, current, rms_limit = key
+    k, resistance, current, rms_limit, continuous = key
     env = envelope(rescale_turns(result, k), machine, bus_voltage, resistance, band, current_limit=current,
-                   rms_limit=rms_limit, waveforms=False)
+                   rms_limit=rms_limit, waveforms=False, continuous=continuous)
     return env.speeds_rpm, env.torque, env.power, env.i_rms, env.torque_single_pulse
 
 
-def _scan_job(key: tuple[float, float, float, float]):
+def _scan_job(key: tuple[float, float, float, float, bool]):
     return _drive_summary(_SCAN["result"], _SCAN["machine"], _SCAN["bus_voltage"], _SCAN["band"], key)
 
 
@@ -235,7 +238,7 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
                  j_limit: float = J_SCREEN, j_peak_max: float | None = None, margin: float = 1.0,
                  max_turns: int = DENSITY_MAX_TURNS, only: Winding | None = None, workers: int | None = 1,
                  progress: Callable[[int, int], None] | None = None,
-                 cancel: Callable[[], bool] | None = None) -> TurnsChoice:
+                 cancel: Callable[[], bool] | None = None, continuous: bool = True) -> TurnsChoice:
     """Scan every allowed winding on the map of `machine` (built at `machine.turns_per_pole`). `j_limit` caps the
     conductor RMS current density, `j_peak_max` (default None: `J_PEAK_SCREEN`) the peak density (wire mode, and density mode with a device peak). A winding is
     feasible when its worst ratio is at least `margin`. Wire mode keeps the feasible winding with the lowest
@@ -248,7 +251,8 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
     that give the same drive share one. `workers` runs them in a process pool (None: half the logical CPUs; one
     worker, or fewer than `MIN_PARALLEL_JOBS` distinct evaluations, stays in this process); the result does not
     depend on it. `progress(done, total)` follows the distinct evaluations; `cancel` is polled between them and
-    raises `ScanCancelled`."""
+    raises `ScanCancelled`. With `continuous` False every envelope takes single pulses only (`drive.envelope`), so
+    the ratios, the feasibility and the chosen envelope are the single-pulse ones."""
     cap = J_PEAK_SCREEN if j_peak_max is None else j_peak_max
     capped = False
     if only is not None:
@@ -262,7 +266,7 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
     grid = speed_grid(req)
     band = grid[grid >= req.base_speed_rpm]
 
-    keys = [_drive_key(machine, w, j_limit) for w in windings]
+    keys = [_drive_key(machine, w, j_limit, continuous) for w in windings]
     distinct = list(dict.fromkeys(keys))
     args = (result, machine, req.bus_voltage_v, band)
     n_workers = default_workers(workers, len(distinct)) if len(distinct) >= MIN_PARALLEL_JOBS else 1
@@ -301,5 +305,5 @@ def choose_turns(result: MapResult, machine: RadialSRMParams, req: Requirements,
         ranked = sorted(feasible, key=lambda s: (not s.single_pulse, -s.winding.turns / s.winding.paths, s.winding.paths))
     if feasible:
         point = ranked[0]
-    return TurnsChoice(point, bool(feasible), _envelope(result, machine, req, point.winding, grid, j_limit), scan,
-                       capped, tuple(ranked))
+    return TurnsChoice(point, bool(feasible), _envelope(result, machine, req, point.winding, grid, j_limit, continuous),
+                       scan, capped, tuple(ranked))
