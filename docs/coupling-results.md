@@ -6,6 +6,20 @@ Setups:
 - a51649947f0f and d41eff3ddb1a: the check study 7843623a finalists (`bike_search export`, jacket setups; the check runs no heat model, so the cooling does not matter). Requirements of that study: 30 kW peak for 10 s, base 6630 r/min, top 19 890 r/min, 170 A device peak.
 - 22cb25162f06: the 2026-12-08 ratio-15 winner (`runs/bike-full/setups/r15-jacket-winner.srm-setup.json`, matched to the design by geometry).
 
+## Results after PR #68 (joint coupled stroke, 2026-12-15)
+
+Rerun 2026-12-15 09:19 to 09:32 WIB on the LattePanda with PR #68's head 49991ca (srmapp 0.23.0; merged as 433cdc0), from a worktree, same setups, cache and memory scope as below. All three runs exited 0 (302, 211 and 254 s). Summary on the LattePanda: `runs/coupling/pr68/summary.md`, with each design's JSON and log.
+
+Every point gives the same coupled torque, ripple and per-phase RMS current as the PR #67 rerun below, to the printed digits: 1 pass, last change NaN, unsettled. The flux residual (`CoupledStroke.flux_residual`, the all-phase FE flux minus the drive model's flux, over the peak flux) is 102 to 162 %:
+
+| Design | Base: change / flux residual | Top: change / flux residual |
+|---|---|---|
+| 22cb25162f06 | +3.57 % / 133 % | +62.14 % / 162 % |
+| a51649947f0f | +11.44 % / 102 % | +28.30 % / 122 % |
+| d41eff3ddb1a | +11.97 % / 114 % | +36.95 % / 141 % |
+
+Each coupled solve took 66 to 86 s (with L_inc), against about 2 s before, so new solves ran. Cause of the single pass (read from `srmapp.drive.coupled.coupled_on_map`): `last_change` is NaN only when `joint_stroke` returns `valid` false, which ends the loop at pass 1 with the currents unchanged. So the result is still the first all-phase solve at the drive model's currents, and the joint method is not verified on the real designs (it settled in 2 passes on the 8/6 test motor). Which part of `valid` fails (`converged`, or `beyond` without a single pulse) is under diagnosis (`runs/coupling/diag-joint/` on the LattePanda).
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.
@@ -36,7 +50,7 @@ Torques in N·m. The map reads 0.7 % (base) and 6.2 % (top) above phase A alone 
 
 ### Diagnostic: why the re-run finds no stroke (22cb25162f06, 2026-12-14)
 
-`examples/coupling_diag.py` (branch `claude/project-thread-8rrpvp`, not on main) read the two cached solves of each point back: all phases at the drive model's currents, and phase A alone. JSON: `docs/validation/coupling/diag-22cb25162f06-top.json` and `-base.json` (with the arrays). Fluxes are over phase A's peak flux; voltages are the largest omega dpsi/dtheta + R i over the stroke angles.
+`examples/coupling_diag.py` (on main since PR #68) read the two cached solves of each point back: all phases at the drive model's currents, and phase A alone. JSON: `docs/validation/coupling/diag-22cb25162f06-top.json` and `-base.json` (with the arrays). Fluxes are over phase A's peak flux; voltages are the largest omega dpsi/dtheta + R i over the stroke angles.
 
 | Point | Map vs FE alone, flux | A alone into B, C, D | Mutual, largest per phase | Arkkio / loop, all phases (N·m) | Arkkio / loop, A alone summed (N·m) | Voltage needed, all phases | Voltage needed, A alone | Bus |
 |---|---|---|---|---|---|---|---|---|
