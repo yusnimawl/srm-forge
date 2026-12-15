@@ -1,6 +1,6 @@
 # Handoff guide: srm-forge
 
-Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` at commit 0fd244e, plus the open pull request #68.
+Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (PR #68 merged 2026-12-15 as 433cdc0).
 
 How to read this page. Each fact names its file. "Inferred" marks a statement that no file states directly. `CLAUDE.md` is the long, exact record of the current state. This page is the short way in.
 
@@ -43,7 +43,7 @@ Only srmcore carries the validation label (Section 3).
 
 ### Open
 
-- **Pull request #68, open.** "Joint coupled stroke: re-run all phases together", branch `claude/project-thread-8rrpvp`. It replaces the phase-by-phase coupled re-run with a joint solve of all phase voltage equations (srmapp 0.23.0). New files: `src/srmapp/drive/joint.py`, `tests/app/test_drive_joint.py`, `examples/coupling_diag.py`. `srmcore.maps.stroke.stroke_values` gains the incremental inductance matrix on request, and the engine digest pin changes. Tests pass locally. It waits for CI and the owner's merge. Plan: `docs/superpowers/plans/2026-12-15-joint-coupled-stroke.md`.
+- **Pull request #68, merged 2026-12-15 (433cdc0).** "Joint coupled stroke: re-run all phases together". It replaces the phase-by-phase coupled re-run with a joint solve of all phase voltage equations (srmapp 0.23.0). New files: `src/srmapp/drive/joint.py`, `tests/app/test_drive_joint.py`, `examples/coupling_diag.py`. `srmcore.maps.stroke.stroke_values` gains the incremental inductance matrix on request, and the engine digest pin changes. CI passed (9 jobs). The slow suite passed on main 0fd244e just before (265 passed, 5 h 39 min). On the three bike designs it does not settle yet: the joint stroke is invalid on pass 1, so the result stays the first all-phase solve (`docs/coupling-results.md`, "Results after PR #68"). Plan: `docs/superpowers/plans/2026-12-15-joint-coupled-stroke.md`.
 - Why #68 exists: on the three bike designs the present coupled re-run finds no stroke. With all four phases on, the iron cross-saturates, and the mutual flux is 67 to 149 % of a phase's peak flux. Holding the drive model's currents would need 2.6 to 12.9 kV against the 300 V bus (`docs/coupling-results.md`, "Diagnostic: why the re-run finds no stroke").
 - First magnetic-only study, optimiser, free-shape poles, critical speed model, slot oil cooling, full-accuracy finalists. Order and "done when" in Section 6.
 - Owner calls still open (`docs/reports/magnetic-goals-backend.md`): a hard minimum on coupled torque at the required point.
@@ -79,7 +79,7 @@ Source: `MEASURED_GAP` in `maps/validation.py`, described in `CLAUDE.md` "Map pr
 ### Known gaps
 
 EM and drive:
-- Phase coupling. The maps hold one excited phase. The coupled re-run on main does not settle on the bike designs. PR #68 addresses this (`docs/coupling-results.md`).
+- Phase coupling. The maps hold one excited phase. The coupled re-run on main does not settle on the bike designs, also after PR #68: the joint stroke is invalid on pass 1 (`docs/coupling-results.md`).
 - All phases use phase A's firing angles. Mutual end-winding inductance is not modelled (`docs/reports/coupled-stroke.md`).
 - 3D end effects. R4 gate G1 failed, so no correction exists. The measured gap sits in the budget rows `end_effect` and `measured_lu` (`docs/r4-end-effect-results.md`).
 
@@ -206,13 +206,15 @@ Records. The repository is the primary record. The Notion pages mirror it: the p
 
 ## 6. Next steps in order
 
-### 6.1 Merge PR #68 and re-run the three designs
+### 6.1 Make the joint coupled stroke settle on the bike designs
 
-1. Wait for CI on PR #68. The owner merges.
+Status 2026-12-15: PR #68 is merged and the rerun is recorded; no point settles (the joint stroke is invalid on pass 1). Find which part of `valid` fails (`converged`, or `beyond` without a single pulse) and which correction (w, G or M) breaks it, fix it by a pull request, then rerun.
+
+1. Diagnose `joint_stroke` on pass 1 for 22cb25162f06 at base and top (runner notes in `runs/coupling/diag-joint/`).
 2. On the runner, run `examples/coupling_check.py` on designs 22cb25162f06, a51649947f0f and d41eff3ddb1a. Setups: the check study 7843623a export and `runs/bike-full/setups/r15-jacket-winner.srm-setup.json` (`docs/coupling-results.md`).
 3. Record the table in `docs/coupling-results.md`. Write `docs/reports/joint-coupled-stroke.md` from `docs/reports/TEMPLATE.md`. Add its row to `docs/reports/README.md`.
 
-Done when: PR #68 is on main with CI green, the three designs have coupled numbers that settle (or a recorded reason that they do not), and the report is on main.
+Done when: the fix is on main with CI green, the three designs have coupled numbers that settle (or a recorded reason that they do not), and the report is on main.
 
 ### 6.2 First magnetic-only study
 
