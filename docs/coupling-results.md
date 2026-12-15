@@ -70,6 +70,35 @@ Phase B, deep in saturation, closes its flux through the yoke beside A's poles; 
 
 Conclusion: the large all-phase difference G is physical cross-saturation, not a solve fault. It is largest in continuous-conduction strokes, where all four phases carry large current at once. The joint model linearises at the uncoupled drive currents, a state the motor may not reach, so the coupled numbers of the three bike designs are not usable yet. Next on the LattePanda: the overlap of the current strokes, the best single-pulse torque, and whether the coupling settles on a single-pulse stroke.
 
+### Phase overlap and single pulse (2026-12-15, 18:19 to 18:58 WIB)
+
+The three designs at base speed (required peak torque) and top speed (required peak power), six runs of 339 to 434 s each (`runs/coupling/diag-overlap/` on the LattePanda). "Asked" is the EM torque the coupling check asks for, 1.12 x the required shaft torque.
+
+Overlap of the uncoupled stroke: every point is continuous conduction, with flux at turn-on 0.15 to 0.52 Wb-turns. Every phase carries more than 10 % of the current limit for the whole period (all four phases on 22cb and a516, all three on d41e), except a516 at base speed, where only three are on for 29 % of the period.
+
+Best single-pulse torque (it matches the envelope's `torque_single_pulse` at all six points):
+
+| Design | Base speed: single pulse / asked | Top speed: single pulse / asked |
+|---|---|---|
+| 22cb | 20.0 / 45.5 N·m (44 %) | 2.3 / 15.8 N·m (14 %) |
+| a516 | 23.2 / 45.5 N·m (51 %) | 2.7 / 15.8 N·m (17 %) |
+| d41e | 15.7 / 45.5 N·m (34 %) | 1.6 / 16.0 N·m (10 %) |
+
+Coupled passes on the best single pulse:
+
+| Design | Point | Passes | Settles | Coupled vs uncoupled torque |
+|---|---|---|---|---|
+| a516 | base | 3 | yes | -4.9 % |
+| d41e | base | 3 | yes | -2.6 % |
+| 22cb | top | 2 | yes | -2.2 % |
+| d41e | top | 2 | yes | -3.1 % |
+| a516 | top | 3 | yes | +46 % (2.7 to 3.9 N·m) |
+| 22cb | base | 1 | no: pass 1 not converged, flux residual 0.39 | - |
+
+On the five that settle, every pass is valid and within the current limit; the final current change is under 0.5 % and the flux residual under 0.3 %. The 22cb base single pulse still has two phases above 10 % of the limit for 82 % of the period.
+
+Conclusion: less overlap avoids the breakdown (the coupling is -2 to -5 % and the joint model settles), but single pulses reach only 34 to 51 % of the asked torque at base speed and 10 to 17 % at top speed. These designs meet the requirement only in continuous conduction with full phase overlap, where cross-saturation is strong and the joint model (linearised at the uncoupled currents) is not usable. Owner choice pending: accept less torque, search for designs that meet the torque with little overlap, or build cross-saturation into the continuous-conduction model.
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.
