@@ -28,9 +28,11 @@ def _required(rpm, share=0.5):
     return share * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
 
 
-def _fake(rpm, required, mutual=lambda a, i: 0.0, torque_factor=1.0, calls=None):
+def _fake(rpm, required, mutual=lambda a, i: 0.0, torque_factor=1.0, calls=None, mutual_l=None):
     """An all-phase solve: the map's own flux of every phase plus `mutual(angles, currents)`, and the map's summed
-    torque times `torque_factor`."""
+    torque times `torque_factor`. With `mutual_l` (q, q), the mutual flux is linear with that matrix and the solve
+    gives the incremental inductance, the map's own on the diagonal plus `mutual_l`; without it none (the coupled
+    stroke then takes the map's own)."""
     capped = drive.capped_map(RESULT, LIMIT)
     first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, required * (1 + RATED_ALLOWANCE))
     t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
@@ -39,8 +41,16 @@ def _fake(rpm, required, mutual=lambda a, i: 0.0, torque_factor=1.0, calls=None)
         if calls is not None:
             calls.append((currents.copy(), start))
         psi, torque = cp.map_values(t, angles, currents)
-        return StrokeValues(angles, psi + mutual(angles, currents), torque * torque_factor, np.zeros((len(angles), 3)))
+        l_inc = None if mutual_l is None else cp.map_l_inc(t, angles, currents) + mutual_l
+        return StrokeValues(angles, psi + mutual(angles, currents), torque * torque_factor, np.zeros((len(angles), 3)),
+                            l_inc)
     return solve
+
+
+def _ring(m, scale=(1.0, 1.0, 1.0, 1.0)):
+    """The matrix of the neighbour mutual flux m·(i_{j-1} + i_{j+1}), row j scaled by scale[j]."""
+    eye = np.eye(4)
+    return m * np.asarray(scale)[:, None] * (np.roll(eye, 1, axis=1) + np.roll(eye, -1, axis=1))
 
 
 def _neighbours(m):
@@ -55,7 +65,7 @@ def _run(rpm, solve, required, **kw):
 def test_no_mutual_flux_gives_no_coupling_in_one_pass(rpm):
     req = _required(rpm)
     c = _run(rpm, _fake(rpm, req), req)
-    assert c.passes == 1 and c.last_change == 0.0 and not c.unsettled
+    assert c.passes == 1 and c.last_change < cp.COUPLING_TOL and c.flux_residual == 0.0 and not c.unsettled
     assert c.coupling_rel == 0.0 and c.torque_coupled_nm == c.torque_uncoupled_nm
     assert c.i_rms == c.i_rms_uncoupled and np.all(c.mutual_flux == 0.0) and np.all(c.mutual == 0.0)
     # every phase carries phase A's current shifted by its stroke angle (15 of the 60 stroke angles)
@@ -66,12 +76,48 @@ def test_no_mutual_flux_gives_no_coupling_in_one_pass(rpm):
 
 
 def test_constant_mutual_flux_leaves_the_current():
-    # Only the change of the mutual flux along the stroke enters the voltage equation.
+    # Only the change of the mutual flux along the stroke enters the voltage equation, so the first pass settles at
+    # the drive model's currents. Its flux residual (the solve against the map's own flux, which misses the
+    # constant) is reported but does not hold the first pass back.
     rpm = 6000.0
     req = _required(rpm)
-    c = _run(rpm, _fake(rpm, req, mutual=lambda a, i: 3e-3), req)
-    assert c.passes == 1 and c.last_change < 1e-12 and abs(c.coupling_rel) < 1e-12
+    c = _run(rpm, _fake(rpm, req, mutual=lambda a, i: 3e-3, mutual_l=np.zeros((4, 4))), req)
+    assert c.passes == 1 and not c.unsettled and c.last_change < cp.COUPLING_TOL
+    assert c.flux_residual > cp.FLUX_TOL and abs(c.coupling_rel) < cp.COUPLING_TOL
+    assert c.i_rms == pytest.approx(c.i_rms_uncoupled, rel=cp.COUPLING_TOL)
     np.testing.assert_allclose(c.mutual_flux, 3e-3, rtol=1e-12)
+
+
+SAT02 = synthetic_map(n_angles=24, psi_sat=0.02)
+SAT015 = synthetic_map(n_angles=48, psi_sat=0.015, currents=np.linspace(0, 20, 41))
+
+
+@pytest.mark.parametrize("result", [SAT02, SAT015], ids=["sat02", "sat015"])
+@pytest.mark.parametrize("rpm", [3000.0, 6000.0, 12000.0, 20000.0])
+@pytest.mark.parametrize("share", [0.5, 0.9])
+def test_solve_equal_to_the_map_settles_in_one_pass_on_a_saturated_map(result, rpm, share):
+    # A solve that returns the map's own flux and incremental inductance has no coupling: the first pass settles at
+    # the drive model's stroke of every phase, however sharply the map saturates between the stroke angles.
+    env = drive.envelope(result, MACHINE, VOLTS, R, [rpm], current_limit=LIMIT)
+    req = share * float(env.torque[0]) / (1 + RATED_ALLOWANCE)
+    capped = drive.capped_map(result, LIMIT)
+    first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, req * (1 + RATED_ALLOWANCE))
+    t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
+
+    def solve(angles, currents, start):
+        psi, torque = cp.map_values(t, angles, currents)
+        return StrokeValues(angles, psi, torque, None, cp.map_l_inc(t, angles, currents))
+
+    c = cp.coupled_on_map(result, MACHINE, VOLTS, R, LIMIT, rpm, req, solve, ANGLES)
+    assert c.passes == 1 and not c.unsettled and abs(c.coupling_rel) < cp.COUPLING_TOL
+    table = np.arange(drive.N_THETA - 1) * TAU / (drive.N_THETA - 1)
+    for j in range(4):
+        fixed = np.interp(ANGLES - j * TAU / 4, table, first.current, period=TAU)
+        assert _rms(c.currents[:, j] - fixed) < 1e-3 * _rms(fixed), j
+
+
+def _rms(x):
+    return float(np.sqrt(np.mean(np.square(x))))
 
 
 def test_shaft_torque_takes_the_constant_loss_torque_off():
@@ -93,7 +139,7 @@ def test_mutual_flux_moves_the_current_and_settles():
     rpm = 6000.0
     req = _required(rpm)
     calls = []
-    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4), calls=calls), req)
+    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4), mutual_l=_ring(2e-4), calls=calls), req)
     assert 1 < c.passes <= cp.MAX_PASSES and not c.unsettled and c.last_change < cp.COUPLING_TOL
     assert c.i_rms != c.i_rms_uncoupled and abs(c.coupling_rel) > 1e-3
     # later passes start from the previous pass's node vectors
@@ -110,15 +156,15 @@ def test_mutual_flux_moves_the_current_and_settles():
 def test_aiding_and_opposing_mutual_flux_move_torque_in_opposite_directions():
     rpm = 6000.0
     req = _required(rpm)
-    up = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req)
-    down = _run(rpm, _fake(rpm, req, mutual=_neighbours(-2e-4)), req)
+    up = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4), mutual_l=_ring(2e-4)), req)
+    down = _run(rpm, _fake(rpm, req, mutual=_neighbours(-2e-4), mutual_l=_ring(-2e-4)), req)
     assert up.coupling_rel > 0 > down.coupling_rel
 
 
 def test_unsettled_when_the_passes_run_out():
     rpm = 6000.0
     req = _required(rpm)
-    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4)), req, max_passes=1)
+    c = _run(rpm, _fake(rpm, req, mutual=_neighbours(2e-4), mutual_l=_ring(2e-4)), req, max_passes=1)
     assert c.passes == 1 and c.unsettled and c.last_change >= cp.COUPLING_TOL
 
 
@@ -144,7 +190,7 @@ def _phase_frame(values, j):
 def test_phase_dependent_mutual_flux_gives_each_phase_its_own_current():
     rpm, m = 6000.0, 2e-4
     req = _required(rpm)
-    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(m, 0.5)), req)
+    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(m, 0.5), mutual_l=_ring(m, (1, 1.5, 1, 0.5))), req)
     assert 1 < c.passes <= cp.MAX_PASSES and not c.unsettled and c.last_change < cp.COUPLING_TOL
     assert c.mutual_asymmetry > 0.01
     assert c.currents.shape == (ANGLES.size, 4) and c.mutual.shape == (ANGLES.size, 4)
@@ -153,8 +199,8 @@ def test_phase_dependent_mutual_flux_gives_each_phase_its_own_current():
     assert c.i_rms == c.i_rms_phases.max() and c.i_peak == np.abs(c.currents).max()
     # more aiding mutual flux raises the current of a symmetric run, so phase B (more) rises above A and D (less)
     # falls below it
-    lo = _run(rpm, _fake(rpm, req, mutual=_neighbours(m)), req)
-    hi = _run(rpm, _fake(rpm, req, mutual=_neighbours(1.5 * m)), req)
+    lo = _run(rpm, _fake(rpm, req, mutual=_neighbours(m), mutual_l=_ring(m)), req)
+    hi = _run(rpm, _fake(rpm, req, mutual=_neighbours(1.5 * m), mutual_l=_ring(1.5 * m)), req)
     assert hi.i_rms > lo.i_rms
     rms_a, rms_b, _, rms_d = c.i_rms_phases
     assert rms_b > rms_a * (1 + 1e-3) and rms_d < rms_a * (1 - 1e-3)
@@ -173,7 +219,7 @@ def test_phase_dependent_mutual_flux_gives_each_phase_its_own_current():
 def test_symmetric_mutual_flux_keeps_the_phases_equal():
     rpm = 6000.0
     req = _required(rpm)
-    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(2e-4, 0.0)), req)
+    c = _run(rpm, _fake(rpm, req, mutual=_per_phase(2e-4, 0.0), mutual_l=_ring(2e-4)), req)
     np.testing.assert_allclose(c.i_rms_phases, c.i_rms_phases[0], rtol=1e-12)
 
 
@@ -225,8 +271,10 @@ def test_fe_solve_scales_turns_stack_and_end_winding(monkeypatch):
     seen = {}
 
     def fake_values(static, design, angles, currents, **kw):
-        seen["design"], seen["currents"] = design, currents
-        return StrokeValues(angles, np.full(currents.shape, 2e-3), np.full(len(angles), 0.4), None)
+        seen["design"], seen["currents"], seen["with_l_inc"] = design, currents, kw.get("with_l_inc")
+        l_inc = np.broadcast_to(np.array([[3e-4, 1e-5, 0, 2e-5], [1e-5, 3e-4, 1e-5, 0], [0, 1e-5, 3e-4, 1e-5],
+                                          [2e-5, 0, 1e-5, 3e-4]]), (len(angles), 4, 4))
+        return StrokeValues(angles, np.full(currents.shape, 2e-3), np.full(len(angles), 0.4), None, l_inc)
 
     monkeypatch.setattr(cp, "stroke_values", fake_values)
     solve = cp.fe_solve(None, REF, WINDING, target)
@@ -239,6 +287,37 @@ def test_fe_solve_scales_turns_stack_and_end_winding(monkeypatch):
     np.testing.assert_allclose(seen["currents"], currents * k, rtol=1e-15)
     np.testing.assert_allclose(v.psi, k * 1.5 * 2e-3 + k * k * l_end * currents, rtol=1e-14)
     np.testing.assert_allclose(v.torque, 1.5 * 0.4, rtol=1e-15)
+    # L_inc is the derivative of that flux in the phase current: k² (stack ratio x L_inc + L_end on the diagonal)
+    assert seen["with_l_inc"] is True
+    expected = k * k * (1.5 * np.array([[3e-4, 1e-5, 0, 2e-5], [1e-5, 3e-4, 1e-5, 0], [0, 1e-5, 3e-4, 1e-5],
+                                        [2e-5, 0, 1e-5, 3e-4]]) + l_end * np.eye(4))
+    np.testing.assert_allclose(v.l_inc, np.broadcast_to(expected, (2, 4, 4)), rtol=1e-14)
+
+
+def test_fe_solve_l_inc_is_the_derivative_of_its_flux(monkeypatch):
+    # A saturating all-phase flux of the coil currents: the L_inc the solve returns equals a central difference of
+    # the flux it returns in the phase currents.
+    target = REF.machine.model_copy(update={"stack_length": 1.5 * REF.machine.stack_length})
+    coupling = np.array([[1.0, 0.2, 0.0, 0.1], [0.2, 1.0, 0.2, 0.0], [0.0, 0.2, 1.0, 0.2], [0.1, 0.0, 0.2, 1.0]])
+    a, b = 4e-3, 6.0
+
+    def fake_values(static, design, angles, currents, **kw):
+        u = currents @ coupling.T
+        psi = a * np.tanh(u / b)
+        l_inc = (a / b) / np.cosh(u / b)[:, :, None] ** 2 * coupling[None, :, :]
+        return StrokeValues(angles, psi, np.zeros(len(angles)), None, l_inc if kw.get("with_l_inc") else None)
+
+    monkeypatch.setattr(cp, "stroke_values", fake_values)
+    solve = cp.fe_solve(None, REF, WINDING, target)
+    angles = np.array([0.1, 0.2])
+    currents = np.array([[3.0, 9.0, 0.5, 6.0], [12.0, 0.0, 4.0, 1.0]])
+    v = solve(angles, currents, None)
+    h = 1e-4
+    for m in range(4):
+        e = np.zeros(4)
+        e[m] = h
+        up, down = solve(angles, currents + e, None).psi, solve(angles, currents - e, None).psi
+        np.testing.assert_allclose(v.l_inc[:, :, m], (up - down) / (2 * h), rtol=1e-6, atol=1e-12)
 
 
 def test_fe_solve_refuses_a_machine_that_differs_beyond_the_stack():
