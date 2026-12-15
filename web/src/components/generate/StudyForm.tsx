@@ -83,7 +83,7 @@ const count = (text: string) => text.split(",").filter((t) => t.trim() !== "").l
 export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   const [base, setBase] = useState(preset.spec)
   // the bike preset starts magnetic only (owner's order: magnetic numbers before more heat work)
-  const [v, setV] = useState<StudyFormValues>(() => specToForm(preset.spec, preset.stack_target, true))
+  const [v, setV] = useState<StudyFormValues>(() => specToForm(preset.spec, preset.stack_target, true, preset.single_pulse))
   const [errors, setErrors] = useState<Errors>({})
   const [focusTick, setFocusTick] = useState(0)
   const [budgetOpen, setBudgetOpen] = useState(false)
@@ -97,9 +97,9 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
     setV((old) => ({ ...old, [k]: value }))
     setErrors((old) => (k in old ? { ...old, [k]: undefined } : old))
   }
-  const load = (spec: typeof base, magneticDefault = false) => {
+  const load = (spec: typeof base, magneticDefault = false, singlePulseDefault = false) => {
     setBase(spec)
-    setV(specToForm(spec, preset.stack_target, magneticDefault))
+    setV(specToForm(spec, preset.stack_target, magneticDefault, singlePulseDefault))
     setErrors({})
   }
 
@@ -139,7 +139,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
   async function importSetup(file: File) {
     try {
       const raw = JSON.parse(await file.text()) as Record<string, unknown>
-      if ("wheel_rpm" in raw) load(bikeToStudy(raw, file.name.replace(/\.json$/, "")))
+      if ("wheel_rpm" in raw) load(bikeToStudy(raw, file.name.replace(/\.json$/, "")), false, raw.single_pulse === true)
       else if (raw && typeof raw.requirements === "object" && Array.isArray(raw.seeds)) load(raw as unknown as typeof base)
       else throw new Error("not a bike spec or a study spec")
     } catch (err) {
@@ -164,7 +164,7 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="preset">Preset</FieldLabel>
-            <Select value="bike" onValueChange={() => { load(preset.spec, true) }}>
+            <Select value="bike" onValueChange={() => { load(preset.spec, true, preset.single_pulse) }}>
               <SelectTrigger id="preset" className="min-h-11 w-full"><SelectValue>Bike</SelectValue></SelectTrigger>
               <SelectContent><SelectGroup><SelectItem value="bike">Bike</SelectItem></SelectGroup></SelectContent>
             </Select>
@@ -188,6 +188,19 @@ export function StudyForm({ preset }: { preset: StudyPresetOut }) {
             {v.magneticOnly && (
               <Entry name="jLimit" label="Current-density cap (A/mm², RMS)" value={v.jLimit} error={e("jLimit")} onChange={(x) => set("jLimit", x)}
                 hint="Required. It stands in for heat: no winding may carry more RMS current density. No default." />
+            )}
+            {v.magneticOnly && (
+              <Field orientation="horizontal" className="min-h-11 items-start">
+                <Switch id="single-pulse" checked={v.singlePulse} aria-describedby="single-pulse-hint" onCheckedChange={(on) => set("singlePulse", on)} />
+                <div className="flex flex-col gap-1">
+                  <FieldLabel htmlFor="single-pulse">Single pulse only</FieldLabel>
+                  <FieldDescription id="single-pulse-hint">
+                    {v.singlePulse
+                      ? "Every stroke is a single pulse: each phase current falls to zero before the phase turns on again, so few phases conduct at once and the coupled check can settle."
+                      : "Strokes may run in continuous conduction, with every phase on at once."}
+                  </FieldDescription>
+                </div>
+              </Field>
             )}
           </CardContent>
         </Card>

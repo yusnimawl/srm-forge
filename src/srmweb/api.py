@@ -992,7 +992,8 @@ def create_app(settings: Settings,
         return {"spec": spec, "stack_target": replace(sets, stack_target_override=None).stack_target,
                 "resolved_margin": sets.resolved_margin,
                 "design_seconds": sum(seconds) / len(seconds) if seconds else None,
-                "rating_seconds": sum(rating) / len(rating) if rating else RATING_BUDGET_S[sets.preset]}
+                "rating_seconds": sum(rating) / len(rating) if rating else RATING_BUDGET_S[sets.preset],
+                "single_pulse": bike.single_pulse}
 
     @router.get("/studies/{study_id}", response_model=StudyOut)
     def get_study(study_id: str):

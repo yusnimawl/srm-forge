@@ -568,6 +568,9 @@ class DesignLineOut(_Out):
     l_inc_min_h: F = None
     coupled_meets: bool | None = None
     goals_reason: str | None = None
+    phases_on_base: F = None               # mean number of phases above 10 % of the winding current limit, uncoupled stroke at base
+    phases_on_top: F = None                # the same at top speed
+    single_pulse: bool | None = None       # the strokes were chosen as single pulses (`GoalSettings.single_pulse`)
 
 
 class FinalistOut(_Out):
@@ -611,6 +614,7 @@ class StudyPresetOut(_Out):
     resolved_margin: float
     design_seconds: F
     rating_seconds: float
+    single_pulse: bool = False     # the form's default for Single pulse only (a magnetic-only study)
 
 
 class UnitOut(_Out):

@@ -24,9 +24,12 @@ export type StudyFormValues = {
   designs: string; seeds: string; shortlist: string; perPoleSet: string; mesh: "screening" | "full"; finalists: string
   /** Magnetic only: no heat rating; the RMS current-density cap `jLimit` (A/mm²) stands in for heat. */
   magneticOnly: boolean; jLimit: string
+  /** Single pulse only (magnetic only): every stroke the search chooses is a single pulse (`goals.single_pulse`). */
+  singlePulse: boolean
 }
 
 type Raw = Record<string, unknown>
+type Goals = NonNullable<StudySpec["goals"]>
 type Conv = (x: number) => number
 const KW: [Conv, Conv] = [(w) => w / 1000, (kw) => kw * 1000]   // [from SI, to SI]
 const MM: [Conv, Conv] = [(m) => m * 1000, (mm) => mm / 1000]
@@ -36,8 +39,9 @@ const text = (v: unknown, c?: [Conv, Conv]): string =>
   typeof v === "number" ? String(c ? Number(c[0](v).toPrecision(15)) : v) : typeof v === "string" ? v : ""
 
 /** The spec as form text; `stackTarget` is the margin shown when the spec has none. Magnetic only is on for a spec
- *  with `rate` false, and with `magneticDefault` (the bike preset). The cap comes from the spec only, never a default. */
-export function specToForm(spec: StudySpec, stackTarget: number, magneticDefault = false): StudyFormValues {
+ *  with `rate` false, and with `magneticDefault` (the bike preset). The cap comes from the spec only, never a default.
+ *  Single pulse only is on for a spec whose goals ask for it, and with `singlePulseDefault` (the preset's default). */
+export function specToForm(spec: StudySpec, stackTarget: number, magneticDefault = false, singlePulseDefault = false): StudyFormValues {
   const r = spec.requirements as Raw
   const s = spec.settings as Raw
   const sets = Array.isArray(s.pole_sets)
@@ -59,6 +63,7 @@ export function specToForm(spec: StudySpec, stackTarget: number, magneticDefault
     designs: text(s.n_candidates), seeds: spec.seeds.join(", "), shortlist: text(s.shortlist), perPoleSet: text(s.per_pole_set),
     mesh: s.preset === "full" ? "full" : "screening", finalists: text(spec.finalists),
     magneticOnly: spec.rate === false || magneticDefault, jLimit: text(s.j_limit, A_MM2),
+    singlePulse: spec.goals?.single_pulse === true || singlePulseDefault,
   }
 }
 
@@ -85,7 +90,9 @@ const drop = (o: Raw): Raw => Object.fromEntries(Object.entries(o).filter(([, v]
 /** The request body: `base` keeps what the form has no field for (the switching frequency, `stack_solve`, the preset name).
  *  The margin goes as null when it equals the preset's `stackTarget` to 3 decimals. Magnetic only sends `rate` false
  *  and the cap as `settings.j_limit` in A/m²; `goals` stays as in `base` (null with `rate` false means the default
- *  goals), except that a base with `rate` false loses its `goals` when the switch is turned off. */
+ *  goals), except that a base with `rate` false loses its `goals` when the switch is turned off. Single pulse only
+ *  (with magnetic only) sends `goals.single_pulse` true; otherwise the key is left out, so the run hash is the one
+ *  without it and a rated study never carries it. */
 export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: number): StudySpec {
   const baseReq = base.requirements as Raw
   const keep = (o: Raw, drop_: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !drop_.includes(k)))
@@ -110,8 +117,13 @@ export function formToSpec(v: StudyFormValues, base: StudySpec, stackTarget: num
   // the stack and couple without the user asking for it
   const { goals, ...rest } = base
   const keepGoals = v.magneticOnly || base.rate !== false
+  const kept = keepGoals && goals != null ? goals : undefined
+  const { single_pulse: _, ...plain } = kept ?? ({} as Partial<Goals>)
+  // the server fills the other goal settings with their defaults
+  const outGoals: Goals | null | undefined = v.magneticOnly && v.singlePulse ? ({ ...plain, single_pulse: true } as Goals)
+    : kept === undefined ? (keepGoals ? goals : undefined) : (plain as Goals)
   return {
-    ...rest, ...(keepGoals && goals !== undefined ? { goals } : {}), name: v.name, requirements, settings, finalists: num(v.finalists) as number, seeds: list(v.seeds),
+    ...rest, ...(outGoals !== undefined ? { goals: outGoals } : {}), name: v.name, requirements, settings, finalists: num(v.finalists) as number, seeds: list(v.seeds),
     speed: v.speedMode === "sweep" ? { wheel_rpm: num(v.wheelRpm) as number, base_share: num(v.baseShare) as number, ratios: list(v.ratios) } : null,
     // the setups come from `base` unchanged, in its order: the first cooling runs the shared search
     coolings: Object.fromEntries(Object.entries(base.coolings).filter(([k]) => v.coolings.includes(k))),
