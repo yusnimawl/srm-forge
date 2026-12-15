@@ -20,6 +20,27 @@ Every point gives the same coupled torque, ripple and per-phase RMS current as t
 
 Each coupled solve took 66 to 86 s (with L_inc), against about 2 s before, so new solves ran. Cause of the single pass (read from `srmapp.drive.coupled.coupled_on_map`): `last_change` is NaN only when `joint_stroke` returns `valid` false, which ends the loop at pass 1 with the currents unchanged. So the result is still the first all-phase solve at the drive model's currents, and the joint method is not verified on the real designs (it settled in 2 passes on the 8/6 test motor). Which part of `valid` fails (`converged`, or `beyond` without a single pulse) is under diagnosis (`runs/coupling/diag-joint/` on the LattePanda).
 
+### Which check fails (22cb, 2026-12-15, 10:59 to 11:10 WIB)
+
+A replay of pass 1 (`runs/coupling/diag-joint/` on the LattePanda; it matches the library's own run at 23 and 42 periods) gives:
+
+- The periodic search converges (residual at most 3e-8 against a tolerance of about 4e-7). The stroke is invalid because it goes beyond the table while it is not single-pulse (continuous conduction).
+- Beyond first trips at step 0 on phase A, outside its pulse: own flux 0.757 against the table top 0.430 Wb-turns at base speed (limit 155.7 A), 0.440 against 0.408 at top speed (124.1 A).
+- The all-phase difference G is 1.23 (base) and 1.33 (top) times the peak flux; the self-inductance scale w falls to 0.19 at base and 0.79 at top.
+
+| Variant | Base | Top |
+|---|---|---|
+| As built | invalid | invalid |
+| G = 0, M = 0 | invalid | valid |
+| G = 0 only | invalid | valid |
+| M = 0 only | invalid | invalid |
+| w = 1 (G, M rebuilt) | not converged (8.4e-2) | not converged (4.9e-4) |
+| Map only | valid | valid |
+
+`coupling_diag.py` repeats the 2026-12-14 numbers: phase A alone puts 1 to 7 % of its peak flux into the other phases, but the all-phase solve at the drive currents moves each phase's flux by 66 to 149 % of the peak, and would need 2.6 to 12.9 kV against the 300 V bus.
+
+Reading: the joint model fails on its input, not its own algebra. G, taken from one all-phase solve at the uncoupled currents, is larger than the peak flux, so the own flux it implies leaves the table. At base speed the low w blocks it as well. The fix under design starts from the map-only stroke, brings G and M in by steps and solves the FE again at the currents the model reaches. Next on the LattePanda: the same check on a516 and d41e, then a phase-pair FE check (A alone, A+B, A+C, A+D, B+D, all four) to see whether the large G is one neighbour phase using A's poles as its return path.
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.
