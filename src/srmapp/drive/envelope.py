@@ -217,20 +217,21 @@ def _simulate(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, 
 
 
 def _strokes(t: _Tables, omega: float, volts: float, r: float, on: np.ndarray, off: np.ndarray,
-             offset: np.ndarray | None = None):
+             offset: np.ndarray | None = None, continuous: bool = True):
     """Single-pulse strokes (`_simulate`), plus the periodic steady state of every stroke `_simulate` rejects.
     With F(p) the end flux of one period that starts at turn-on with flux p, a rejected stroke has F(0) > 0 and
     G = F - p falls with p, so a root in [0, ψ(θ_on, I_lim)] is found by Illinois regula falsi. A root is accepted
     when it converged and no step needs more than the current limit (`_run` `beyond`). Returns (work_torque,
     work_loop, ∫i² dθ, valid, start flux); accepted periodic strokes carry their integrals and root, every other
     stroke keeps `_simulate`'s numbers and a start flux of 0. `offset` as for `_run` (the start flux is then the
-    table's own flux at turn-on)."""
+    table's own flux at turn-on). With `continuous` False there is no periodic pass: the result is `_simulate`'s,
+    with a start flux of 0 for every stroke."""
     n = t.theta.size - 1
     w_t, w_l, i2, valid = (_simulate(t, omega, volts, r, on, off) if offset is None else
                            _simulate(t, omega, volts, r, on, off, offset=offset))
     psi0 = np.zeros(on.size)
     sel = np.flatnonzero(~valid)
-    if sel.size == 0:
+    if sel.size == 0 or not continuous:
         return w_t, w_l, i2, valid, psi0
     o, f = on[sel], off[sel]
     tol = PERIODIC_TOL * t.psi[:, -1].max()
@@ -311,11 +312,13 @@ def _stroke_pairs(n_theta: int, n_on: int, n_off: int) -> tuple[np.ndarray, np.n
 
 def envelope(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
              speeds_rpm, *, current_limit: float | None = None, rms_limit: float | None = None,
-             n_theta: int = N_THETA, n_on: int = N_ON, n_off: int = N_OFF, waveforms: bool = True) -> Envelope:
+             n_theta: int = N_THETA, n_on: int = N_ON, n_off: int = N_OFF, waveforms: bool = True,
+             continuous: bool = True) -> Envelope:
     """`current_limit` (A) is the hysteresis limit, at most the map's top current (the default). `rms_limit` (A)
     caps the phase RMS current over a rotor pole pitch: strokes above it are not used. With `waveforms` False the
     chosen strokes are not re-simulated: `waveforms` is None and `line_mean`, `line_rms` and `power_factor` are
-    NaN; every other field is the same."""
+    NaN; every other field is the same. With `continuous` False only single pulses are candidates (no
+    continuous-conduction stroke), so `torque` equals `torque_single_pulse`."""
     require_complete(result)
     if result.excited != "A":
         raise ValueError("the envelope needs the phase A map (excited='A')")
@@ -337,7 +340,7 @@ def envelope(result: MapResult, machine: RadialSRMParams, bus_voltage: float, re
     single = []
     for rpm in speeds:
         omega = rpm * 2 * math.pi / 60
-        w_t, w_l, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, on, off)
+        w_t, w_l, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, on, off, continuous=continuous)
         if rms_limit is not None:
             valid &= i2 / period <= rms_limit**2 * (1 + _EPS)
         best = int(np.argmax(np.where(valid, w_t, -np.inf))) if valid.any() else -1
@@ -388,10 +391,11 @@ class StrokeTrace:
 
 def min_copper_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
                       rpm: float, torque_nm: float, *, n_limits: int = 8, n_refine: int = N_REFINE, n_theta: int = N_THETA,
-                      n_on: int = N_ON, n_off: int = N_OFF) -> StrokeTrace | None:
+                      n_on: int = N_ON, n_off: int = N_OFF, continuous: bool = True) -> StrokeTrace | None:
     """The valid stroke with average torque of at least `torque_nm` and the least copper loss, over turn-on, turn-off
     and current limits k/n_limits of the map's top current; None when no stroke reaches the torque. A fine pass then
-    tries `n_refine` - 1 limits between the step below the lowest feasible level and that level."""
+    tries `n_refine` - 1 limits between the step below the lowest feasible level and that level. With `continuous`
+    False only single pulses are candidates (the trace's `psi_on` is 0)."""
     require_complete(result)
     if result.excited != "A":
         raise ValueError("the envelope needs the phase A map (excited='A')")
@@ -407,7 +411,7 @@ def min_copper_stroke(result: MapResult, machine: RadialSRMParams, bus_voltage: 
     def try_limit(limit):
         nonlocal best
         t = _tables(result, period, limit, n_theta)
-        w_t, _, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, on, off)
+        w_t, _, i2, valid, psi0 = _strokes(t, omega, bus_voltage, resistance, on, off, continuous=continuous)
         ok = valid & (per_rev * w_t >= torque_nm)
         if not ok.any():
             return False

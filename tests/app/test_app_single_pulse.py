@@ -20,8 +20,8 @@ def test_single_pulse_torque_is_the_torque_with_only_single_pulses(rpm, volts, r
     result = synthetic_map(n_angles=24)
     real = drive._strokes
 
-    def pulses_only(*args):
-        w_t, w_l, i2, valid, psi0 = real(*args)
+    def pulses_only(*args, **kw):
+        w_t, w_l, i2, valid, psi0 = real(*args, **kw)
         return w_t, w_l, i2, valid & (psi0 == 0), psi0
 
     full = drive.envelope(result, MACHINE, volts, R, [rpm], rms_limit=rms, waveforms=False)
