@@ -306,10 +306,10 @@ def _search_settings(settings: dict, seed: int) -> SearchSettings:
 
 def settings_for(spec: StudySpec, seed: int) -> SearchSettings:
     st = _search_settings(spec.settings, seed)
-    if spec.goals is not None:
-        st = replace(st, goals=spec.goals)
     if not spec.rate:
         st = replace(st, loss_only=False)
+    if spec.goals is not None:
+        st = replace(st, goals=spec.goals)
     # the margin sets the stack target only; a value equal to the default target leaves the settings (and the hash) as they were
     if spec.margin is not None and abs(spec.margin - st.stack_target) > 1e-9:
         st = replace(st, stack_target_override=spec.margin)

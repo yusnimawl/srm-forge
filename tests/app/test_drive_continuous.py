@@ -268,4 +268,4 @@ def test_min_copper_stroke_without_continuous_is_a_single_pulse(rpm, share):
         assert s is None
         return
     assert s is not None and s.psi_on == 0 and s.valid and s.torque_avg >= share * top
-    assert s.current[-1] == 0 or not np.all(s.current > 0)
+    assert np.min(s.current) <= 1e-9 * s.current_limit   # the current returns to zero within the period

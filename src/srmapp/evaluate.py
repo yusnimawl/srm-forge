@@ -220,8 +220,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     if loss_only and thermal:
         raise ValueError("loss_only needs thermal=False")
     continuous = not (goals is not None and goals.single_pulse)
-    if thermal and not continuous:
-        raise ValueError("a single-pulse search (goals.single_pulse) needs thermal=False: the rating keeps continuous conduction")
+    if (thermal or loss_only) and not continuous:
+        raise ValueError("a single-pulse search (goals.single_pulse) needs thermal=False and loss_only=False: the "
+                         "rating and the loss proxy keep continuous conduction")
     if stack_m is not None and stack_target is not None:
         raise ValueError("stack_m and stack_target exclude each other")
     design = candidate.design

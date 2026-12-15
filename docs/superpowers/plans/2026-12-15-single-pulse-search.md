@@ -21,7 +21,7 @@ single pulse (flux back to 1 % of its peak before the same phase turns on again;
 The coupled passes themselves are not restricted: the joint model may move a phase into conduction past turn-on, and
 an unsettled stroke already makes the stack infeasible (`Goals.reason`). That is the gate.
 
-With `single_pulse` false nothing changes: every number and every run hash of an existing study stays as it is.
+With `single_pulse` false nothing changes: every number stays as it is, and within one srmapp version the run hash is the one the study would have without the field (the version bump itself changes every run hash, as any release does).
 
 ## Overlap number (report only)
 

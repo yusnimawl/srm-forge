@@ -247,3 +247,11 @@ def test_single_pulse_refuses_a_rated_evaluation():
     from srmapp.evaluate import evaluate_stage2
     with pytest.raises(ValueError, match="single-pulse"):
         evaluate_stage2(candidate(), make_req(), stage, thermal=True, goals=gl.GoalSettings(single_pulse=True))
+
+
+@pytest.mark.parametrize("flags", [dict(thermal=True), dict(thermal=False, loss_only=True)])
+def test_search_settings_refuse_single_pulse_with_rating_or_loss_proxy(flags):
+    from srmapp.pipeline import SearchSettings
+    with pytest.raises(ValueError, match="single-pulse"):
+        SearchSettings(goals=gl.GoalSettings(single_pulse=True), **flags)
+    SearchSettings(goals=gl.GoalSettings(single_pulse=True), thermal=False, loss_only=False)
