@@ -146,3 +146,24 @@ Torques in N·m. The map reads 0.7 % (base) and 6.2 % (top) above phase A alone 
 Next (builder): a coupled answer needs the phase voltage equations solved together on an all-phase flux model, not the single-phase re-run with an offset; the polarity pattern is a candidate design variable.
 
 The first run (before PR #67, every point "no stroke reaches the torque") is kept in `runs/coupling/first-run/` on the LattePanda.
+
+### Single-pulse search: probe and first study (2026-12-15)
+
+Owner decision 2026-12-15: search low-overlap designs. The search rule is pull request #69 (srmapp 0.24.0): with `goals.single_pulse` every stroke the search chooses is a single pulse, and the coupled check stays the gate. Two runs on the LattePanda, records in `runs/coupling/single-pulse-probe/` and `runs/single-pulse-smoke/` there (not committed).
+
+Probe on cached maps (main, nothing solved): 35 ratio-15 design lines from the levers, boost check and smoke studies (97 more had no map in the study cache). Each line was restacked and its windings scanned in density mode with the 170 A device peak, the ripple limit and `j_limit` 2.0e7, keeping the best single-pulse worst ratio (the lower of torque at base over the required peak torque and power at top over the required peak power).
+
+| Result | Value |
+|---|---|
+| Lines that reach 1.0 / the 1.232 stack target | 0 / 0 |
+| Worst ratio over the 35 lines | 0.38 to 0.96, median 0.70 |
+| Limiting side | power at top on 23 lines, torque at base on 12 |
+| Best | 5b341c3af754, 8/6, aluminium coils, base at half top speed, 8.94 kg, 136 mm, 0.961 |
+| Best copper, base at one third of top speed | a51649947f0f, 8/6, 15.05 kg, 152 mm, 0.939 |
+| Longer stack (8 best cross-sections, up to the length limit) | -0.06 to +0.06 |
+
+On 22 of the 35 lines the winding with the best single pulse gives the same ratio when continuous conduction is allowed: at 20 A/mm² RMS the cap itself limits torque there, not only the single pulse.
+
+First single-pulse study (branch of #69, cdb63e9, magnetic only, `single_pulse` on, ratio 15, seed 0, 8 candidates, spec settings: copper, base at one third of top speed): 23 min, no errors. 6 designs evaluated, each solved to its length limit without reaching the stack target, so the sweep added no stacks. 0 of 6 feasible; best worst ratio 0.79 (6/4, 25.7 kg); binding "no stroke at base speed" on 4 and bending on 2. No single-pulse stroke reached the required torque at base, so no goal values or coupled strokes exist.
+
+Reading: the rule works mechanically, but random candidates under the spec settings stay far below 1.0, and the best probe designs use aluminium coils and base at half top speed. Whether a single-pulse design can meet the bike requirement is open; the next study is the owner's choice (HANDOFF section 6.1).
