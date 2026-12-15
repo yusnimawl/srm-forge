@@ -38,4 +38,5 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Magnetic design part B backend | Four coupled goals, stack sweep, magnetic-only studies with a current-density cap, backfill | 2026-12-14 | #65 | [magnetic-goals-backend.md](magnetic-goals-backend.md) |
 | Magnetic design part B web | The four goals on cards, sheet, compare table and plots, stack-sweep lines, Magnetic only switch, Add goal values button | 2026-12-14 | #66 | [generate-2.md](generate-2.md) |
 | Coupling check fix | The coupling check lowers the torque asked in 1 % steps until a stroke exists and prints the share reached | 2026-12-14 | #67 | [coupled-stroke.md](coupled-stroke.md) |
+| Magnetic design, joint coupled stroke | All phase voltage equations solved together in the coupled check; does not settle on the bike designs yet | 2026-12-15 | #68 | [joint-coupled-stroke.md](joint-coupled-stroke.md) |
 | Handoff | Handoff guide for a cold start: state, verified and open items, how to run, next steps | 2026-12-15 | – | [HANDOFF.md](../HANDOFF.md) |
