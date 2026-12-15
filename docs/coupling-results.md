@@ -55,6 +55,21 @@ A pair check on 22cb (base, top) and a516 (base) solved 8 stroke angles in FE wi
 
 With B and D on and A off, A carries at most 3 % of its peak flux, so no neighbour uses A's poles as a return path. One neighbour beside A lowers A's flux by up to 12 to 38 % of its peak (D most); all four together lower it by 63 to 88 %, far more than the pairs add up to, and most where A's current is low and its neighbours' high. This fits cross-saturation of the iron around A, but a solve artefact is not yet ruled out. Next on the LattePanda: the iron flux density and pole and yoke fluxes (A alone against all four), the same point on the full and reference meshes, and the symmetry of the all-phase L_inc.
 
+### The collapse is cross-saturation (2026-12-15, 17:55 to 18:10 WIB)
+
+At 22cb base, 0 deg (phase A aligned), stroke currents [19.4, 155.7, 105.4, 31.0] A, `solve_point` (ngsolve) with A alone and with all four on (`runs/coupling/diag-collapse/` on the LattePanda):
+
+| Region | A alone: mean B, mu_r at p99 | All four: mean B, mu_r at p99 |
+|---|---|---|
+| A's pole | 1.48 T, 111 | 0.22 T, 19 109 |
+| Yoke between B's pole and A's pole | 1.10 T, 180 | 1.62 T, 12 |
+| B's pole next to A | 0.06 T | 1.64 T, 9 (H 161 kA/m) |
+| Rotor pole under A | 1.50 T, 104 | 0.10 T |
+
+Phase B, deep in saturation, closes its flux through the yoke beside A's poles; A's 19 A then drives little flux (A's pole flux 2.50 to 0.27 mWb). The result does not move with the mesh: phase A's flux with all four on is 0.0290 Wb-turns at screening, full and reference (14x the elements; A alone 0.3014 to 0.3018); a516 gives 0.0573 to 0.0574 (alone 0.267). The all-phase L_inc is symmetric to round-off (largest |L_jk - L_kj| / max |L| 2e-14 to 8e-14 at 0, 30 and 43.88 deg); the incremental mutual A-D is -1.52 mH against A's 2.34 mH (65 %; a516 59 %).
+
+Conclusion: the large all-phase difference G is physical cross-saturation, not a solve fault. It is largest in continuous-conduction strokes, where all four phases carry large current at once. The joint model linearises at the uncoupled drive currents, a state the motor may not reach, so the coupled numbers of the three bike designs are not usable yet. Next on the LattePanda: the overlap of the current strokes, the best single-pulse torque, and whether the coupling settles on a single-pulse stroke.
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.
