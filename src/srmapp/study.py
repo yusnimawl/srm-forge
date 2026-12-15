@@ -132,13 +132,16 @@ class SpeedSweep(BaseModel):
 
 MAGNETIC_J_LIMIT_MISSING = ("a magnetic-only study needs settings.j_limit (the RMS current-density cap that stands in "
                             "for heat); without it the search falls back to the wide 40 A/mm² screen")
+SINGLE_PULSE_RATED = ("goals.single_pulse needs a magnetic-only study (rate false): the thermal rating keeps "
+                      "continuous conduction")
 
 
 class StudySpec(BaseModel):
     """What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
     and the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a
     magnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over
-    the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep."""
+    the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep;
+    `goals.single_pulse` (magnetic only) makes every stroke the search chooses a single pulse."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(min_length=1)
@@ -164,6 +167,12 @@ class StudySpec(BaseModel):
     def _magnetic_only_has_j_limit(self):
         if not self.rate and self.settings.get("j_limit") is None:
             raise ValueError(MAGNETIC_J_LIMIT_MISSING)
+        return self
+
+    @model_validator(mode="after")
+    def _single_pulse_is_magnetic_only(self):
+        if self.rate and self.goals is not None and self.goals.single_pulse:
+            raise ValueError(SINGLE_PULSE_RATED)
         return self
 
     @model_validator(mode="after")
@@ -314,6 +323,8 @@ def run_hash(req: Requirements, settings: SearchSettings) -> str:
         parts.append(f"stack_target_override={settings.stack_target_override!r}")
     if settings.goals is not None:
         parts.append(f"goals={settings.goals!r}")
+        if settings.goals.single_pulse:   # out of the repr, so a study without it keeps its hash
+            parts.append("single_pulse=True")
     for part in parts:
         h.update(part.encode())
         h.update(b"\0")
@@ -378,7 +389,7 @@ SPRAY_ONLY_NOTE = ("spray-only: no direct stator cooling modelled (owner's final
 
 GOAL_FIELDS = ("torque_base_nm", "power_top_w", "ripple_base", "ripple_top", "ripple", "ripple_uncoupled_base",
                "ripple_uncoupled_top", "ripple_uncoupled", "coupling_rel_base", "coupling_rel_top", "coupling_spread",
-               "i_ripple_limited_a", "l_inc_min_h")
+               "i_ripple_limited_a", "l_inc_min_h", "phases_on_base", "phases_on_top")
 
 
 def goal_fields(g) -> dict:
@@ -388,7 +399,8 @@ def goal_fields(g) -> dict:
                coupling_passes=None if g is None else g.coupling_passes,
                coupling_unsettled=None if g is None else bool(g.coupling_unsettled),
                coupling_from=None if g is None else (g.coupling_from or None),
-               coupled_meets=None if g is None else g.coupled_meets, goals_reason=None if g is None else g.reason)
+               coupled_meets=None if g is None else g.coupled_meets, goals_reason=None if g is None else g.reason,
+               single_pulse=None if g is None else bool(g.single_pulse))
     return out
 
 
@@ -920,7 +932,7 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
             reasons[reason] = reasons.get(reason, 0) + 1
         memo: dict[tuple, dict | None | str] = {}
         sampled: dict[tuple, dict] = {}
-        goals = GoalSettings(stacks=1, couple="all")
+        goals = GoalSettings(stacks=1, couple="all", single_pulse=spec.goals is not None and spec.goals.single_pulse)
         for n, i in enumerate(todo, 1):
             if stop():
                 break

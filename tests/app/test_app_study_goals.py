@@ -53,6 +53,50 @@ def test_run_hash_unchanged_by_default_and_changed_by_goals():
     assert "goals" not in repr(settings_for(MAG, 1))   # the goals enter the hash once, as their own part
 
 
+def _recipe_hashes(spec):
+    """The run hash recipe of a goals study before the single-pulse rule existed."""
+    import hashlib
+
+    import srmcore
+    from srmapp import __version__
+    out = []
+    for k in run_keys(spec):
+        st = settings_for(spec, k.seed)
+        h = hashlib.sha256()
+        for part in (requirements_for(spec, k.ratio, k.cooling).model_dump_json(), repr(st), __version__,
+                     srmcore.__version__, f"goals={st.goals!r}"):
+            h.update(part.encode())
+            h.update(b"\0")
+        out.append(h.hexdigest())
+    return out
+
+
+def test_single_pulse_off_keeps_the_run_hash_and_on_changes_it():
+    off = StudySpec(**{**MAG.model_dump(), "goals": GoalSettings(stacks=3, single_pulse=False)})
+    on = StudySpec(**{**MAG.model_dump(), "goals": GoalSettings(stacks=3, single_pulse=True)})
+    assert repr(off.goals) == repr(MAG.goals) == "GoalSettings(stacks=3, couple='pareto', max_passes=4, n_angles=60)"
+    assert hashes(off) == hashes(MAG) == _recipe_hashes(MAG)
+    assert hashes(on) != hashes(MAG)
+    assert settings_for(on, 1).goals.single_pulse
+
+
+def test_single_pulse_needs_a_magnetic_only_study():
+    with pytest.raises(ValueError, match="single_pulse needs a magnetic-only study"):
+        StudySpec(**{**STUDY.model_dump(), "goals": GoalSettings(single_pulse=True)})
+    StudySpec(**{**STUDY.model_dump(), "goals": GoalSettings()})          # a rated study with goals stays allowed
+    s = StudySpec(**{**MAG.model_dump(), "goals": {"single_pulse": True}})
+    assert s.goals == GoalSettings(single_pulse=True) and not s.rate
+
+
+def test_design_line_carries_the_phase_overlap_and_the_single_pulse_rule():
+    from srmapp.study import goal_fields
+    assert goal_fields(None)["phases_on_base"] is None and goal_fields(None)["single_pulse"] is None
+    g = dataclasses.replace(_goals("c", 0, 0.05, 1.0), phases_on_base=1.25, phases_on_top=2.0, single_pulse=True)
+    f = goal_fields(g)
+    assert (f["phases_on_base"], f["phases_on_top"], f["single_pulse"]) == (1.25, 2.0, True)
+    assert goal_fields(dataclasses.replace(g, phases_on_top=math.nan))["phases_on_top"] is None
+
+
 def _goals(cid, k, stack, mass):
     return Goals(cid, k, stack, torque_base_nm=1.0 + k, power_top_w=700.0 + k, ripple_base=0.5, ripple_top=0.4,
                  ripple=0.5 - 0.1 * k, ripple_uncoupled=0.4, coupling_rel_base=-0.02, coupling_rel_top=-0.01,
@@ -85,6 +129,7 @@ def test_magnetic_only_run_writes_every_stack_and_no_rated_line(tmp_path, fake_s
     designs = [d for d in lines if d["kind"] == "design"]
     assert designs and not [d for d in lines if d["kind"] == "rated"]
     assert all(d["magnetic_only"] and not d["loss_only"] for d in designs)
+    assert all(d["single_pulse"] is False and d["phases_on_base"] is None for d in designs)   # NaN in the stand-in goals
     sections = {d["cross_section"] for d in designs}
     assert len(designs) == 3 * len(sections)
     for cs in sections:   # stacks 1 and 2 first, stack 0 last, with the time on stack 0 only
