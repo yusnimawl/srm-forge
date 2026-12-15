@@ -183,3 +183,67 @@ def test_coupled_meets_is_unknown_without_any_coupled_stroke():
         e = evaluate_with(goals=gl.GoalSettings(stacks=1))
     assert e.goals.coupling_from == "" and goal_fields(e.goals)["coupled_meets"] is None
     assert goal_fields(evaluate_with().goals)["coupled_meets"] is True
+
+
+def test_single_pulse_is_out_of_the_goal_settings_repr():
+    assert repr(gl.GoalSettings()) == "GoalSettings(stacks=5, couple='pareto', max_passes=4, n_angles=60)"
+    assert repr(gl.GoalSettings(single_pulse=True)) == repr(gl.GoalSettings())
+    assert gl.GoalSettings(single_pulse=True) != gl.GoalSettings()
+
+
+def test_phases_on_counts_the_phases_above_a_tenth_of_the_limit():
+    from types import SimpleNamespace
+    currents = np.array([[10.0, 0.0, 0.0], [10.0, 1.1, 0.0], [10.0, 0.9, 5.0], [0.0, 0.0, 0.0]])
+    assert gl.phases_on(SimpleNamespace(currents=currents), 10.0) == (1 + 2 + 2 + 0) / 4
+
+
+def test_goals_report_the_phase_overlap(plain):
+    e = evaluate_with()
+    g = e.goals
+    assert not g.single_pulse
+    q = e.design.machine.n_phases
+    for v in (g.phases_on_base, g.phases_on_top):
+        assert 0 < v <= q
+
+
+def _single_pulse_eval(**kw):
+    seen = []
+    real = gl.uncoupled_on_map
+
+    def spy(*a, **k):
+        seen.append(k.get("continuous", True))
+        return real(*a, **k)
+    with mock.patch("srmapp.goals.uncoupled_on_map", spy):
+        e = evaluate_with(goals=gl.GoalSettings(stacks=1, single_pulse=True), **kw)
+    return e, seen
+
+
+def test_single_pulse_goals_choose_single_pulses_everywhere():
+    e, seen = _single_pulse_eval()
+    assert seen and not any(seen)                     # every uncoupled goal stroke is a single pulse
+    assert e.goals.single_pulse
+    np.testing.assert_array_equal(e.envelope.torque, e.envelope.torque_single_pulse)
+    assert all(s.single_pulse or not s.feasible for s in e.scan)
+    both = evaluate_with()
+    by_turns = {(s.winding.turns, s.winding.paths): s for s in both.scan}
+    for s in e.scan:
+        assert s.power_ratio <= by_turns[(s.winding.turns, s.winding.paths)].power_ratio
+
+
+def test_single_pulse_uncoupled_stroke_starts_from_zero_flux():
+    from srmapp.drive.coupled import uncoupled_on_map, winding_map
+    e, _ = _single_pulse_eval()
+    req, w, ref = make_req(), e.winding, candidate().design
+    wm = winding_map(raw_map(stage1(req, make_8_6())), ref, w)
+    angles = gl.goal_angles(ref, 60)
+    got = [uncoupled_on_map(wm, ref.machine, req.bus_voltage_v, w.resistance, w.current, rpm, t, angles, continuous=False)
+           for _, rpm, t in gl.goal_points(req)]
+    assert any(u is not None for u in got)
+    assert all(u.first.psi_on == 0 for u in got if u is not None)
+
+
+def test_single_pulse_refuses_a_rated_evaluation():
+    stage = stage1(make_req(), make_8_6())
+    from srmapp.evaluate import evaluate_stage2
+    with pytest.raises(ValueError, match="single-pulse"):
+        evaluate_stage2(candidate(), make_req(), stage, thermal=True, goals=gl.GoalSettings(single_pulse=True))

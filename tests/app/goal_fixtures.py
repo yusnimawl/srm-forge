@@ -35,12 +35,12 @@ def candidate():
 def fake_coupled(factor=0.0, ripple_factor=1.0, unsettled=False, error=None, calls=None, fails=None):
     """A stand-in for `coupled_on_map`: the uncoupled stroke with its torque times 1 + factor. `error` is raised
     on every stack, or only on the stacks of the machines for which `fails(machine)` is true."""
-    def coupled(wm, m, bus, r, limit, rpm, t, solve, angles, *, allowance, max_passes):
+    def coupled(wm, m, bus, r, limit, rpm, t, solve, angles, *, allowance, max_passes, continuous=True):
         if calls is not None:
             calls.append((m.stack_length, rpm))
         if error is not None and (fails is None or fails(m)):
             raise error
-        u = gl.uncoupled_on_map(wm, m, bus, r, limit, rpm, t, angles, allowance=allowance)
+        u = gl.uncoupled_on_map(wm, m, bus, r, limit, rpm, t, angles, allowance=allowance, continuous=continuous)
         return SimpleNamespace(torque_uncoupled_nm=u.torque_nm, ripple_uncoupled=u.ripple,
                                torque_coupled_nm=u.torque_nm * (1 + factor), ripple_coupled=u.ripple * ripple_factor,
                                coupling_rel=factor, passes=2, last_change=0.001, unsettled=unsettled)
@@ -51,8 +51,9 @@ SCANS = {}
 
 
 def scan_once(result, machine, req, **kw):
-    """The winding scan, once per (stack, requirements): the goal tests vary only the coupled stand-in."""
-    key = (machine.stack_length, req.model_dump_json())
+    """The winding scan, once per (stack, requirements, single-pulse switch): the goal tests vary only the coupled
+    stand-in."""
+    key = (machine.stack_length, req.model_dump_json(), kw.get("continuous", True))
     if key not in SCANS:
         SCANS[key] = choose_turns(result, machine, req, **kw)
     return SCANS[key]
