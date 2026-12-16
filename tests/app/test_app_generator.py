@@ -149,3 +149,34 @@ def test_stack_solve_under_a_tight_limit_stays_within_it():
     cands, dropped = sample_candidates(_req(max_outer_diameter_m=0.2, max_length_m=0.05), 12, seed=0, stack_solve=True)
     assert all(active_length(c.design.machine) <= 0.05 + 1e-9 for c in cands)
     assert all(c.design.machine.stack_length > 0 for c in cands)
+
+
+def test_stack_solve_tops_at_the_bending_limit():
+    from srmapp.limits import bending_limit, bending_stack_top
+    req = _req(max_outer_diameter_m=0.2, max_speed_rpm=20000.0)
+    cands, _ = sample_candidates(req, 12, seed=0, stack_solve=True)
+    assert cands
+    cut = 0
+    for c in cands:
+        m = c.design.machine
+        full = 1.2 * m.stator_outer_diameter
+        if bending_stack_top(m, req, full) == 0.0:   # fails at every stack: kept at the top, the search rejects it
+            assert m.stack_length == pytest.approx(full)
+            continue
+        assert bending_limit(m, req).status == "pass"
+        if m.stack_length < full - 1e-9:
+            cut += 1
+        else:
+            assert m.stack_length == pytest.approx(full) and bending_stack_top(m, req, full) == pytest.approx(full)
+    assert cut > 0
+
+
+def test_bending_cap_keeps_the_drop_counts_and_can_be_left_out():
+    req = _req(max_outer_diameter_m=0.2, max_speed_rpm=20000.0)
+    capped, drops = sample_candidates(req, 30, seed=1, stack_solve=True)
+    plain, plain_drops = sample_candidates(req, 30, seed=1, stack_solve=True, bending_cap=False)
+    assert drops == plain_drops and drops["fit"] > 0
+    assert len(capped) == len(plain)
+    assert all(a.design.machine.stack_length <= b.design.machine.stack_length + 1e-15 for a, b in zip(capped, plain))
+    assert all(b.design.machine.stack_length == pytest.approx(1.2 * b.design.machine.stator_outer_diameter)
+               for b in plain)

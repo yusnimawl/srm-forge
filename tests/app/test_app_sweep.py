@@ -92,6 +92,14 @@ def test_one_stack_when_the_top_is_the_evaluated_stack():
     assert e.sweep == () and e.id == "c0-s0" and "stack sweep" not in e.error
 
 
+def test_the_sweep_stops_at_the_bending_limit():
+    top = make_8_6().stack_length + 0.01
+    with mock.patch("srmapp.evaluate.bending_stack_top", return_value=top) as bend:
+        e = _sweep(ALL)
+    assert bend.call_args.args[2] == pytest.approx(TOP)
+    assert _lines(e)[-1].goals.stack_m == pytest.approx(top)
+
+
 def test_before_coupling_front_keeps_the_trade_offs():
     # mass rises with torque along a sweep, so every stack is on the front; a heavier stack with less of
     # everything is not

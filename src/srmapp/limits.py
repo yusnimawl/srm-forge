@@ -19,6 +19,7 @@ from .requirements import Requirements
 # later step).
 SEARCH_REQUIRES_PASS = ("rotor_stress", "bending")
 BENDING_MARGIN = 1.3    # first bending speed over the top speed
+BENDING_STACK_TOL = 1e-6   # relative tolerance of `bending_stack_top`
 GAP_SHARE = 0.5         # largest air-gap closure at overspeed, as a share of the air gap
 
 
@@ -77,6 +78,27 @@ def bending_limit(machine: RadialSRMParams, req: Requirements) -> Limit:
         return Limit("bending", "fail", rpm, need, f"{note}; the bearing span {span * 1e3:.0f} mm is shorter than the "
                      f"stack with both end windings ({active_length(machine) * 1e3:.0f} mm)", caveat)
     return Limit("bending", "pass" if rpm >= need else "fail", rpm, need, note, caveat)
+
+
+def bending_stack_top(machine: RadialSRMParams, req: Requirements, top: float) -> float:
+    """The longest stack at most `top` whose bending limit does not fail. The first bending speed falls as the stack
+    grows (a longer bearing span and a heavier rotor), so the passing stacks run from zero up to one longest stack:
+    `top` itself when it passes or the check cannot run (no shaft data), 0.0 when no stack passes, else the boundary
+    found by bisection to `BENDING_STACK_TOL` x `top`, on the passing side."""
+    def passes(s: float) -> bool:
+        return bending_limit(machine.model_copy(update={"stack_length": s}), req).status != "fail"
+    if top <= 0 or passes(top):
+        return top
+    lo, hi = BENDING_STACK_TOL * top, top
+    if not passes(lo):
+        return 0.0
+    while hi - lo > BENDING_STACK_TOL * top:
+        mid = 0.5 * (lo + hi)
+        if passes(mid):
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def bearing_limit(req: Requirements) -> Limit:
