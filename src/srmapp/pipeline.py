@@ -54,6 +54,9 @@ class SearchSettings:
             raise ValueError("loss_only needs thermal=False")
         if self.rated_allowance < 0:
             raise ValueError("rated_allowance must not be negative")
+        if self.goals is not None and self.goals.single_pulse and (self.thermal or self.loss_only):
+            raise ValueError("a single-pulse search (goals.single_pulse) needs thermal=False and loss_only=False: the "
+                             "rating and the loss proxy keep continuous conduction")
 
     @property
     def stack_target(self) -> float | None:

@@ -99,6 +99,8 @@ On the five that settle, every pass is valid and within the current limit; the f
 
 Conclusion: less overlap avoids the breakdown (the coupling is -2 to -5 % and the joint model settles), but single pulses reach only 34 to 51 % of the asked torque at base speed and 10 to 17 % at top speed. These designs meet the requirement only in continuous conduction with full phase overlap, where cross-saturation is strong and the joint model (linearised at the uncoupled currents) is not usable. Owner choice pending: accept less torque, search for designs that meet the torque with little overlap, or build cross-saturation into the continuous-conduction model.
 
+Owner decision, 2026-12-15 20:49 WIB: search for designs that meet the torque with little overlap. Magnetic-only studies take `goals.single_pulse` (srmapp 0.24.0), which makes the winding scan, the envelope and the uncoupled goal strokes single pulses, and the lines report the phase overlap (`phases_on_base`, `phases_on_top`). Plan and checks: `docs/superpowers/plans/2026-12-15-single-pulse-search.md`.
+
 ## Results (rerun after PR #67)
 
 The script now lowers the asked torque in 1 % steps, down to 70 % of the required torque, until a stroke exists; "ask %" is the share it reached. Required (need) is the required shaft torque at that point: 43.21 N·m at base speed (30 kW at 6630 r/min) and 14.40 N·m at top speed (30 kW at 19 890 r/min). Torques in N·m: asked = need x ask %; uncoupled = the map's torque at the stroke angles, phases summed; coupled = with every phase excited at once. Ripple is peak-to-peak over mean, uncoupled / coupled. Irms is the phase RMS current, uncoupled / coupled.

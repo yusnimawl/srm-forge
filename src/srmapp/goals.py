@@ -9,7 +9,11 @@ solve) and then, on the stacks chosen for it, with every phase solved at once (`
 coupling of a point is reported as (coupled - uncoupled) / uncoupled mean shaft torque; the envelope torque at base and
 the envelope power at top are EM numbers, so they are scaled by the same change over the uncoupled EM torque (shaft
 plus the loss torque), `em_coupling` (C4). Under `couple = "pareto"` only the stacks on the cross-section's Pareto set before
-coupling get their own coupled strokes; the others carry the factor of the nearest coupled stack (C3)."""
+coupling get their own coupled strokes; the others carry the factor of the nearest coupled stack (C3).
+
+With `GoalSettings.single_pulse` the uncoupled strokes are single pulses (no continuous conduction), so the coupled
+check starts from a single pulse; the coupled passes are not restricted. Each goal point also reports the phase
+overlap of its uncoupled stroke (`phases_on`), for the report only."""
 from __future__ import annotations
 
 import math
@@ -46,18 +50,24 @@ SolveFactory = Callable[..., PhaseSolve]
 # Failures that are not the design's: they leave `stack_goals` instead of failing one goal point.
 PASS_THROUGH = (InterruptedError, MemoryError, BrokenProcessPool, WorkerCrashed)
 
+PHASES_ON_SHARE = 0.10   # a phase counts as on above this share of the winding current limit
+
 
 class GoalSettings(BaseModel):
     """How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),
     `couple` which of them get their own coupled strokes ("pareto": those on the cross-section's Pareto set before
     coupling; "all": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke
-    angles over one rotor pole pitch."""
+    angles over one rotor pole pitch. `single_pulse` makes every stroke the search chooses a single pulse: the
+    winding scan, the envelope, the stack solve and sweep, and the uncoupled goal strokes (the evaluation reads it
+    too). It is left out of the repr, so within one srmapp version a study without it hashes as it would without the
+    field (`study.run_hash` adds it when it is set)."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     stacks: int = Field(5, ge=1, le=10)
     couple: Literal["pareto", "all"] = "pareto"
     max_passes: int = Field(MAX_PASSES, ge=1, le=8)
     n_angles: int = Field(DEFAULT_STROKE_ANGLES, ge=8, le=360)
+    single_pulse: bool = Field(False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -91,7 +101,9 @@ class Goals:
     factor (base or top) between the cross-section's own coupled stacks, None with fewer than two.
     `i_ripple_limited_a` is the winding current the ripple rule left and `l_inc_min_h` the lowest incremental
     inductance it used. `meets` is the hard minimum on the coupled numbers; `reason` names its first failure;
-    `coupled_meets` is None where `meets` rests on uncoupled numbers only."""
+    `coupled_meets` is None where `meets` rests on uncoupled numbers only. `phases_on_base` and `phases_on_top` are
+    the phase overlap of the uncoupled stroke at each goal point (`phases_on`; NaN without a stroke), a report only;
+    `single_pulse` is the goal settings' rule the strokes were chosen under."""
     cross_section: str
     stack_index: int
     stack_m: float
@@ -115,6 +127,9 @@ class Goals:
     reason: str = ""
     points: tuple[PointGoal, ...] = ()
     note: str = ""
+    phases_on_base: float = _NAN
+    phases_on_top: float = _NAN
+    single_pulse: bool = False
 
     @property
     def coupled_meets(self) -> bool | None:
@@ -154,6 +169,12 @@ def stack_values(stacks: Sequence[float], top: float, n: int) -> list[float]:
             out.append(s)
     out[-1] = float(top)
     return out
+
+
+def phases_on(stroke: UncoupledStroke, current_limit: float) -> float:
+    """The mean over the stroke angles (one rotor pole pitch) of the number of phases whose current is above
+    `PHASES_ON_SHARE` x `current_limit` (A), from the uncoupled stroke's phase currents."""
+    return float(np.mean(np.sum(stroke.currents > PHASES_ON_SHARE * current_limit, axis=1)))
 
 
 def em_coupling(coupled_nm: float, uncoupled_nm: float, loss_nm: float) -> float:
@@ -206,6 +227,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
     fail."""
     stacks = [m.stack_length for m in machines]
     points = goal_points(req)
+    continuous = not settings.single_pulse
     angles = goal_angles(ref, settings.n_angles)
     static: list = []
 
@@ -228,7 +250,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
         wm = winding_map(raw, ref, w, m)
         wmaps.append(wm)
         got = {name: uncoupled_on_map(wm, m, req.bus_voltage_v, w.resistance, w.current, rpm, t, angles,
-                                      allowance=allowance) for name, rpm, t in points}
+                                      allowance=allowance, continuous=continuous) for name, rpm, t in points}
         unc.append(None if any(v is None for v in got.values()) else got)
     if settings.couple == "all":
         own = [k for k, (e, u) in enumerate(zip(evals, unc)) if e.feasible and u is not None]
@@ -243,7 +265,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
             u = unc[k][name]
             try:
                 c = coupled_on_map(wmaps[k], m, req.bus_voltage_v, w.resistance, w.current, rpm, t, solve, angles,
-                                   allowance=allowance, max_passes=settings.max_passes)
+                                   allowance=allowance, max_passes=settings.max_passes, continuous=continuous)
             except PASS_THROUGH:
                 raise
             except Exception as exc:  # one failed solve must not lose the cross-section
@@ -260,7 +282,7 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
               if len(own) > 1 else None)
     out = []
     for k, (e, m) in enumerate(zip(evals, machines)):
-        g = dict(cross_section=cross_section, stack_index=k, stack_m=m.stack_length)
+        g = dict(cross_section=cross_section, stack_index=k, stack_m=m.stack_length, single_pulse=settings.single_pulse)
         if unc[k] is None and wmaps[k] is None:
             out.append(Goals(**g, reason="" if e.status != "ok" or e.winding is None else "no stroke"))
             continue
@@ -270,11 +292,12 @@ def stack_goals(evals: Sequence[Evaluation], machines: Sequence[RadialSRMParams]
         if unc[k] is None:
             miss = next(name for name, rpm, t in points
                         if uncoupled_on_map(wmaps[k], m, req.bus_voltage_v, w.resistance, w.current, rpm, t, angles,
-                                            allowance=allowance) is None)
+                                            allowance=allowance, continuous=continuous) is None)
             out.append(Goals(**g, reason=f"no stroke at {miss}"))
             continue
         u = unc[k]
         ur = {p: u[p].ripple for p in POINTS}
+        g.update(phases_on_base=phases_on(u["base"], w.current), phases_on_top=phases_on(u["top"], w.current))
         note = ""
         if k in coupled:
             pts = coupled[k]

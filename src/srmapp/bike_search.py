@@ -30,6 +30,9 @@ class BikeSpec(BaseModel):
     settings: dict = {}
     loss_only: bool = False         # no rating in the search; the finalists are rated after each ratio
     finalists: int = Field(5, ge=1, le=10)   # per (ratio, cooling); not part of the run hash
+    # single pulses only (`GoalSettings.single_pulse`) for a magnetic-only study made from this spec: the web form's
+    # default for Single pulse only. The spec itself converts to a rated study, which keeps continuous conduction.
+    single_pulse: bool = False
 
     @field_validator("requirements")
     @classmethod

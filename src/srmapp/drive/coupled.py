@@ -133,9 +133,11 @@ def _phase_currents(traces, angles: np.ndarray, grid: np.ndarray, tau: float, q:
 
 def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
                      current_limit: float, rpm: float, required_nm: float, angles: np.ndarray, *,
-                     allowance: float = RATED_ALLOWANCE, n_theta: int = N_THETA) -> UncoupledStroke | None:
+                     allowance: float = RATED_ALLOWANCE, n_theta: int = N_THETA,
+                     continuous: bool = True) -> UncoupledStroke | None:
     """The uncoupled stroke at shaft torque `required_nm` (EM torque = required x (1 + `allowance`)) on the chosen
-    winding's map `result`, capped at `current_limit`; no field solve. None when no stroke reaches the EM torque."""
+    winding's map `result`, capped at `current_limit`; no field solve. None when no stroke reaches the EM torque.
+    With `continuous` False the stroke is a single pulse (`drive.envelope.min_copper_stroke`)."""
     if not required_nm > 0:
         raise ValueError(f"required torque {required_nm} N·m must be positive")
     angles = np.asarray(angles, dtype=float)
@@ -143,7 +145,8 @@ def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: f
     loss = required_nm * allowance
     em = required_nm + loss
     capped = capped_map(result, current_limit)
-    first: StrokeTrace | None = min_copper_stroke(capped, machine, bus_voltage, resistance, rpm, em, n_theta=n_theta)
+    first: StrokeTrace | None = min_copper_stroke(capped, machine, bus_voltage, resistance, rpm, em, n_theta=n_theta,
+                                                  continuous=continuous)
     if first is None:
         return None
     t = _tables(capped, tau, first.current_limit, n_theta)
@@ -155,7 +158,7 @@ def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: f
 def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
                    current_limit: float, rpm: float, required_nm: float, solve: PhaseSolve, angles: np.ndarray, *,
                    allowance: float = RATED_ALLOWANCE, tol: float = COUPLING_TOL, max_passes: int = MAX_PASSES,
-                   uncoupled_fe: bool = False, n_theta: int = N_THETA) -> CoupledStroke | None:
+                   uncoupled_fe: bool = False, n_theta: int = N_THETA, continuous: bool = True) -> CoupledStroke | None:
     """The coupled stroke on the chosen winding's map `result` (phase A excited, end winding included), with
     `solve` the all-phase solve in the same units (see `PhaseSolve`). `current_limit` is the winding's current limit
     (A, the map is capped there as the thermal rating caps it) and `angles` the stroke angles over one rotor pole
@@ -168,11 +171,12 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     `FLUX_TOL` of the pass's flux. The first pass settles on the change alone: its joint model already carries the
     solve's flux at these currents, and the flux residual it reports (the solve against the map) is the map's own
     error plus the mutual flux. A pass whose change is larger than the previous pass's takes half the step. None
-    when no stroke reaches the EM torque."""
+    when no stroke reaches the EM torque. `continuous` False starts from a single-pulse stroke (`uncoupled_on_map`);
+    the joint passes are not restricted."""
     if max_passes < 1:
         raise ValueError("max_passes must be at least 1")
     base = uncoupled_on_map(result, machine, bus_voltage, resistance, current_limit, rpm, required_nm, angles,
-                            allowance=allowance, n_theta=n_theta)
+                            allowance=allowance, n_theta=n_theta, continuous=continuous)
     if base is None:
         return None
     angles = base.angles

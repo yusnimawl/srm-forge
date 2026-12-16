@@ -72,6 +72,10 @@ The web app must run with at least 2 workers (`SRMWEB_WORKERS`). It refuses to s
 
 A study shares the machine with the web app. The service (`srm-web.service`) carries the memory limits (`MemoryHigh=20G`, `MemoryMax=24G`, `MemorySwapMax=4G`, `OOMPolicy=stop`). `MemoryHigh` slows the unit and takes back page cache first. The npz stroke cache fills page cache, which is reclaimable. The Server page (`/server`, `GET /api/monitor`) shows memory (anonymous and page cache apart), disk, lanes and sibling units. One OOM kill stops the whole web app, studies included.
 
+## Single pulse
+
+Since srmapp 0.24.0 a magnetic-only study can ask for single pulses only (`goals.single_pulse`, the Generate form's "Single pulse only" switch, on for the Bike preset). Every stroke the search chooses then has its flux back near zero before the same phase turns on again: the winding scan, the stack solve and sweep, and the uncoupled goal strokes. The coupled passes are not restricted, and an unsettled coupled stroke still makes the stack infeasible. A rated study refuses the switch, because the rating keeps continuous conduction. The bike spec's `single_pulse` key sets the form's default only; the CLI `run` makes a rated study and does not use it. Design lines carry `phases_on_base` and `phases_on_top`, the mean number of phases above 10 % of the winding current limit over one rotor pole pitch of the uncoupled stroke (a report, not a limit). The plan is `docs/superpowers/plans/2026-12-15-single-pulse-search.md`.
+
 ## CLI
 
 The CLI is an HTTP client of the web app. Run it from the repository root.

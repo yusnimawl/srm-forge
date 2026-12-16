@@ -34,6 +34,7 @@ const PRESET = {
   resolved_margin: 1.05,
   design_seconds: 768,
   rating_seconds: 9334,
+  single_pulse: true,
 }
 
 type Reply = (init?: RequestInit) => Promise<Response>
@@ -332,8 +333,26 @@ describe("StudyForm", () => {
     await submit()
     const body = post()!.body
     expect(body.rate).toBe(false)
-    expect(body.goals ?? null).toBeNull()   // null with rate false: the default goals
+    expect(body.goals).toEqual({ single_pulse: true })   // the preset starts single pulse; the server fills the rest
     expect(body.settings.j_limit).toBe(12.5e6)
+  })
+
+  it("starts single pulse only for the Bike preset and sends no goals when it is switched off", async () => {
+    routes["POST /api/studies"] = () => json(201, { study_id: "s1", job_id: "j1" })
+    await mount({ magnetic: true })
+    expect($("single-pulse").checked).toBe(true)
+    expect($("single-pulse").labels![0].textContent).toContain("Single pulse only")
+    await setValue($("j-limit"), "20")
+    await click($("single-pulse"))
+    expect($("single-pulse").checked).toBe(false)
+    await submit()
+    expect(post()!.body.rate).toBe(false)
+    expect(post()!.body.goals ?? null).toBeNull()   // null with rate false: the default goals
+  })
+
+  it("hides single pulse only for a rated study", async () => {
+    await mount()
+    expect($("single-pulse")).toBeNull()
   })
 
   it("names the finalists, counts no rating in the estimate and goes back to the rated form when switched off", async () => {

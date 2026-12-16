@@ -83,3 +83,30 @@ describe("magnetic only", () => {
     expect(checkForm({ ...v, magneticOnly: false }).jLimit).toBeUndefined()
   })
 })
+
+describe("single pulse only", () => {
+  const spec = bikeToStudy(BIKE, "full")
+  const magnetic = (v: ReturnType<typeof specToForm>) => ({ ...v, magneticOnly: true, jLimit: "15" })
+  it("is on with the preset default or a spec whose goals ask for it", () => {
+    expect(BIKE.single_pulse).toBe(true)   // the bike spec's default for the switch
+    expect(specToForm(spec, 1.232).singlePulse).toBe(false)
+    expect(specToForm(spec, 1.232, true, true).singlePulse).toBe(true)
+    const goals = { stacks: 5, couple: "pareto", max_passes: 4, n_angles: 60, single_pulse: true } as NonNullable<typeof spec.goals>
+    expect(specToForm({ ...spec, rate: false, goals }, 1.232).singlePulse).toBe(true)
+  })
+  it("sends goals.single_pulse with magnetic only and leaves the goals as they were without it", () => {
+    const v = specToForm(spec, 1.232, true, true)
+    const on = formToSpec(magnetic(v), spec, 1.232)
+    expect(on.rate).toBe(false)
+    expect(on.goals).toEqual({ single_pulse: true })   // the server fills the other goal settings
+    const off = formToSpec(magnetic({ ...v, singlePulse: false }), spec, 1.232)
+    expect(off).not.toHaveProperty("goals")
+    // a rated study never carries it, even from a base that asked for it
+    const goals = { stacks: 3, couple: "all", max_passes: 4, n_angles: 60, single_pulse: true } as NonNullable<typeof spec.goals>
+    const rated = formToSpec({ ...v, magneticOnly: false }, { ...spec, goals }, 1.232)
+    expect(rated.rate).toBe(true)
+    expect(rated.goals).toEqual({ stacks: 3, couple: "all", max_passes: 4, n_angles: 60 })
+    expect(formToSpec(magnetic(v), { ...spec, goals: { ...goals, single_pulse: false } }, 1.232).goals)
+      .toEqual({ stacks: 3, couple: "all", max_passes: 4, n_angles: 60, single_pulse: true })
+  })
+})

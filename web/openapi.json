@@ -2269,6 +2269,28 @@
             ],
             "title": "Od M"
           },
+          "phases_on_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases On Base"
+          },
+          "phases_on_top": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases On Top"
+          },
           "pole_set": {
             "anyOf": [
               {
@@ -2455,6 +2477,17 @@
               }
             ],
             "title": "Seed"
+          },
+          "single_pulse": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Single Pulse"
           },
           "srmapp_version": {
             "anyOf": [
@@ -3954,7 +3987,7 @@
       },
       "GoalSettings": {
         "additionalProperties": false,
-        "description": "How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),\n`couple` which of them get their own coupled strokes (\"pareto\": those on the cross-section's Pareto set before\ncoupling; \"all\": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke\nangles over one rotor pole pitch.",
+        "description": "How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),\n`couple` which of them get their own coupled strokes (\"pareto\": those on the cross-section's Pareto set before\ncoupling; \"all\": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke\nangles over one rotor pole pitch. `single_pulse` makes every stroke the search chooses a single pulse: the\nwinding scan, the envelope, the stack solve and sweep, and the uncoupled goal strokes (the evaluation reads it\ntoo). It is left out of the repr, so within one srmapp version a study without it hashes as it would without the\nfield (`study.run_hash` adds it when it is set).",
         "properties": {
           "couple": {
             "default": "pareto",
@@ -3978,6 +4011,11 @@
             "minimum": 8.0,
             "title": "N Angles",
             "type": "integer"
+          },
+          "single_pulse": {
+            "default": false,
+            "title": "Single Pulse",
+            "type": "boolean"
           },
           "stacks": {
             "default": 5,
@@ -8244,6 +8282,11 @@
             "title": "Resolved Margin",
             "type": "number"
           },
+          "single_pulse": {
+            "default": false,
+            "title": "Single Pulse",
+            "type": "boolean"
+          },
           "spec": {
             "$ref": "#/components/schemas/StudySpec"
           },
@@ -8264,7 +8307,7 @@
       },
       "StudySpec": {
         "additionalProperties": false,
-        "description": "What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,\nand the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a\nmagnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over\nthe Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep.",
+        "description": "What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,\nand the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a\nmagnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over\nthe Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep;\n`goals.single_pulse` (magnetic only) makes every stroke the search chooses a single pulse.",
         "properties": {
           "coolings": {
             "additionalProperties": {
@@ -9432,7 +9475,7 @@
   },
   "info": {
     "title": "srmweb",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "openapi": "3.1.0",
   "paths": {

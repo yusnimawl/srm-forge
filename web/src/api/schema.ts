@@ -1823,6 +1823,10 @@ export interface components {
             not_run_limits?: string[] | null;
             /** Od M */
             od_m?: number | null;
+            /** Phases On Base */
+            phases_on_base?: number | null;
+            /** Phases On Top */
+            phases_on_top?: number | null;
             /** Pole Set */
             pole_set?: string | null;
             /** Power Ratio */
@@ -1857,6 +1861,8 @@ export interface components {
             seconds?: number | null;
             /** Seed */
             seed?: number | null;
+            /** Single Pulse */
+            single_pulse?: boolean | null;
             /** Srmapp Version */
             srmapp_version?: string | null;
             /** Srmcore Version */
@@ -2244,7 +2250,10 @@ export interface components {
          * @description How a study computes the stage-2 goals: `stacks` swept stacks per cross-section (1: the solved stack only),
          *     `couple` which of them get their own coupled strokes ("pareto": those on the cross-section's Pareto set before
          *     coupling; "all": every EM-feasible stack), `max_passes` all-phase solves per coupled stroke and `n_angles` stroke
-         *     angles over one rotor pole pitch.
+         *     angles over one rotor pole pitch. `single_pulse` makes every stroke the search chooses a single pulse: the
+         *     winding scan, the envelope, the stack solve and sweep, and the uncoupled goal strokes (the evaluation reads it
+         *     too). It is left out of the repr, so within one srmapp version a study without it hashes as it would without the
+         *     field (`study.run_hash` adds it when it is set).
          */
         GoalSettings: {
             /**
@@ -2263,6 +2272,11 @@ export interface components {
              * @default 60
              */
             n_angles: number;
+            /**
+             * Single Pulse
+             * @default false
+             */
+            single_pulse: boolean;
             /**
              * Stacks
              * @default 5
@@ -3855,6 +3869,11 @@ export interface components {
             rating_seconds: number;
             /** Resolved Margin */
             resolved_margin: number;
+            /**
+             * Single Pulse
+             * @default false
+             */
+            single_pulse: boolean;
             spec: components["schemas"]["StudySpec"];
             /** Stack Target */
             stack_target: number;
@@ -3864,7 +3883,8 @@ export interface components {
          * @description What a study runs: requirements, the speed sweep (or one speed in `requirements`), the coolings and seeds,
          *     and the search settings. A rated study (`rate`, the default) is a loss-only search whose finalists are rated; a
          *     magnetic-only study (`rate` False) runs the search with no thermal number at all, and its finalists, spread over
-         *     the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep.
+         *     the Pareto front of the four goals, stay unrated. `goals` adds the stage-2 goal values and the stack sweep;
+         *     `goals.single_pulse` (magnetic only) makes every stroke the search chooses a single pulse.
          */
         StudySpec: {
             /** Coolings */

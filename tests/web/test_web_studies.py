@@ -141,11 +141,12 @@ def test_design_line_out_carries_goal_fields(client, study_with_lines):
     sid = study_with_lines
     goals = dict(magnetic_only=True, cross_section="g", stack_index=1, torque_base_nm=2.5, power_top_w=700.0,
                  ripple=0.4, coupling_rel_base=-0.03, coupling_from="s0", coupled_meets=False,
-                 goals_reason="coupled torque", backfilled=True)
+                 goals_reason="coupled torque", backfilled=True, phases_on_base=1.5, phases_on_top=2.25, single_pulse=True)
     _write(_study(client, sid), [{**_line(SPEC, 1.0, "jacket", 1, "g-s1"), **goals}])
     last = client.get(f"/api/studies/{sid}/designs").json()[-1]
     assert {k: last[k] for k in goals} == goals
-    assert client.get(f"/api/studies/{sid}/designs").json()[0]["ripple"] is None
+    first = client.get(f"/api/studies/{sid}/designs").json()[0]
+    assert first["ripple"] is None and first["phases_on_base"] is None and first["single_pulse"] is None
 
 
 def test_designs_route_ignores_torn_tail(client, study_with_lines):
@@ -271,6 +272,16 @@ def test_bike_preset(client):
     assert r["spec"]["speed"]["ratios"] == [8, 12, 15]
     assert r["stack_target"] == pytest.approx(1.232) and r["resolved_margin"] == pytest.approx(1.05)
     assert r["design_seconds"] is None and r["rating_seconds"] > 0
+    assert r["single_pulse"] is True and r["spec"].get("goals") is None   # a form default: the spec stays rated
+
+
+def test_single_pulse_study_needs_magnetic_only(client):
+    goals = {"single_pulse": True}
+    r = client.post("/api/studies", json={**SPEC, "goals": goals})
+    assert r.status_code == 422 and "magnetic-only" in r.text
+    mag = {**SPEC, "rate": False, "goals": goals, "settings": {**SPEC["settings"], "j_limit": 20e6}}
+    sid = _created(client, mag)
+    assert client.get(f"/api/studies/{sid}").json()["spec"]["goals"]["single_pulse"] is True
 
 
 def test_study_cache_size_and_clear(make, gate, tmp_path):

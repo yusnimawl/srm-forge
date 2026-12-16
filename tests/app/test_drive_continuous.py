@@ -151,7 +151,7 @@ MAP = synthetic_map(n_angles=24)
 ENV_SPEEDS = np.array([100.0, 1500.0, 6000.0, 12000.0, 40000.0])
 
 
-def _single_pulse(t, omega, volts, r, on, off):
+def _single_pulse(t, omega, volts, r, on, off, offset=None, continuous=True):
     return (*drive._simulate(t, omega, volts, r, on, off), np.zeros(on.size))
 
 
@@ -224,3 +224,48 @@ def test_refine_bracket_from_zero(monkeypatch):
     top = float(MAP.currents[-1])
     assert seen[:8] == pytest.approx([k / 8 * top for k in range(1, 9)])
     assert seen[8:] == pytest.approx([j / drive.N_REFINE * top / 8 for j in range(1, drive.N_REFINE)])
+
+
+@pytest.mark.parametrize("rpm, volts", CASES + [(40000.0, 100.0)])
+def test_strokes_without_continuous_are_simulate(tables, pairs, rpm, volts):
+    on, off = pairs
+    omega = _omega(rpm)
+    got = drive._strokes(tables, omega, volts, R, on, off, continuous=False)
+    want = drive._simulate(tables, omega, volts, R, on, off)
+    for a, b in zip(got[:4], want):
+        np.testing.assert_array_equal(a, b)
+    assert not got[4].any()
+
+
+@pytest.mark.parametrize("volts", [400.0, 100.0])
+@pytest.mark.parametrize("rms", [None, 10.0])
+def test_envelope_without_continuous_is_the_single_pulse_torque(volts, rms):
+    full = drive.envelope(MAP, MACHINE, volts, 0.1, ENV_SPEEDS, rms_limit=rms)
+    pulse = drive.envelope(MAP, MACHINE, volts, 0.1, ENV_SPEEDS, rms_limit=rms, continuous=False)
+    np.testing.assert_array_equal(pulse.torque, full.torque_single_pulse)      # exactly, the same stroke pass
+    np.testing.assert_array_equal(pulse.torque_single_pulse, pulse.torque)
+    on = pulse.torque > 0
+    assert not np.all(pulse.waveforms.current[on] > 0, axis=1).any()          # every chosen phase current returns to 0
+    if volts == 100.0 and rms is None:
+        assert pulse.torque[-1] < full.torque[-1]          # 40 000 r/min needs continuous conduction for the full torque
+
+
+def test_envelope_default_is_continuous():
+    a = drive.envelope(MAP, MACHINE, 100.0, 0.1, ENV_SPEEDS)
+    b = drive.envelope(MAP, MACHINE, 100.0, 0.1, ENV_SPEEDS, continuous=True)
+    for f in ("torque", "power", "copper_loss", "theta_on", "theta_off", "work_torque", "work_loop", "i_rms",
+              "line_mean", "line_rms", "torque_single_pulse"):
+        np.testing.assert_array_equal(getattr(a, f), getattr(b, f))
+
+
+@pytest.mark.parametrize("rpm, share", [(1500.0, 0.5), (12000.0, 0.8), (40000.0, 0.3), (40000.0, 0.95)])
+def test_min_copper_stroke_without_continuous_is_a_single_pulse(rpm, share):
+    volts = 100.0
+    top = drive.envelope(MAP, MACHINE, volts, 0.1, [rpm]).torque[0]
+    pulse_top = drive.envelope(MAP, MACHINE, volts, 0.1, [rpm], continuous=False).torque[0]
+    s = drive.min_copper_stroke(MAP, MACHINE, volts, 0.1, rpm, share * top, continuous=False)
+    if share * top > pulse_top:
+        assert s is None
+        return
+    assert s is not None and s.psi_on == 0 and s.valid and s.torque_avg >= share * top
+    assert np.min(s.current) <= 1e-9 * s.current_limit   # the current returns to zero within the period

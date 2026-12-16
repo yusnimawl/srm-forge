@@ -214,9 +214,15 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     (`goals.stack_goals`, coupled numbers at the two goal points) and is infeasible below their hard minimum; its id
     becomes `<candidate id>-s0`, and the other swept stacks (`GoalSettings.stacks`, from the evaluated stack to
     `generator.stack_top`) come back in `Evaluation.sweep` as `<candidate id>-s<k>`. `coupled_solve` replaces the
-    all-phase solve (`drive.coupled.fe_solve`) in tests."""
+    all-phase solve (`drive.coupled.fe_solve`) in tests. With `goals.single_pulse` every stroke the evaluation
+    chooses is a single pulse: the winding scan, the stack solve, the stack sweep and every envelope; a rated
+    evaluation (`thermal`) is refused then, since the rating keeps continuous conduction."""
     if loss_only and thermal:
         raise ValueError("loss_only needs thermal=False")
+    continuous = not (goals is not None and goals.single_pulse)
+    if (thermal or loss_only) and not continuous:
+        raise ValueError("a single-pulse search (goals.single_pulse) needs thermal=False and loss_only=False: the "
+                         "rating and the loss proxy keep continuous conduction")
     if stack_m is not None and stack_target is not None:
         raise ValueError("stack_m and stack_target exclude each other")
     design = candidate.design
@@ -247,7 +253,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     def scan(m, r):
         return choose_turns(r, m, req, j_peak=j_peak, j_limit=j_limit, j_peak_max=cap,
                             margin=margin, max_turns=max_turns, only=only, workers=scan_workers,
-                            progress=scan_progress, cancel=cancel)
+                            progress=scan_progress, cancel=cancel, continuous=continuous)
     notes = []
     ref, raw_machine, base_stage = design, machine, stage
     scans = {}
@@ -283,7 +289,8 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
         return _failed(candidate, stage, type(exc).__name__, str(exc), j_limit)
     finish = dict(req=req, cap=cap, j_limit=j_limit, j_peak=j_peak, max_turns=max_turns, thermal=thermal,
                   loss_only=loss_only, n_speeds=n_speeds, solver=solver, workers=workers, cache_dir=cache_dir,
-                  cancel=cancel, thermal_progress=thermal_progress, fields_out=fields_out, rate_failed=rate_failed)
+                  cancel=cancel, thermal_progress=thermal_progress, fields_out=fields_out, rate_failed=rate_failed,
+                  continuous=continuous)
     stacks = [machine.stack_length]
     if goals is not None:
         stacks = stack_values(stacks, stack_top(raw_machine, req.max_length_m), goals.stacks)
@@ -336,9 +343,10 @@ def _with_goals(e: Evaluation, g: Goals) -> Evaluation:
 def _finish(candidate: Candidate, stage: Stage1, design: Design, machine, result, l_end: float, choice, notes: list,
             *, req: Requirements, cap: float, j_limit: float, j_peak: float, max_turns: int, thermal: bool,
             loss_only: bool, n_speeds: int, solver: str, workers, cache_dir, cancel, thermal_progress, fields_out,
-            rate_failed: bool) -> Evaluation:
+            rate_failed: bool, continuous: bool = True) -> Evaluation:
     """The evaluation of `candidate` at `machine` (reference turns, the evaluated stack) from its winding choice:
-    the loss proxy or the thermal checks and rating, the notes, the limits and the metrics."""
+    the loss proxy or the thermal checks and rating, the notes, the limits and the metrics. `continuous` False takes
+    single-pulse envelopes only (`turns.choose_turns`)."""
     if choice.point is None:
         cap_text = f" ({peak_cap_text(cap)})" if req.wire_mode and math.isfinite(cap) else ""
         return _failed(candidate, stage, "no_winding",
@@ -353,7 +361,7 @@ def _finish(candidate: Candidate, stage: Stage1, design: Design, machine, result
             from . import thermal as th   # thermal imports this module
             first = _torque_first(choice.ranked)[0]   # the winding the rating tries first
             if first is not point:
-                point, env = first, _envelope(result, machine, req, first.winding, speed_grid(req), j_limit)
+                point, env = first, _envelope(result, machine, req, first.winding, speed_grid(req), j_limit, continuous)
             try:
                 ctx = th.thermal_context(req, design, result, point.winding, solver=solver, workers=workers,
                                          cache_dir=cache_dir, cancel=cancel)
@@ -410,7 +418,7 @@ def _finish(candidate: Candidate, stage: Stage1, design: Design, machine, result
                         held = check
                         point, rating = cand, th.rate_context(ctx, n_speeds=n_speeds, progress=thermal_progress,
                                                            fields_out=fields_out)
-                        env = _envelope(result, machine, req, cand.winding, speed_grid(req), j_limit)
+                        env = _envelope(result, machine, req, cand.winding, speed_grid(req), j_limit, continuous)
                         worst = th.check_requirement(ctx, n_speeds, rows=frozenset(ROWS))
                         notes.append(_stack_note(check, worst))
                         break
@@ -421,7 +429,7 @@ def _finish(candidate: Candidate, stage: Stage1, design: Design, machine, result
                         return _failed(candidate, stage, "cancelled", "thermal check cancelled", j_limit)
                 else:
                     feasible, held, point = False, first, checks[0]   # the winding the note and a failed rating describe
-                    env = _envelope(result, machine, req, point.winding, speed_grid(req), j_limit)
+                    env = _envelope(result, machine, req, point.winding, speed_grid(req), j_limit, continuous)
                     left = (f"; checked {len(checks)} of {len(choice.ranked)} EM-feasible windings"
                             if len(choice.ranked) > len(checks) else "")
                     notes.append(f"no winding holds the rated hot-spot limit (statistical stack; best winding: {first.rpm:.0f} rpm, "
