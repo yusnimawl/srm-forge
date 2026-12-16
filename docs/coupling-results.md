@@ -214,3 +214,17 @@ Same settings as D but ratio 12 (top speed 15 912 r/min, base 10 343 r/min) and 
 None feasible and none got goal values (every goal point had no stroke at base or at top), so no coupled numbers exist. The bending cut works: no final stack fails bending, and no candidate was rejected for bending in seeds 2 and 3. In seed 3 power at top fell as the stack grew (1.085 at 126 mm, 1.067 at 152 mm).
 
 Reading: D and E together put a ceiling of about 1.09 to 1.10 on power at top for single-pulse aluminium 8/6 designs, at ratio 15 and 12 and at every stack length. Lowering the top speed by 20 % did not raise it, so top speed, length and bending are not the limit. The runner's reading (not checked by a run) is that the single pulse cannot build current fast enough at top speed on the 300 V bus. Next levers, all owner calls: a check study at the 355 V boost voltage, allowing some phase overlap (the coupling numbers then become unreliable again), or a higher RMS cap once slot oil cooling is modelled.
+
+### Single-pulse study F (2026-12-16, 21:51 to about 22:20 WIB)
+
+Owner decision 2026-12-16 ("Check at 355 V"): study E repeated with the bus voltage at 355 V instead of 300 V. Nothing else changed: the runner read each stored spec back against E's, and only the name and `bus_voltage_v` differ (max bus 420 V and the boost entry unchanged, so the ripple limit and winding currents are the same as in E). The maps were cached from E, so the three seeds took about 30 min together (64 stacks). Summaries in `runs/single-pulse-al/F-seedN-summary.md` on the runner (not committed).
+
+| Seed | E best (300 V): torque at base / power at top | F best (355 V): torque at base / power at top | Change in power at top | Binds |
+|---|---|---|---|---|
+| 1 | 1.085 / 1.068 | 1.343 / 1.083 | +0.015 | power at top |
+| 2 | 1.261 / 1.087 | 1.427 / 1.097 | +0.011 | power at top |
+| 3 | 1.289 / 1.085 | 1.370 / 1.109 | +0.024 | power at top |
+
+None feasible and none got goal values, so no coupled numbers exist. Best overall: seed 3, 15aa172262e9-s0, 8/6, 8.4 kg, 148 mm stack, 53 turns on 2 paths, 117 A, worst ratio 1.109. In seed 3, 29 of 32 stacks reach 1.0 and 27 stop on "no stroke at top". Every final stack passes bending. At 355 V the best designs of seeds 1 and 2 use one path with about 20 turns (seed 1 needed 2 paths at 300 V).
+
+Reading: an 18 % higher bus voltage moves power at top by only 0.01 to 0.02, so the bus voltage is not the limit. D, E and F have tried the length limit, the top speed and the bus voltage; none lifts power at top past about 1.11. The levers left are the shared current caps (170 A device peak with its ripple limit, j_limit 2.0e7 A/m²); not yet tested by a run. Proposed next (owner call): a diagnostic study with both caps lifted (250 A, 30 A/mm²) to see whether they bind, before new cap values are chosen.
