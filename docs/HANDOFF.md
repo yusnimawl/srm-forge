@@ -215,7 +215,7 @@ Status 2026-12-15: the owner chose to search low-overlap designs. The rule is pu
 
 1. Done 2026-12-16: #69 merged, report `docs/reports/single-pulse-search.md`.
 2. Done 2026-12-16: studies A (base share 0.5), B (0.65) and C (0.65, no length limit), 12 designs each: none feasible; best 1.046, 1.081 and 1.054 against the 1.12 needed. Bending, not the length limit, held them back (`docs/coupling-results.md`, "Single-pulse studies A to C"). PR #70 (srmapp 0.25.0) stops the stack at the bending limit.
-3. Done 2026-12-16: study D (base share 0.65, seeds 1 to 3, 180 candidates, srmapp 0.24.0): none feasible; best 1.102 (8/6, 15.9 kg, 140 mm). Power at top speed binds (1.06 to 1.10 on every stack), torque at base passes. Study E (same at ratio 12, srmapp 0.25.0) sent to the runner 2026-12-16.
+3. Done 2026-12-16: study D (base share 0.65, seeds 1 to 3, 180 candidates, srmapp 0.24.0): none feasible; best 1.102 (8/6, 15.9 kg, 140 mm). Power at top speed binds (1.06 to 1.10 on every stack), torque at base passes. Study E (same at ratio 12, srmapp 0.25.0) done 2026-12-16: none feasible; best 1.087 (8/6, 13.3 kg, 150 mm); power at top binds again (1.06 to 1.09), so lowering top speed does not lift it (`docs/coupling-results.md`). Next lever is an owner call: a check at 355 V, phase overlap, or a higher RMS cap.
 4. If no design passes, the open levers are the RMS cap (it alone limits 22 of the 35 probe lines), the winding polarity pattern (`docs/coupling-results.md`, diagnostic) and the bending span placeholder (15 mm per side, Dunkerley; a shaft and bearing model would replace it). Bring them to the owner.
 
 Done when: a study with the rule has a feasible design whose coupled strokes settle, or the owner decides on the levers.

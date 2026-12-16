@@ -196,3 +196,21 @@ Same settings as B (aluminium, base share 0.65, ratio 15, 180 mm length limit, s
 Best overall: 02c569ecdd6e-s3, 8/6, 15.9 kg, 140 mm stack, 168 mm total, bending margin 1.80. Torque at base 1.30 to 1.41 on all five stacks (above 1.232 from 115 mm); power at top 1.06 to 1.10 on all five, with no stroke at top speed for the goal check. 79efb9466da0 behaves the same (torque at base 1.16 to 1.41 over 104 to 150 mm, power at top 1.05 to 1.08). None got goal values, so no coupled numbers exist.
 
 Reading: at ratio 15 the single-pulse 8/6 designs are limited by power at top speed (19 890 r/min), not by torque, length or bending; a longer stack does not move it. Next: the same study at ratio 12 (study E, srmapp 0.25.0). Other levers for top-speed power are the bus voltage and the pulse width; they are owner calls.
+
+### Single-pulse study E (2026-12-16, 19:16 to 21:49 WIB)
+
+Same settings as D but ratio 12 (top speed 15 912 r/min, base 10 343 r/min) and srmapp 0.25.0 (stack solve and sweep stop at the bending limit): aluminium, base share 0.65, 180 mm length limit, j_limit 2.0e7, 170 A, seeds 1, 2 and 3 with 60 candidates each (180 candidates, 44 stacks evaluated). Studies 1e3540aa (seed 1), 53cc382a (seed 2), f867b220 (seed 3). Summaries in `runs/single-pulse-al/E-seedN-summary.md` on the runner (not committed).
+
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| Stacks evaluated | 12 | 16 | 16 |
+| Reach 1.0 / 1.12 | 1 / 0 | 5 / 0 | 8 / 0 |
+| Best design | c4523d032817-s0, 8/6, 18.7 kg | 27b6c1e1425d-s4, 8/6, 13.3 kg, 150 mm | 41a4f4bf4f88-s1, 8/6, 14.4 kg |
+| Torque ratio at base | 1.085 | 1.261 | 1.289 |
+| Power ratio at top | 1.068 | 1.087 | 1.085 |
+| Binds | power at top | power at top | power at top |
+| Final stack fails bending | 0 | 0 | 0 |
+
+None feasible and none got goal values (every goal point had no stroke at base or at top), so no coupled numbers exist. The bending cut works: no final stack fails bending, and no candidate was rejected for bending in seeds 2 and 3. In seed 3 power at top fell as the stack grew (1.085 at 126 mm, 1.067 at 152 mm).
+
+Reading: D and E together put a ceiling of about 1.09 to 1.10 on power at top for single-pulse aluminium 8/6 designs, at ratio 15 and 12 and at every stack length. Lowering the top speed by 20 % did not raise it, so top speed, length and bending are not the limit. The runner's reading (not checked by a run) is that the single pulse cannot build current fast enough at top speed on the 300 V bus. Next levers, all owner calls: a check study at the 355 V boost voltage, allowing some phase overlap (the coupling numbers then become unreliable again), or a higher RMS cap once slot oil cooling is modelled.
