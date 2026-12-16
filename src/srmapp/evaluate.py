@@ -26,7 +26,7 @@ from . import __version__
 from .cooling import MissingCoolingData, ROWS, STACK_RULE, TORQUE_FLOOR
 from .curves import MapCurves, map_curves
 from .drive.envelope import Envelope
-from .limits import Limit, gap_limit, hard_limits
+from .limits import Limit, bending_stack_top, gap_limit, hard_limits
 from .requirements import Requirements
 from .sizing.estimates import active_length, active_mass, active_volume, J_LIMIT, J_PEAK, J_PEAK_SCREEN, coil_side_area, peak_cap_text
 from .sizing.generator import Candidate, stack_top
@@ -213,7 +213,7 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
     status `MAP_MISSING` when it is not there. With `goals` the evaluation carries the stage-2 goal values
     (`goals.stack_goals`, coupled numbers at the two goal points) and is infeasible below their hard minimum; its id
     becomes `<candidate id>-s0`, and the other swept stacks (`GoalSettings.stacks`, from the evaluated stack to
-    `generator.stack_top`) come back in `Evaluation.sweep` as `<candidate id>-s<k>`. `coupled_solve` replaces the
+    `generator.stack_top`, cut to the longest stack that passes the bending limit, `limits.bending_stack_top`) come back in `Evaluation.sweep` as `<candidate id>-s<k>`. `coupled_solve` replaces the
     all-phase solve (`drive.coupled.fe_solve`) in tests. With `goals.single_pulse` every stroke the evaluation
     chooses is a single pulse: the winding scan, the stack solve, the stack sweep and every envelope; a rated
     evaluation (`thermal`) is refused then, since the rating keeps continuous conduction."""
@@ -293,7 +293,9 @@ def evaluate_stage2(candidate: Candidate, req: Requirements, stage: Stage1, *, g
                   continuous=continuous)
     stacks = [machine.stack_length]
     if goals is not None:
-        stacks = stack_values(stacks, stack_top(raw_machine, req.max_length_m), goals.stacks)
+        if goals.stacks > 1:
+            top = stack_top(raw_machine, req.max_length_m)
+            stacks = stack_values(stacks, bending_stack_top(raw_machine, req, top), goals.stacks)
         if len(stacks) > 1:
             notes.append(f"stack sweep 1 of {len(stacks)}: {machine.stack_length * 1e3:.1f} mm")
     first = _finish(candidate, stage, design, machine, result, l_end, choice, notes, **finish)

@@ -14,6 +14,7 @@ from srmcore.model.validator import require_valid
 from srmcore.post.rotor_stress import pole_half_width
 from srmcore.topology.radial import build_outline
 
+from ..limits import bending_stack_top
 from ..requirements import Requirements
 from .estimates import active_length
 
@@ -79,20 +80,25 @@ def _stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
 
 def stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
     """The longest stack a design of this cross-section may have: 1.2 x outer diameter, or less so that stack plus both
-    end windings stay within `max_length` (the top of the stack range of `sample_candidates`)."""
+    end windings stay within `max_length` (the top of the stack range of `sample_candidates`; a stack-solve candidate
+    is cut further to the bending limit)."""
     return _stack_top(machine.model_copy(update={"stack_length": 1.2 * machine.stator_outer_diameter}), max_length)
 
 
 def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POLE_SETS,
                       materials: RegionMaterials = RegionMaterials(),
-                      preset: Literal["screening", "full"] = "full", stack_solve: bool = False) -> tuple[list[Candidate], dict[str, int]]:
+                      preset: Literal["screening", "full"] = "full", stack_solve: bool = False,
+                      bending_cap: bool = True) -> tuple[list[Candidate], dict[str, int]]:
     """About `n` valid designs, split evenly over `pole_sets`, built from `materials` with the stator
     material's lamination thickness, meshed at `preset`. Designs the validator or the topology fit
     check rejects are dropped and counted (a total length above `req.max_length_m` too, under "length"); a pole set that cannot yield its share simply contributes fewer,
     so the result may hold fewer than `n` designs. An empty `pole_sets` gives no candidates. With
     `req.max_length_m` set the stack range tops at it and every candidate's `active_length` is within it.
     With `stack_solve` no stack is sampled: every candidate carries the top of the range, min(1.2 x outer diameter,
-    `req.max_length_m` minus both end windings), and a lamination whose end windings alone reach the limit counts under "length"."""
+    `req.max_length_m` minus both end windings, the longest stack that passes the bending limit
+    (`limits.bending_stack_top`; ignored when no stack passes, and left out with `bending_cap` False, as srmapp
+    before 0.25.0 sampled them)), and a lamination whose end windings alone reach the
+    length limit counts under "length"."""
     d_hi = req.max_outer_diameter_m or DEFAULT_MAX_OD
     lamination = load_material(materials.stator).thickness or DEFAULT_LAMINATION
     d_lo = min(MIN_OD, d_hi / 2)
@@ -129,6 +135,18 @@ def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POL
             except InputError:
                 dropped["fit"] += 1
                 continue
+            if stack_solve and bending_cap:
+                # no longer than the bending limit allows (the outline does not depend on the stack); a design that
+                # fails bending at any stack keeps the length top, and the search's limit check rejects it
+                top = bending_stack_top(machine, req, machine.stack_length) or machine.stack_length
+                if top != machine.stack_length:
+                    machine = machine.model_copy(update={"stack_length": top})
+                    design = Design(machine=machine, mesh=MeshSettings(preset=preset))
+                    try:
+                        require_valid(design)
+                    except InputError:
+                        dropped["validator"] += 1
+                        continue
             if req.max_length_m is not None and not stack_solve and active_length(machine) > req.max_length_m:
                 dropped["length"] += 1   # the end windings push the total above the limit
                 continue

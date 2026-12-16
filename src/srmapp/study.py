@@ -969,15 +969,25 @@ def backfill(spec: StudySpec, out_dir: Path, *, cache_dir: Path, workers: int | 
     return Backfill(filled, missing, skipped, reasons)
 
 
+def _version_tuple(v) -> tuple[int, ...]:
+    """`"0.24.0"` as (0, 24, 0); () for a missing or unreadable version (older than any)."""
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return ()
+
+
 def _backfill_one(spec: StudySpec, d: dict, *, cache_dir, workers, stop, solver, sampled, goals) -> dict | str:
     """The goal fields of one line, `MAP_MISSING`, or the reason it is skipped: the line's stored design must be
     the candidate sampled again at the line's stack, its winding must be found again with the line's current, and
     the evaluation must end ok (else its status)."""
     req = requirements_for(spec, d["ratio"], d["cooling"])
     st = settings_for(spec, d["seed"])
-    run = (d["ratio"], d["seed"])
+    # srmapp before 0.25.0 did not cut a stack-solve candidate to the bending limit: sample its lines as it did
+    cap = _version_tuple(d.get("srmapp_version")) >= (0, 25, 0)
+    run = (d["ratio"], d["seed"], cap)
     if run not in sampled:
-        cands, _, _ = search_candidates(req, st)
+        cands, _, _ = search_candidates(req, st, bending_cap=cap)
         sampled[run] = {c.id: c for c in cands}
     cand = sampled[run].get(d.get("cross_section") or d["id"])
     if cand is None:

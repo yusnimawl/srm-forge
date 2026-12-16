@@ -198,7 +198,8 @@ def search_notes(evals: Sequence[Rankable]) -> tuple[str, ...]:
     return ()
 
 
-def search_candidates(req: Requirements, settings: SearchSettings) -> tuple[list, dict, dict[str, str]]:
+def search_candidates(req: Requirements, settings: SearchSettings, *,
+                      bending_cap: bool = True) -> tuple[list, dict, dict[str, str]]:
     """The candidates `run_search` samples (deterministic for a seed): (candidates, sampling drops, pole sets
     dropped above the iron-frequency cap with their notes)."""
     dropped_sets, pole_sets = {}, []
@@ -210,7 +211,7 @@ def search_candidates(req: Requirements, settings: SearchSettings) -> tuple[list
             pole_sets.append((ns, nr, m))
     candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
                                            materials=settings.materials, preset=settings.preset,
-                                           stack_solve=settings.stack_solve)
+                                           stack_solve=settings.stack_solve, bending_cap=bending_cap)
     return candidates, dropped, dropped_sets
 
 

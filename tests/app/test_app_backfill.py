@@ -155,3 +155,29 @@ def test_backfill_skips_a_line_whose_stored_design_is_not_the_resampled_one(old_
     n_mine = sum(1 for d in mine if d["kind"] == "design")
     assert got.reasons.get("design differs") == n_mine and got.skipped >= n_mine
     assert sum(got.reasons.values()) == got.skipped
+
+
+@pytest.mark.parametrize("version, cap", [("0.24.0", False), (None, False), ("0.25.0", True)])
+def test_backfill_samples_lines_as_their_srmapp_version_did(old_study, version, cap):
+    # srmapp before 0.25.0 did not cut stack-solve candidates to the bending limit, so their ids only come back
+    # without the cut
+    from srmapp import study as st
+    path = old_study / OUTPUT
+    lines = read_lines(path)
+    for d in lines:
+        if d["kind"] == "design":
+            d.pop("srmapp_version", None)
+            if version is not None:
+                d["srmapp_version"] = version
+    path.write_text("".join(json.dumps(d) + "\n" for d in lines))
+    with mock.patch("srmapp.study.search_candidates", wraps=st.search_candidates) as sc, \
+            mock.patch("srmapp.study.evaluate_stage2", side_effect=_fake_stage2()):
+        got = backfill(STUDY, old_study, cache_dir=old_study / "c", workers=1, stop=lambda: False)
+    assert sc.call_count == 1 and sc.call_args.kwargs["bending_cap"] is cap
+    assert got.filled > 0
+
+
+def test_version_tuple_orders_versions():
+    from srmapp.study import _version_tuple
+    assert _version_tuple("0.24.0") < (0, 25, 0) <= _version_tuple("0.25.0") < _version_tuple("0.25.1")
+    assert _version_tuple(None) == () < (0, 25, 0) and _version_tuple("x") == ()

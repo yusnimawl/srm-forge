@@ -47,7 +47,7 @@ class StackSolve:
     def note(self) -> str:
         if self.reached:
             return f"stack solved: {self.stack_m*1e3:.1f} mm for worst ratio {self.target:.3f} ({len(self.scans)} scans)"
-        return (f"stack target {self.target:.3f} not reached at the length limit: "
+        return (f"stack target {self.target:.3f} not reached at the top stack (length or bending limit): "
                 f"worst ratio {self.worst:.3f} at {self.stack_m*1e3:.1f} mm")
 
 

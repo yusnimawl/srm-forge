@@ -391,3 +391,26 @@ def test_gap_closure_fails_on_a_lower_speed_when_the_top_speed_has_no_temperatur
     assert rating.gap and any("2000 r/min" in n for n in rating.notes)
     lim = gap_limit(m, rating)
     assert lim.status == "fail" and lim.value > GAP_SHARE * m.air_gap and "2000" in lim.note
+
+
+def test_bending_stack_top_keeps_a_passing_top():
+    from srmapp.limits import bending_stack_top
+    assert bending_stack_top(make_8_6(), _req(), 0.192) == 0.192
+
+
+def test_bending_stack_top_is_the_longest_passing_stack():
+    from srmapp.limits import BENDING_STACK_TOL, bending_limit, bending_stack_top
+    m, req, top = make_8_6(), _req(max_speed_rpm=20000.0), 0.192
+    assert bending_limit(m.model_copy(update={"stack_length": top}), req).status == "fail"
+    s = bending_stack_top(m, req, top)
+    assert 0 < s < top
+    assert bending_limit(m.model_copy(update={"stack_length": s}), req).status == "pass"
+    assert bending_limit(m.model_copy(update={"stack_length": s + 2 * BENDING_STACK_TOL * top}), req).status == "fail"
+    # a faster machine needs a shorter stack
+    assert bending_stack_top(m, _req(max_speed_rpm=40000.0), top) < s
+
+
+def test_bending_stack_top_is_zero_when_no_stack_passes():
+    from srmapp.limits import bending_stack_top
+    from srmapp.mechanical import BearingSetup
+    assert bending_stack_top(make_8_6(), _req(bearing=BearingSetup(span_m=0.01)), 0.192) == 0.0
