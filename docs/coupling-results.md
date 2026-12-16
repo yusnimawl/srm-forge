@@ -182,4 +182,17 @@ Owner, 2026-12-16: aluminium coils, base speed 9 000 to 13 000 r/min is fine, th
 
 In C every stack went to 1.2 x OD (129 to 238 mm; 7 of 12 over 180 mm in total), and the 3 designs that pass bending reach only 0.56 to 0.84. So the 180 mm length limit was not what held A and B back; bending is. Pull request #70 (srmapp 0.25.0) now stops the stack solve and the sweep at the bending limit (`docs/reports/bending-stack-top.md`).
 
-Study D (base share 0.65, aluminium, seeds 1 to 3, 60 candidates each, srmapp 0.24.0) started on the runner 2026-12-16 16:18 WIB; its summaries go to `runs/single-pulse-al/D-seedN-summary.md` there.
+### Single-pulse study D (2026-12-16, 16:18 to 18:50 WIB)
+
+Same settings as B (aluminium, base share 0.65, ratio 15, 180 mm length limit, srmapp 0.24.0, before the bending cut), seeds 1, 2 and 3 with 60 candidates each (180 candidates, 44 stacks evaluated). Summaries in `runs/single-pulse-al/D-seedN-summary.md` on the runner (not committed).
+
+| | Seed 1 (de46923b) | Seed 2 | Seed 3 |
+|---|---|---|---|
+| Stacks evaluated | 12 | 16 | 16 |
+| Reach 1.0 / 1.12 | 1 / 0 | 6 / 0 | 7 / 0 |
+| Best worst ratio | 1.022 (580acfcd9dcf, 8/6, 18.7 kg) | 1.083 (79efb9466da0-s4, 8/6, 13.3 kg) | 1.102 (02c569ecdd6e-s3) |
+| Final stack fails bending | 4 | 4 | 2 |
+
+Best overall: 02c569ecdd6e-s3, 8/6, 15.9 kg, 140 mm stack, 168 mm total, bending margin 1.80. Torque at base 1.30 to 1.41 on all five stacks (above 1.232 from 115 mm); power at top 1.06 to 1.10 on all five, with no stroke at top speed for the goal check. 79efb9466da0 behaves the same (torque at base 1.16 to 1.41 over 104 to 150 mm, power at top 1.05 to 1.08). None got goal values, so no coupled numbers exist.
+
+Reading: at ratio 15 the single-pulse 8/6 designs are limited by power at top speed (19 890 r/min), not by torque, length or bending; a longer stack does not move it. Next: the same study at ratio 12 (study E, srmapp 0.25.0). Other levers for top-speed power are the bus voltage and the pulse width; they are owner calls.
