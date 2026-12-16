@@ -26,7 +26,7 @@ Goal order (owner rule, `CLAUDE.md` "Owner-facing text"):
 | Package | Version | File |
 |---|---|---|
 | srmcore | 0.8.0 | `pyproject.toml`, `src/srmcore/__init__.py` |
-| srmapp | 0.24.0 | `src/srmapp/__init__.py` |
+| srmapp | 0.25.0 | `src/srmapp/__init__.py` |
 | srmweb | 0.16.0 | `src/srmweb/__init__.py` |
 | `web/` | 0.16.0 | `web/package.json` |
 | srmsil | 0.9.1 | `src/srmsil/__init__.py` |
@@ -46,6 +46,7 @@ Only srmcore carries the validation label (Section 3).
 - **Pull request #68, merged 2026-12-15 (433cdc0).** "Joint coupled stroke: re-run all phases together". It replaces the phase-by-phase coupled re-run with a joint solve of all phase voltage equations (srmapp 0.23.0). New files: `src/srmapp/drive/joint.py`, `tests/app/test_drive_joint.py`, `examples/coupling_diag.py`. `srmcore.maps.stroke.stroke_values` gains the incremental inductance matrix on request, and the engine digest pin changes. CI passed (9 jobs). The slow suite passed on main 0fd244e just before (265 passed, 5 h 39 min). On the three bike designs it does not settle yet: the joint stroke is invalid on pass 1, so the result stays the first all-phase solve (`docs/coupling-results.md`, "Results after PR #68"). Plan: `docs/superpowers/plans/2026-12-15-joint-coupled-stroke.md`.
 - Why #68 exists: on the three bike designs the present coupled re-run finds no stroke. With all four phases on, the iron cross-saturates, and the mutual flux is 67 to 149 % of a phase's peak flux. Holding the drive model's currents would need 2.6 to 12.9 kV against the 300 V bus (`docs/coupling-results.md`, "Diagnostic: why the re-run finds no stroke").
 - **Single-pulse (low-overlap) search, pull request #69, merged 2026-12-16 (7a2ac1d).** Owner decision 2026-12-15: search low-overlap designs, because the bike designs reach their torque only with every phase on, where real cross-saturation makes the coupled model unusable. With `goals.single_pulse` every stroke the search chooses is a single pulse and the coupled check stays the gate (srmapp 0.24.0, srmweb and `web/` 0.16.0; plan `docs/superpowers/plans/2026-12-15-single-pulse-search.md`). Report `docs/reports/single-pulse-search.md`. A probe of 35 cached designs and a first 8-candidate single-pulse study found no design that meets the requirement on single pulses (best 0.96 and 0.79 of it; `docs/coupling-results.md`, "Single-pulse search: probe and first study").
+- **Bending-limited stack, pull request #70, merged 2026-12-16 (cb5d548).** The stack solve and the stage-2 stack sweep stop at the longest stack that passes the bending check (srmapp 0.25.0). Report `docs/reports/bending-stack-top.md`.
 - First magnetic-only study, optimiser, free-shape poles, critical speed model, slot oil cooling, full-accuracy finalists. Order and "done when" in Section 6.
 - Owner calls still open (`docs/reports/magnetic-goals-backend.md`): a hard minimum on coupled torque at the required point.
 - A slow-suite run started on the runner at 2026-12-15 00:00 Jakarta time. Its log is `runs/tests/slow-2026-12-15.log` on the runner. The result is not recorded in the repo yet.
@@ -213,8 +214,9 @@ Records. The repository is the primary record. The Notion pages mirror it: the p
 Status 2026-12-15: the owner chose to search low-overlap designs. The rule is pull request #69, merged 2026-12-16. Owner, 2026-12-16: the next studies use aluminium coils, base speed 9 000 to 13 000 r/min is fine; studies at base share 0.5 and 0.65 (ratio 15) are queued on the runner. The probe and the first single-pulse study found none that passes (best 0.96 and 0.79 of the requirement; `docs/coupling-results.md`, "Single-pulse search: probe and first study").
 
 1. Done 2026-12-16: #69 merged, report `docs/reports/single-pulse-search.md`.
-2. Run a larger magnetic-only single-pulse study (cap 20 A/mm² RMS, 170 A device peak). Aluminium coils, base share 0.5 and 0.65 at ratio 15 (owner, 2026-12-16).
-3. If no design passes, the open levers are the RMS cap (it alone limits 22 of the 35 probe lines), the stack length limit, and the winding polarity pattern (`docs/coupling-results.md`, diagnostic). Bring them to the owner.
+2. Done 2026-12-16: studies A (base share 0.5), B (0.65) and C (0.65, no length limit), 12 designs each: none feasible; best 1.046, 1.081 and 1.054 against the 1.12 needed. Bending, not the length limit, held them back (`docs/coupling-results.md`, "Single-pulse studies A to C"). PR #70 (srmapp 0.25.0) stops the stack at the bending limit.
+3. Study D (base share 0.65, seeds 1 to 3, 60 candidates each) started on the runner 2026-12-16 on srmapp 0.24.0. Record its summaries; the next study should run on 0.25.0 or later.
+4. If no design passes, the open levers are the RMS cap (it alone limits 22 of the 35 probe lines), the winding polarity pattern (`docs/coupling-results.md`, diagnostic) and the bending span placeholder (15 mm per side, Dunkerley; a shaft and bearing model would replace it). Bring them to the owner.
 
 Done when: a study with the rule has a feasible design whose coupled strokes settle, or the owner decides on the levers.
 

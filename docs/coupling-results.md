@@ -169,3 +169,17 @@ On 22 of the 35 lines the winding with the best single pulse gives the same rati
 First single-pulse study (branch of #69, cdb63e9, magnetic only, `single_pulse` on, ratio 15, seed 0, 8 candidates, spec settings: copper, base at one third of top speed): 23 min, no errors. 6 designs evaluated, each solved to its length limit without reaching the stack target, so the sweep added no stacks. 0 of 6 feasible; best worst ratio 0.79 (6/4, 25.7 kg); binding "no stroke at base speed" on 4 and bending on 2. No single-pulse stroke reached the required torque at base, so no goal values or coupled strokes exist.
 
 Reading: the rule works mechanically, but random candidates under the spec settings stay far below 1.0, and the best probe designs use aluminium coils and base at half top speed. Whether a single-pulse design can meet the bike requirement is open; the next study is the owner's choice (HANDOFF section 6.1).
+
+### Single-pulse studies A to C (2026-12-16)
+
+Owner, 2026-12-16: aluminium coils, base speed 9 000 to 13 000 r/min is fine, then a study with no length limit. All three: srmapp 0.24.0, magnetic only, `single_pulse` on, `j_limit` 2.0e7 (20 A/mm² RMS), 170 A device peak, ratio 15 (top speed 19 890 r/min), aluminium coils, 12 evaluated designs each. The worst ratio is the lower of torque at base over the required peak torque and power at top over the required peak power; a design needs 1.12 (`RATED_ALLOWANCE`) before the coupled check.
+
+| Study | Setting | Feasible | Best worst ratio | Best design | Binding |
+|---|---|---|---|---|---|
+| A (241c91f1) | base share 0.5 (9 945 r/min), length limit 0.18 m | 0 of 12 | 1.046 | a9cd9bab73f6, 8/6, 12.64 kg, 152 mm stack | no stroke at base on 7, bending on 5 |
+| B | base share 0.65 (12 929 r/min), length limit 0.18 m | 0 of 12 | 1.081 | a9cd9bab73f6; 1f2952929212 at 1.027 | |
+| C | base share 0.65, no length limit (stack up to 1.2 x OD) | 0 of 12 | 1.054 | 530b5a1d172c, 190 mm stack, 218 mm total, bending margin 1.17 | 9 of 12 fail bending at the final stack |
+
+In C every stack went to 1.2 x OD (129 to 238 mm; 7 of 12 over 180 mm in total), and the 3 designs that pass bending reach only 0.56 to 0.84. So the 180 mm length limit was not what held A and B back; bending is. Pull request #70 (srmapp 0.25.0) now stops the stack solve and the sweep at the bending limit (`docs/reports/bending-stack-top.md`).
+
+Study D (base share 0.65, aluminium, seeds 1 to 3, 60 candidates each, srmapp 0.24.0) started on the runner 2026-12-16 16:18 WIB; its summaries go to `runs/single-pulse-al/D-seedN-summary.md` there.
