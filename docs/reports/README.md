@@ -41,4 +41,5 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Magnetic design, joint coupled stroke | All phase voltage equations solved together in the coupled check; does not settle on the bike designs yet | 2026-12-15 | #68 | [joint-coupled-stroke.md](joint-coupled-stroke.md) |
 | Magnetic design, single-pulse search | A magnetic-only study can restrict every chosen stroke to a single pulse; phases on reported; coupled check stays the gate | 2026-12-16 | #69 | [single-pulse-search.md](single-pulse-search.md) |
 | Magnetic design, bending-limited stack | The stack solve and the stack sweep stop at the longest stack that passes the bending check | 2026-12-16 | #70 | [bending-stack-top.md](bending-stack-top.md) |
+| Magnetic design, single-pulse studies | Studies A to G: no single-pulse design meets the bike requirement; power at top speed binds; next lever is overlap at top speed | 2026-12-17 | – | [magnetic-design-studies.md](magnetic-design-studies.md) |
 | Handoff | Handoff guide for a cold start: state, verified and open items, how to run, next steps | 2026-12-15 | – | [HANDOFF.md](../HANDOFF.md) |

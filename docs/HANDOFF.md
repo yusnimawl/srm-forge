@@ -1,6 +1,6 @@
 # Handoff guide: srm-forge
 
-Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (PR #68 merged 2026-12-15 as 433cdc0).
+Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (last code merge PR #70, 2026-12-16, cb5d548). Owner, 2026-12-17: the magnetic design work stops here and is handed off; its summary is `docs/reports/magnetic-design-studies.md`.
 
 How to read this page. Each fact names its file. "Inferred" marks a statement that no file states directly. `CLAUDE.md` is the long, exact record of the current state. This page is the short way in.
 
@@ -19,7 +19,7 @@ Goal order (owner rule, `CLAUDE.md` "Owner-facing text"):
 2. A car motor.
 3. Pitching the tool.
 
-## 2. Where things stand on 2026-12-16
+## 2. Where things stand on 2026-12-17
 
 ### Versions on main
 
@@ -40,6 +40,8 @@ Only srmcore carries the validation label (Section 3).
 - Bike motor v1 work: hard limits, continuous conduction, loss-only search, stack solve, iron factor, statistical (root-sum-square) rated stack, boost output, bearing and gap checks. Results in `docs/bike-v1-gates-results.md`.
 - Generate stage 1 (studies in the web app, PR #58) and stage 2 (four goals, stack sweep, magnetic-only studies, PRs #65 and #66).
 - Coupled stroke (phase-to-phase mutual flux, PR #64) and the coupling check fix (PR #67). Report `docs/reports/coupled-stroke.md`.
+- Joint coupled stroke (PR #68), single-pulse search (PR #69) and the bending-limited stack (PR #70), described under Open below because their results leave work open.
+- Seven single-pulse studies with aluminium coils (A to G, 2026-12-16 to 2026-12-17): none meets the requirement. Summary `docs/reports/magnetic-design-studies.md`, numbers `docs/coupling-results.md`.
 
 ### Open
 
@@ -47,9 +49,9 @@ Only srmcore carries the validation label (Section 3).
 - Why #68 exists: on the three bike designs the present coupled re-run finds no stroke. With all four phases on, the iron cross-saturates, and the mutual flux is 67 to 149 % of a phase's peak flux. Holding the drive model's currents would need 2.6 to 12.9 kV against the 300 V bus (`docs/coupling-results.md`, "Diagnostic: why the re-run finds no stroke").
 - **Single-pulse (low-overlap) search, pull request #69, merged 2026-12-16 (7a2ac1d).** Owner decision 2026-12-15: search low-overlap designs, because the bike designs reach their torque only with every phase on, where real cross-saturation makes the coupled model unusable. With `goals.single_pulse` every stroke the search chooses is a single pulse and the coupled check stays the gate (srmapp 0.24.0, srmweb and `web/` 0.16.0; plan `docs/superpowers/plans/2026-12-15-single-pulse-search.md`). Report `docs/reports/single-pulse-search.md`. A probe of 35 cached designs and a first 8-candidate single-pulse study found no design that meets the requirement on single pulses (best 0.96 and 0.79 of it; `docs/coupling-results.md`, "Single-pulse search: probe and first study").
 - **Bending-limited stack, pull request #70, merged 2026-12-16 (cb5d548).** The stack solve and the stage-2 stack sweep stop at the longest stack that passes the bending check (srmapp 0.25.0). Report `docs/reports/bending-stack-top.md`.
-- First magnetic-only study, optimiser, free-shape poles, critical speed model, slot oil cooling, full-accuracy finalists. Order and "done when" in Section 6.
+- A design that meets the bike requirement with phase coupling counted (Section 6.1), then the optimiser, free-shape poles, critical speed model, slot oil cooling and full-accuracy finalists. Order and "done when" in Section 6.
 - Owner calls still open (`docs/reports/magnetic-goals-backend.md`): a hard minimum on coupled torque at the required point.
-- A slow-suite run started on the runner at 2026-12-15 00:00 Jakarta time. Its log is `runs/tests/slow-2026-12-15.log` on the runner. The result is not recorded in the repo yet.
+- The last slow-suite run is the 2026-12-15 one on main 0fd244e (265 passed, 5 h 39 min; log `runs/tests/slow-2026-12-15.log` on the runner). PRs #68 to #70 merged after it with CI green (fast suite); the slow suite has not run on them yet.
 - An information request went to jystator on 2026-12-11 (materials including Fe-Co Hiperco 50, prices, an EDM sample, lead time, data sheets, rotor rib width). No reply is recorded yet.
 
 ### Results so far (bike motor)
@@ -61,6 +63,7 @@ Only srmcore carries the validation label (Section 3).
 | Check study 7843623a (boost) | no finalist passes the rated set, boost 9 to 23 kW against 40 kW | same, "Check study 7843623a" |
 | Levers study 9a59d7ec (aluminium coils, base at half top speed, spray shaft) | finalists about 9 kg, nominal peak 2.8 to 3.6 kW/kg, all fail the heat or torque check | same, "Levers study 9a59d7ec" |
 | Single-pulse probe (35 cached ratio-15 designs) and first single-pulse study (8 candidates) | none meets the requirement; best 0.96 (aluminium, base at half top speed) and 0.79 | `docs/coupling-results.md`, "Single-pulse search: probe and first study" |
+| Single-pulse studies A to G (aluminium, ratios 15 and 12, 3 seeds from D on) | none meets the requirement; best before coupling 1.109 at 170 A and 20 A/mm² (8/6, 8.4 kg, study F, 355 V bus); 1.121 to 1.128 only with the caps lifted (G, a test), and those lose 12 to 15 % at base to coupling; power at top speed binds | `docs/reports/magnetic-design-studies.md` |
 | Realistic target | about 2.5 kW/kg rated peak on silicon steel | `docs/research/srm-power-density-levers.md` |
 
 ## 3. What is verified and what is not
@@ -209,16 +212,17 @@ Records. The repository is the primary record. The Notion pages mirror it: the p
 
 ## 6. Next steps in order
 
-### 6.1 Find a single-pulse design that meets the bike requirement
+### 6.1 Find a design that meets the bike requirement with coupling counted
 
-Status 2026-12-15: the owner chose to search low-overlap designs. The rule is pull request #69, merged 2026-12-16. Owner, 2026-12-16: the next studies use aluminium coils, base speed 9 000 to 13 000 r/min is fine; studies at base share 0.5 and 0.65 (ratio 15) are queued on the runner. The probe and the first single-pulse study found none that passes (best 0.96 and 0.79 of the requirement; `docs/coupling-results.md`, "Single-pulse search: probe and first study").
+Status 2026-12-17: no single-pulse design meets it. Studies A to G (owner picks, 2026-12-16) ruled out the length limit, bending, the top speed (ratio 12 against 15), the bus voltage (355 V against 300 V) and the current caps (250 A and 30 A/mm² against 170 A and 20 A/mm²). Power at top speed stops near 1.10 to 1.11 of the requirement against 1.12 needed. The runner's reading (not tested by a separate run): at top speed a single pulse is too short for the bus voltage to build more flux. Summary `docs/reports/magnetic-design-studies.md`; numbers `docs/coupling-results.md`.
 
-1. Done 2026-12-16: #69 merged, report `docs/reports/single-pulse-search.md`.
-2. Done 2026-12-16: studies A (base share 0.5), B (0.65) and C (0.65, no length limit), 12 designs each: none feasible; best 1.046, 1.081 and 1.054 against the 1.12 needed. Bending, not the length limit, held them back (`docs/coupling-results.md`, "Single-pulse studies A to C"). PR #70 (srmapp 0.25.0) stops the stack at the bending limit.
-3. Done 2026-12-16: study D (base share 0.65, seeds 1 to 3, 180 candidates, srmapp 0.24.0): none feasible; best 1.102 (8/6, 15.9 kg, 140 mm). Power at top speed binds (1.06 to 1.10 on every stack), torque at base passes. Study E (same at ratio 12, srmapp 0.25.0) done 2026-12-16: none feasible; best 1.087 (8/6, 13.3 kg, 150 mm); power at top binds again (1.06 to 1.09), so lowering top speed does not lift it (`docs/coupling-results.md`). Study F (E at a 355 V bus, owner's pick) done 2026-12-16: none feasible; best 1.109 (8/6, 8.4 kg, 148 mm); power at top moves only 0.01 to 0.02, so bus voltage is not the limit. Study G (F with the device peak at 250 A and 30 A/mm², a diagnostic, owner's "Run test") done 2026-12-17: the caps are not the limit (power at top moved -0.001 to +0.045; neither cap reached); the two stacks that reached 1.12 lose 12 to 15 % at base to coupling. The single pulse itself is the limit. Next lever: allow phase overlap at the top-speed point only (code change in the stack goals, plus a coupling check that settles with overlap, see 6.1b).
-4. If no design passes, the open levers are the RMS cap (it alone limits 22 of the 35 probe lines), the winding polarity pattern (`docs/coupling-results.md`, diagnostic) and the bending span placeholder (15 mm per side, Dunkerley; a shaft and bearing model would replace it). Bring them to the owner.
+Next lever: allow phase overlap (continuous conduction) at the top-speed point only, and keep single pulses at base speed, where the iron cross-saturates most. Steps:
 
-Done when: a study with the rule has a feasible design whose coupled strokes settle, or the owner decides on the levers.
+1. First check, no code: export the setup files of study F's best designs (15aa172262e9-s0, 8/6, 8.4 kg; 2d891b7895c9-s2) from the study page and run `examples/coupling_check.py` on each. It runs continuous conduction at both points, so its top-speed row shows whether the coupled stroke settles with overlap at top speed and how far power at top reaches. If it settles within a few per cent, go on; if it does not, overlap at top speed needs the joint stroke first (6.1b).
+2. Code: today `GoalSettings.single_pulse` sets one `continuous` flag for the winding scan, the stack solve, the stack sweep and every envelope (`srmapp/evaluate.py`, `continuous = not (goals ... single_pulse)`; `srmapp/goals.py` `stack_goals`, `continuous = not settings.single_pulse`). Split it by speed: continuous conduction allowed at and above a set speed (the top-speed goal point and the envelope speeds above it), single pulses below. `drive.envelope.envelope`, `min_copper_stroke` and `coupled_on_map` already take `continuous`; the envelope would need it per speed. Report the overlap at top (`phases_on_top`) as today.
+3. Re-run study F's settings with the split rule and check the coupled numbers at both points.
+
+Done when: a study has a feasible design whose coupled strokes settle at both goal points, or the owner decides otherwise.
 
 ### 6.1b Joint coupled stroke for continuous conduction (parked)
 
@@ -226,7 +230,7 @@ PR #68 is merged, but no point on the bike designs settles: the joint model is l
 
 ### 6.2 First magnetic-only study
 
-Ratios 8, 12 and 15, cap 20 A/mm² RMS plus the 170 A device peak, bike preset. Measure the time per cross-section. The plan estimates 45 to 60 min (`docs/superpowers/plans/2026-12-13-magnetic-design.md`, "Time per design").
+Partly done: studies A to G are magnetic-only studies at ratios 15 and 12 (single pulse, aluminium). Still open: ratio 8, and the time per cross-section. Original scope: ratios 8, 12 and 15, cap 20 A/mm² RMS plus the 170 A device peak, bike preset. Measure the time per cross-section. The plan estimates 45 to 60 min (`docs/superpowers/plans/2026-12-13-magnetic-design.md`, "Time per design").
 
 Done when: the study finishes on the runner, the Pareto finalists and the time per cross-section are recorded in `docs/bike-v1-gates-results.md`, and the tracker row "Generative magnetic design of the stator and rotor" is current.
 
