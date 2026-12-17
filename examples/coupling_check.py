@@ -4,7 +4,7 @@ ripple and the current that the drive model (phase A alone, phases summed) repor
 The setup is evaluated as the web Evaluate does it, without the thermal rating (map at the reference turns, winding
 choice). Then at two points, base speed with the required peak torque and top speed with the required peak power
 (torque = P / omega), the least-copper stroke of the chosen winding is solved with every phase excited at once
-(`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to 4 passes; each pass solves every phase at once and
+(`srmapp.drive.coupled.coupled_stroke`, 60 stroke angles, up to --max-passes passes, 4 by default; each pass solves every phase at once and
 runs the joint drive model of all phases on the map's own flux plus the all-phase difference linearised there). Torques are shaft torques: the stroke is asked for 1.12 x the required torque and the constant 0.12 x
 required is taken off (builder's call B11). The stack is the evaluated one. When no stroke reaches that ask, the
 torque asked is lowered in steps of `ASK_STEP` of the required torque, down to `ASK_FLOOR`, until one does (the 1.12
@@ -14,7 +14,8 @@ winding reaches, and `ask_share` (the share of the required torque asked) says s
 Columns: need = the required shaft torque; ask % = the share of it asked (100 unless lowered); drive, uncoupled,
 first and coupled are at the torque asked; drive = the drive model's own torque; uncoupled = the map's torque at the
 stroke angles, phases summed; first = coupled at the drive model's currents (no joint run); coupled = after the passes;
-rel = coupled / uncoupled - 1; Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS
+rel = coupled / uncoupled - 1; str = the coupling strength of the last pass's joint run (1 the full model; below 1
+when the full model gave no valid stroke and the pass stepped part way); Irms u = the drive model's phase RMS current; Irms c = the largest coupled phase RMS
 current; pass = all-phase solves; chg % = the largest phase RMS change the last pass's joint run makes; res % = the
 flux residual of the last pass (its flux against the previous pass's model, over its peak flux; on the first pass against the map's own flux, reported but not a settling test). A second table gives each phase's coupled RMS current and the mutual-flux asymmetry (the largest difference
 between a phase's mutual flux, moved to phase A's angle, and phase A's own, over phase A's peak flux).
@@ -34,7 +35,7 @@ from pathlib import Path
 import srmapp
 import srmcore
 from srmapp.case import CaseInputs, FixedWinding, evaluate_design, map_request
-from srmapp.drive.coupled import coupled_stroke
+from srmapp.drive.coupled import MAX_PASSES, coupled_stroke
 from srmapp.requirements import Requirements
 from srmcore.maps import build_map
 from srmcore.mesh import build_machine_mesh
@@ -95,7 +96,7 @@ def _row(name, c, need_nm, share):
             "i_rms_uncoupled_a": c.i_rms_uncoupled, "i_rms_a": c.i_rms, "i_peak_a": c.i_peak,
             "i_rms_phases_a": [float(x) for x in c.i_rms_phases],
             "passes": c.passes, "last_change": c.last_change, "flux_residual": c.flux_residual,
-            "unsettled": c.unsettled,
+            "unsettled": c.unsettled, "strength": c.strength,
             "mutual_asymmetry": c.mutual_asymmetry, "theta_on": c.theta_on, "theta_off": c.theta_off,
             "current_limit_a": c.current_limit}
 
@@ -106,6 +107,7 @@ def main() -> None:
     ap.add_argument("--cache-dir", type=Path, default=Path("cache"))
     ap.add_argument("--workers", type=int, default=None)
     ap.add_argument("--uncoupled-fe", action="store_true", help="also solve phase A alone (60 more solves a point)")
+    ap.add_argument("--max-passes", type=int, default=MAX_PASSES, help="all-phase solves a point (default 4)")
     ap.add_argument("--json", type=Path)
     args = ap.parse_args()
 
@@ -129,12 +131,13 @@ def main() -> None:
         t1 = time.perf_counter()
         c, share = asked_stroke(
             lambda t: coupled_stroke(raw, ref, w, req.bus_voltage_v, rpm, t, static=static, workers=args.workers,
-                                     cache_dir=args.cache_dir, uncoupled_fe=args.uncoupled_fe), torque)
+                                     cache_dir=args.cache_dir, uncoupled_fe=args.uncoupled_fe,
+                                     max_passes=args.max_passes), torque)
         times[name] = time.perf_counter() - t1
         rows.append(_row(name, c, torque, share))
 
     print(f"{'point':5} {'rpm':>7} {'need':>7} {'ask %':>6} {'drive':>7} {'uncpl':>7} {'unc FE':>7} {'first':>7} {'coupled':>7} "
-          f"{'rel %':>7} {'rip u':>6} {'rip c':>6} {'Irms u':>7} {'Irms c':>7} {'pass':>4} {'chg %':>6} {'res %':>6}")
+          f"{'rel %':>7} {'rip u':>6} {'rip c':>6} {'Irms u':>7} {'Irms c':>7} {'pass':>4} {'chg %':>6} {'res %':>6} {'str':>4}")
     for r in rows:
         if not r["reached"]:
             print(f"{r['point']:5} no stroke reaches {100 * r['ask_share']:.0f} % of {r['need_nm']:.2f} N·m")
@@ -144,7 +147,7 @@ def main() -> None:
               f"{'-' if fe is None else f'{fe:.2f}':>7} {r['first_pass_nm']:7.2f} {r['coupled_nm']:7.2f} "
               f"{100 * r['coupling_rel']:7.2f} {r['ripple_uncoupled']:6.3f} {r['ripple_coupled']:6.3f} "
               f"{r['i_rms_uncoupled_a']:7.1f} {r['i_rms_a']:7.1f} {r['passes']:4d} {100 * r['last_change']:6.2f}"
-              f" {100 * r['flux_residual']:6.2f}"
+              f" {100 * r['flux_residual']:6.2f} {r['strength']:4.2f}"
               + ("  UNSETTLED" if r["unsettled"] else ""))
     q = inputs.design.machine.n_phases
     print(f"{'point':5} " + " ".join(f"{'Irms ' + 'ABCDEFGH'[j]:>7}" for j in range(q)) + f" {'asym %':>7}")

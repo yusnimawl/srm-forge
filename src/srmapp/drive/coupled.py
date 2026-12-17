@@ -35,6 +35,7 @@ from .ripple import ripple
 COUPLING_TOL = 0.005     # largest RMS change of a phase current between passes at which the coupled stroke has settled
 FLUX_TOL = 0.01          # largest flux residual (predicted minus solved flux, over the peak flux) of a settled stroke
 MAX_PASSES = 4           # all-phase solves per coupled stroke
+CONTINUATION = (0.5, 0.25)  # coupling strengths tried in turn when the full joint model finds no valid stroke
 
 # solve(angles (n_t,), phase currents (n_t, q) A, start) -> StrokeValues with psi (Wb-turns), torque (N·m) and the
 # incremental inductance matrix l_inc (H; None falls back to the map's own, no mutual terms) of the chosen winding on
@@ -61,7 +62,9 @@ class CoupledStroke:
     (no joint run) and `torque_uncoupled_fe_nm` the phase-A-alone solve summed over the phases (None unless asked): the
     difference between it and `torque_uncoupled_nm` is the map's interpolation error, not coupling.
     `mutual_asymmetry` is the largest difference between the mutual flux of any phase, moved to phase A's angle, and
-    phase A's own, over phase A's peak flux, in the last solve: how far the phases' mutual paths differ."""
+    phase A's own, over phase A's peak flux, in the last solve: how far the phases' mutual paths differ. `strength` is
+    the coupling strength of the last pass's joint run (1 the full model, below 1 a `CONTINUATION` step; NaN when no
+    strength gave a valid stroke)."""
     rpm: float
     required_nm: float
     em_nm: float                      # EM torque asked of the stroke
@@ -93,6 +96,7 @@ class CoupledStroke:
     torque_drive_nm: float = float("nan")    # the drive model's own shaft torque (its table angles, not the stroke angles)
     torque_uncoupled_fe_nm: float | None = None
     flux_residual: float = float("nan")      # the last pass's predicted minus solved flux, over its peak flux
+    strength: float = float("nan")           # coupling strength of the last pass's joint run (NaN: none valid)
 
 
 def _shift_sum(values: np.ndarray, angles: np.ndarray, tau: float, q: int) -> np.ndarray:
@@ -170,7 +174,13 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     RMS) and, from the second pass on, the flux the previous pass's joint model predicted at these currents is within
     `FLUX_TOL` of the pass's flux. The first pass settles on the change alone: its joint model already carries the
     solve's flux at these currents, and the flux residual it reports (the solve against the map) is the map's own
-    error plus the mutual flux. A pass whose change is larger than the previous pass's takes half the step. None
+    error plus the mutual flux. When the full joint model gives no valid stroke at a pass (its periodic state does
+    not converge, or a phase needs more than the current limit and is not a single pulse), the pass tries the coupling
+    strengths of `CONTINUATION` in turn (`joint_stroke(strength=)`, the corrections scaled down) and steps to the
+    first valid stroke's currents; the next pass solves at those currents, closer to the coupled stroke, so the full
+    model is linearised nearer its solution. A pass at reduced strength never settles; `strength` records the last
+    pass's. With no valid stroke at any strength the stroke is unsettled with no change. A pass whose change is larger
+    than the previous pass's takes half the step. None
     when no stroke reaches the EM torque. `continuous` False starts from a single-pulse stroke (`uncoupled_on_map`);
     the joint passes are not restricted."""
     if max_passes < 1:
@@ -197,16 +207,21 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         l_inc = vals.l_inc if vals.l_inc is not None else map_l_inc(t, angles, currents)
         peak = float(np.abs(vals.psi).max()) or 1.0
         residual = float(np.abs(vals.psi - predicted).max()) / peak
-        trace = joint_stroke(t, angles, vals.psi, currents, l_inc, rpm=rpm, bus_voltage=bus_voltage,
-                             resistance=resistance, theta_on=first.theta_on, theta_off=first.theta_off)
-        if not trace.valid:
+        strength, trace = 1.0, None
+        for s in (1.0,) + CONTINUATION:
+            run = joint_stroke(t, angles, vals.psi, currents, l_inc, rpm=rpm, bus_voltage=bus_voltage,
+                               resistance=resistance, theta_on=first.theta_on, theta_off=first.theta_off, strength=s)
+            if run.valid:
+                strength, trace = s, run
+                break
+        if trace is None:
             valid, change = False, float("nan")
             break
         step = trace.currents_at(angles) - currents
         ref = np.sqrt(np.mean(np.square(currents), axis=0))
         moved = np.sqrt(np.mean(np.square(step), axis=0))
         change = float(np.max(np.where(ref > 0, moved / np.where(ref > 0, ref, 1.0), 0.0)))
-        if change < tol and (p == 1 or residual < FLUX_TOL):
+        if strength == 1.0 and change < tol and (p == 1 or residual < FLUX_TOL):
             settled = True
             break
         if p == max_passes:
@@ -238,7 +253,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         ripple_uncoupled=ripple(uncoupled), ripple_coupled=ripple(coupled),
         i_rms=float(rms_phases.max()), i_peak=float(np.abs(currents).max()),
         i_rms_uncoupled=float(np.sqrt(np.mean(np.square(i0), axis=0)).max()),
-        passes=p, last_change=change, unsettled=not (valid and settled),
+        passes=p, last_change=change, unsettled=not (valid and settled), strength=strength if valid else float("nan"),
         torque_first_pass_nm=float(np.mean(first_torque - loss)), mutual_asymmetry=asym, angles=angles, torque=coupled,
         torque_uncoupled=uncoupled, current=currents[:, 0], mutual_flux=mutual[:, 0], i_rms_phases=rms_phases,
         currents=currents, mutual=mutual, torque_drive_nm=first.torque_avg - loss, torque_uncoupled_fe_nm=fe_unc,
