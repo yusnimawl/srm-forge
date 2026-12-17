@@ -228,3 +228,21 @@ Owner decision 2026-12-16 ("Check at 355 V"): study E repeated with the bus volt
 None feasible and none got goal values, so no coupled numbers exist. Best overall: seed 3, 15aa172262e9-s0, 8/6, 8.4 kg, 148 mm stack, 53 turns on 2 paths, 117 A, worst ratio 1.109. In seed 3, 29 of 32 stacks reach 1.0 and 27 stop on "no stroke at top". Every final stack passes bending. At 355 V the best designs of seeds 1 and 2 use one path with about 20 turns (seed 1 needed 2 paths at 300 V).
 
 Reading: an 18 % higher bus voltage moves power at top by only 0.01 to 0.02, so the bus voltage is not the limit. D, E and F have tried the length limit, the top speed and the bus voltage; none lifts power at top past about 1.11. The levers left are the shared current caps (170 A device peak with its ripple limit, j_limit 2.0e7 A/m²); not yet tested by a run. Proposed next (owner call): a diagnostic study with both caps lifted (250 A, 30 A/mm²) to see whether they bind, before new cap values are chosen.
+
+### Single-pulse study G (2026-12-16 22:37 to 2026-12-17 about 01:45 WIB)
+
+Owner decision 2026-12-16 ("Run test"): study F repeated with both current caps lifted, device peak 170 A to 250 A and `j_limit` 2.0e7 to 3.0e7 A/m². A diagnostic only, to see whether the caps bind; these are not new design values. 128 stacks over the three seeds. Summaries in `runs/single-pulse-al/G-seedN-summary.md` on the runner (not committed).
+
+| Seed | F best: torque at base / power at top | G best: torque at base / power at top | Change in power at top |
+|---|---|---|---|
+| 1 | 0cc8c54ebece, 8/6: 1.343 / 1.083 | 24afb3d07056-s4, 6/4, 24.6 kg: 1.899 / 1.128 | +0.045 |
+| 2 | 2d891b7895c9-s2, 8/6: 1.427 / 1.097 | 2d891b7895c9-s4, 8/6, 14.0 kg: 1.640 / 1.096 | -0.001 |
+| 3 | 15aa172262e9-s0, 8/6: 1.370 / 1.109 | e1cd59cf1913-s0, 12/8, 15.7 kg: 1.198 / 1.121 | +0.012 |
+
+Power at top binds on every best design. On the same designs at stack 0, F's leaders do not gain with more current: 15aa172262e9 falls from 1.109 to 1.070, and 0cc8c54ebece from 1.083 to 1.077 although its winding current rises from 115 A to 181 A. The rises come from designs that were weak in F (12/8 e1cd59cf1913: 0.736 to 1.121).
+
+Two of 128 stacks reach 1.12 before coupling, and both fail after it: 24afb3d07056-s4 (6/4) has coupled power at top 1.142, but its coupling at base did not settle (-0.119); e1cd59cf1913-s0 (12/8) loses 14.8 % at base to coupling, so its coupled torque at base is 1.040.
+
+Neither cap is reached on the best designs: the winding current is 61 to 80 % of 250 A (held by the ripple limit) and the RMS current density 18 to 44 % of 30 A/mm².
+
+Reading: D to G rule out the length limit, the top speed, the bus voltage and the current caps. The ceiling near 1.10 to 1.11 on power at top belongs to the single pulse: at top speed the pulse is too short for the voltage to build more flux (the runner's reading, not tested by a separate run). The next lever is phase overlap at the top-speed point only, which needs a code change (a per-point single-pulse choice in the stack goals) and a coupling check that settles with overlapping phases (the joint stroke, HANDOFF 6.1b). Coupling also takes 12 to 15 % at base from the designs that come close, so a passing design needs that headroom.
