@@ -47,10 +47,10 @@ Accuracy against the owner's 10 to 15 % target: the EM model is 15 % off on La a
 ## Open after this step
 
 - No design meets the bike requirement on single pulses. The limit is the single pulse at top speed: the pulse is too short for the bus voltage to build more flux (the runner's reading after G, not tested by a separate run). Next lever: allow phase overlap at the top-speed point only. HANDOFF section 6.1 gives the code change and the first check. Tracker row "Generative magnetic design of the stator and rotor".
-- The coupling check does not settle with every phase on (HANDOFF 6.1b, joint stroke parked).
+- The coupling check does not settle with every phase on (HANDOFF 6.1b). The overlap check on study F's two best designs (2026-12-17) shows overlap lifts uncoupled power at top to 1.375 and 1.450, but the coupled stroke does not settle and reads 0.78 to 0.80, so the joint stroke comes before overlap at top speed.
 - Optimiser, free-shape poles, critical speed model, slot oil cooling, full-accuracy finalists: HANDOFF sections 6.3 to 6.7.
 
 ## Evidence
 
 - The studies ran in the web app on the runner (LattePanda). Summaries are in `runs/single-pulse-al/*-summary.md` there; run outputs are not committed.
-- PRs #64 to #70 merged with CI green. The slow suite passed on main 0fd244e on 2026-12-15 (265 passed, 5 h 39 min), before PRs #68 to #70.
+- PRs #64 to #70 merged with CI green. The whole test suite passed on the LattePanda on main 548f673 on 2026-12-17 (2767 passed, 1 skipped, 7 h 51 min).

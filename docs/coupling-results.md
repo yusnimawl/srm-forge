@@ -246,3 +246,19 @@ Two of 128 stacks reach 1.12 before coupling, and both fail after it: 24afb3d070
 Neither cap is reached on the best designs: the winding current is 61 to 80 % of 250 A (held by the ripple limit) and the RMS current density 18 to 44 % of 30 A/mm².
 
 Reading: D to G rule out the length limit, the top speed, the bus voltage and the current caps. The ceiling near 1.10 to 1.11 on power at top belongs to the single pulse: at top speed the pulse is too short for the voltage to build more flux (the runner's reading, not tested by a separate run). The next lever is phase overlap at the top-speed point only, which needs a code change (a per-point single-pulse choice in the stack goals) and a coupling check that settles with overlapping phases (the joint stroke, HANDOFF 6.1b). Coupling also takes 12 to 15 % at base from the designs that come close, so a passing design needs that headroom.
+
+### Overlap check on study F's two best designs (2026-12-17, 09:18 to about 09:37 WIB)
+
+Owner decision 2026-12-17 ("Run both"): HANDOFF 6.1 step 1, no code. Study F's setup files for 15aa172262e9-s0 (seed 3) and 2d891b7895c9-s2 (seed 2) were exported from the web app and run through `examples/coupling_check.py`, which evaluates the case with continuous conduction allowed (phase overlap) and runs the coupled stroke at base speed (peak torque) and top speed (peak power). Summaries and JSON in `runs/coupling/overlap-top/` on the runner (not committed).
+
+| Design | Winding | Uncoupled with overlap: torque at base / power at top | F single pulse: power at top | Coupled power at top / required | Coupling change at base / top | Phases on, base / top |
+|---|---|---|---|---|---|---|
+| 15aa172262e9-s0 (8/6) | 53 turns, 2 paths, 117.0 A | 1.375 / 1.375 | 1.109 | 0.799, not settled | -20.6 % / -20.1 % | 2.40 / 2.47 |
+| 2d891b7895c9-s2 (8/6) | 22 turns, 1 path, 117.6 A | 1.450 / 1.450 | 1.097 | 0.779, not settled | -24.9 % / -22.3 % | 2.53 / 2.60 |
+
+- Without coupling, overlap lifts power at top well past 1.12 (1.375 and 1.450). The winding is the one study F chose for each design, so the comparison isolates the effect of overlap.
+- With coupling, no point settles on either design. Each point stops after one all-phase FE pass: the joint run's change is not a number (NaN) and the flux residual is 57 to 67 %. That pass alone takes 20 to 25 % of the torque, so the coupled power at top is 0.78 to 0.80 of the requirement.
+- Overlap puts 2.4 to 2.6 phases on at once, against about 1 on a single pulse. That is what lifts the uncoupled power, and it is also where the iron cross-saturates (the 2026-12-15 finding).
+- The exported setup files carry no `j_limit`, so this check used the default 40 A/mm² RMS screen instead of the study's 20 A/mm². The chosen winding is the same as in F.
+
+Reading: by HANDOFF 6.1 step 1, overlap at top speed cannot go on until the coupled stroke settles with overlapping phases (the joint stroke, HANDOFF 6.1b). The NaN change on pass 1 is worth a look first: it may be a failure of the joint solve itself rather than a large but finite coupling.
