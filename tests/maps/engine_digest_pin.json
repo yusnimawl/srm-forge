@@ -1,5 +1,5 @@
 {
-  "digest": "490535522412e0f2dd607e50da97209aa1732effd1e6a7e6b333f071d1c20608",
+  "digest": "3ec2355099699992a62b8a282942725fc4b02c1bc7214be9d85c8006f2f51a3d",
   "engine_revision": 1,
   "files": {
     "src/srmcore/fields/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -32,7 +32,7 @@
     "src/srmcore/mesh/static.py": "d935590c1430ca48d28179d521f2c7c5b88b5ec8597131f596a7ae3806acd02c",
     "src/srmcore/model/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/srmcore/model/constants.py": "48d3a24e5163570038dfc10829dd542279e892a9304f260d704063ee3697dc2c",
-    "src/srmcore/model/design.py": "3ab9e43fcbbcd2f33d1d8cf2b053aaa9f008173f4560bd1d09239e60656068d4",
+    "src/srmcore/model/design.py": "30fa1db45da0130c8d5ee5ff27930d18985c8d8ab3d6e2021b6328ead7d9d730",
     "src/srmcore/model/errors.py": "f41107b90d347f4dd0fcec42ffa23fe3c09e9d387be4bcb2faa685456cd0f248",
     "src/srmcore/model/iron.py": "cd2ac5fdc57e51a25158ed04ba8b0abc748cf31de42c383507f729075ba067e2",
     "src/srmcore/model/regions.py": "b78c99c8591422946e7f9a19b45bb61e607a2a19fbf9b8043aca7502ca57f33b",
@@ -55,6 +55,6 @@
     "src/srmcore/topology/dxf_io.py": "2b4ff2d4e618bbaca1aa1ec7ef8475796c4d14429b744545b1f8d1c7fb6d70b9",
     "src/srmcore/topology/imported.py": "3c7aa72a9748253799f9fb2da0305a1f9aba537bf88daf19b8262c7eb98d5144",
     "src/srmcore/topology/primitives.py": "f487a6eaac5b3fe7c1c3cbb1cf38a2d52c9bbd5793d3960291a14c8131955eac",
-    "src/srmcore/topology/radial.py": "fd48656deae35c7c514fb1db1cc26deb66d94905825785fc0d56d294070e1c6a"
+    "src/srmcore/topology/radial.py": "97112bf688329ed8359baa3b34883030d5bfbac3ce7d4f524477cc1835aee982"
   }
 }
