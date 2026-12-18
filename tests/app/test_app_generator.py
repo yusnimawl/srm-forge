@@ -180,3 +180,14 @@ def test_bending_cap_keeps_the_drop_counts_and_can_be_left_out():
     assert all(a.design.machine.stack_length <= b.design.machine.stack_length + 1e-15 for a, b in zip(capped, plain))
     assert all(b.design.machine.stack_length == pytest.approx(1.2 * b.design.machine.stator_outer_diameter)
                for b in plain)
+
+
+def test_alternating_polarity_is_set_on_every_candidate_and_changes_only_ids():
+    grouped, _ = sample_candidates(_req(), 6, seed=2)
+    alternating, _ = sample_candidates(_req(), 6, seed=2, coil_polarity="alternating")
+    assert [c.design.machine.coil_polarity for c in grouped] == ["grouped"] * len(grouped)
+    assert [c.design.machine.coil_polarity for c in alternating] == ["alternating"] * len(alternating)
+    assert len(grouped) == len(alternating)
+    for g, a in zip(grouped, alternating):
+        assert g.id != a.id
+        assert a.design.machine.model_copy(update={"coil_polarity": "grouped"}) == g.design.machine

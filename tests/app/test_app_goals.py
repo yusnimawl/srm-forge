@@ -255,3 +255,9 @@ def test_search_settings_refuse_single_pulse_with_rating_or_loss_proxy(flags):
     with pytest.raises(ValueError, match="single-pulse"):
         SearchSettings(goals=gl.GoalSettings(single_pulse=True), **flags)
     SearchSettings(goals=gl.GoalSettings(single_pulse=True), thermal=False, loss_only=False)
+
+
+def test_goal_settings_take_up_to_16_passes():
+    assert gl.GoalSettings(max_passes=12).max_passes == 12
+    with pytest.raises(ValueError):
+        gl.GoalSettings(max_passes=17)

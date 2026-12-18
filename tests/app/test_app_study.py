@@ -334,3 +334,19 @@ def test_resume_while_deriving_writes_each_id_once(tmp_path, fake_search):
     ids = [(d["cooling"], d["seed"], d["id"]) for d in again if d["kind"] == "design"]
     assert len(ids) == len(set(ids))
     assert sorted(ids) == sorted((d["cooling"], d["seed"], d["id"]) for d in full if d["kind"] == "design")
+
+
+def test_coil_polarity_setting_reaches_the_search_and_the_hash():
+    alt = STACK.model_copy(update={"settings": {**STACK.settings, "coil_polarity": "alternating"}})
+    st = settings_for(alt, 0)
+    assert st.coil_polarity == "alternating"
+    assert run_hash(REQ_8, st) != run_hash(REQ_8, settings_for(STACK, 0))
+    grouped = STACK.model_copy(update={"settings": {**STACK.settings, "coil_polarity": "grouped"}})
+    assert run_hash(REQ_8, settings_for(grouped, 0)) == run_hash(REQ_8, settings_for(STACK, 0))
+
+
+def test_study_spec_refuses_an_unknown_coil_polarity():
+    with pytest.raises(ValidationError, match="settings.coil_polarity"):
+        StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), "coil_polarity": "nsns"}})
+    with pytest.raises(ValueError, match="coil_polarity"):
+        SearchSettings(coil_polarity="nsns")
