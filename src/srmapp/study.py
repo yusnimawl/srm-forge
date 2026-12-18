@@ -102,7 +102,7 @@ def disk_low(cache_dir: Path) -> int | None:
 
 DERIVED = ("peak_torque_nm", "base_speed_rpm", "max_speed_rpm", "cooling")   # set from the ratio and the cooling name
 SETTING_KEYS = ("n_candidates", "shortlist", "preset", "per_pole_set", "n_speeds", "stack_solve", "rated_allowance",
-                "j_limit")   # the seed comes from `seeds`; j_limit is the RMS cap in A/m²
+                "j_limit", "coil_polarity")   # the seed comes from `seeds`; j_limit is the RMS cap in A/m²
 STUDY_SETTING_KEYS = SETTING_KEYS + ("pole_sets", "materials")
 NON_NUMERIC_REQUIREMENTS = ("wires", "cut_process", "insulation_class", "cooling", "bearing", "boost")   # the other `Requirements` fields are numbers
 INT_SETTINGS = ("n_candidates", "shortlist", "per_pole_set", "n_speeds")
@@ -209,10 +209,12 @@ class StudySpec(BaseModel):
         if bad:
             raise ValueError(f"settings keys not allowed: {sorted(bad)}")
         for k, v_ in v.items():
-            ok = (type(v_) is int if k in INT_SETTINGS else isinstance(v_, str) if k == "preset" else isinstance(v_, bool) if k == "stack_solve"
+            ok = (type(v_) is int if k in INT_SETTINGS else isinstance(v_, str) if k == "preset"
+                  else v_ in ("grouped", "alternating") if k == "coil_polarity" else isinstance(v_, bool) if k == "stack_solve"
                   else _is_number(v_) if k == "rated_allowance" else (_is_number(v_) and v_ > 0) if k == "j_limit" else True)
             if not ok and not (v_ is None and k in OPTIONAL_SETTINGS):
-                want = ("an integer" if k in INT_SETTINGS else "text" if k == "preset" else "true or false" if k == "stack_solve"
+                want = ("an integer" if k in INT_SETTINGS else "text" if k == "preset"
+                        else "'grouped' or 'alternating'" if k == "coil_polarity" else "true or false" if k == "stack_solve"
                         else "a positive number in A/m²" if k == "j_limit" else "a number")
                 raise ValueError(f"settings.{k} must be {want}, not {v_!r}")
         if "materials" in v:
@@ -325,6 +327,8 @@ def run_hash(req: Requirements, settings: SearchSettings) -> str:
         parts.append(f"goals={settings.goals!r}")
         if settings.goals.single_pulse:   # out of the repr, so a study without it keeps its hash
             parts.append("single_pulse=True")
+    if settings.coil_polarity != "grouped":   # out of the repr, so a study without it keeps its hash
+        parts.append(f"coil_polarity={settings.coil_polarity}")
     for part in parts:
         h.update(part.encode())
         h.update(b"\0")

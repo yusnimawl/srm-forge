@@ -65,7 +65,7 @@ class GoalSettings(BaseModel):
 
     stacks: int = Field(5, ge=1, le=10)
     couple: Literal["pareto", "all"] = "pareto"
-    max_passes: int = Field(MAX_PASSES, ge=1, le=8)
+    max_passes: int = Field(MAX_PASSES, ge=1, le=16)
     n_angles: int = Field(DEFAULT_STROKE_ANGLES, ge=8, le=360)
     single_pulse: bool = Field(False, repr=False)
 

@@ -88,7 +88,8 @@ def stack_top(machine: RadialSRMParams, max_length: float | None) -> float:
 def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POLE_SETS,
                       materials: RegionMaterials = RegionMaterials(),
                       preset: Literal["screening", "full"] = "full", stack_solve: bool = False,
-                      bending_cap: bool = True) -> tuple[list[Candidate], dict[str, int]]:
+                      bending_cap: bool = True,
+                      coil_polarity: Literal["grouped", "alternating"] = "grouped") -> tuple[list[Candidate], dict[str, int]]:
     """About `n` valid designs, split evenly over `pole_sets`, built from `materials` with the stator
     material's lamination thickness, meshed at `preset`. Designs the validator or the topology fit
     check rejects are dropped and counted (a total length above `req.max_length_m` too, under "length"); a pole set that cannot yield its share simply contributes fewer,
@@ -98,7 +99,8 @@ def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POL
     `req.max_length_m` minus both end windings, the longest stack that passes the bending limit
     (`limits.bending_stack_top`; ignored when no stack passes, and left out with `bending_cap` False, as srmapp
     before 0.25.0 sampled them)), and a lamination whose end windings alone reach the
-    length limit counts under "length"."""
+    length limit counts under "length". Every candidate carries `coil_polarity`; "grouped" (the default) leaves the
+    design JSON, and so every candidate id, as it was without the setting."""
     d_hi = req.max_outer_diameter_m or DEFAULT_MAX_OD
     lamination = load_material(materials.stator).thickness or DEFAULT_LAMINATION
     d_lo = min(MIN_OD, d_hi / 2)
@@ -119,6 +121,8 @@ def sample_candidates(req: Requirements, n: int, *, seed: int = 0, pole_sets=POL
             try:
                 machine = _machine(u, ns, nr, m, d_lo, d_hi, req.max_speed_rpm, materials, lamination, req.max_length_m,
                                    stack_solve)
+                if coil_polarity != "grouped":
+                    machine = machine.model_copy(update={"coil_polarity": coil_polarity})
                 if stack_solve:
                     top = _stack_top(machine, req.max_length_m)
                     if top <= 0:

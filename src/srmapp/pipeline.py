@@ -48,8 +48,11 @@ class SearchSettings:
     rated_allowance: float = RATED_ALLOWANCE   # extra EM torque factor for the loss torque of the rated shaft torque
     stack_target_override: float | None = field(default=None, repr=False)   # replaces the stack target; feasibility keeps resolved_margin
     goals: GoalSettings | None = field(default=None, repr=False)   # stage-2 goals and stack sweep (`goals.GoalSettings`); None: stage 1
+    coil_polarity: Literal["grouped", "alternating"] = field(default="grouped", repr=False)   # of every candidate (`RadialSRMParams.coil_polarity`)
 
     def __post_init__(self):
+        if self.coil_polarity not in ("grouped", "alternating"):
+            raise ValueError(f"coil_polarity must be 'grouped' or 'alternating', not {self.coil_polarity!r}")
         if self.loss_only and self.thermal:
             raise ValueError("loss_only needs thermal=False")
         if self.rated_allowance < 0:
@@ -211,7 +214,8 @@ def search_candidates(req: Requirements, settings: SearchSettings, *,
             pole_sets.append((ns, nr, m))
     candidates, dropped = sample_candidates(req, settings.n_candidates, seed=settings.seed, pole_sets=pole_sets,
                                            materials=settings.materials, preset=settings.preset,
-                                           stack_solve=settings.stack_solve, bending_cap=bending_cap)
+                                           stack_solve=settings.stack_solve, bending_cap=bending_cap,
+                                           coil_polarity=settings.coil_polarity)
     return candidates, dropped, dropped_sets
 
 
