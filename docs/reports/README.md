@@ -42,4 +42,6 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Magnetic design, single-pulse search | A magnetic-only study can restrict every chosen stroke to a single pulse; phases on reported; coupled check stays the gate | 2026-12-16 | #69 | [single-pulse-search.md](single-pulse-search.md) |
 | Magnetic design, bending-limited stack | The stack solve and the stack sweep stop at the longest stack that passes the bending check | 2026-12-16 | #70 | [bending-stack-top.md](bending-stack-top.md) |
 | Magnetic design, single-pulse studies | Studies A to G: no single-pulse design meets the bike requirement; power at top speed binds; next lever is overlap at top speed | 2026-12-17 | – | [magnetic-design-studies.md](magnetic-design-studies.md) |
+| Magnetic design, coupling climb | The coupled check climbs back to full coupling strength and settles on the overlap designs; coupling costs 36 to 52 % of the torque | 2026-12-18 | #71 | [coupling-continuation.md](coupling-continuation.md) |
+| Magnetic design, coil polarity | Alternating coil polarity, in the design and as a search setting; it raises the settled coupled output 22 to 31 % | 2026-12-18 | #72, #73 | [coil-polarity.md](coil-polarity.md) |
 | Handoff | Handoff guide for a cold start: state, verified and open items, how to run, next steps | 2026-12-15 | – | [HANDOFF.md](../HANDOFF.md) |
