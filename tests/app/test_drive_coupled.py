@@ -374,8 +374,9 @@ def test_a_pass_at_reduced_strength_never_settles(monkeypatch):
 
 
 def test_reduced_strength_climbs_back_towards_full_between_passes(monkeypatch):
-    # The full model is forced invalid and every reduced strength is valid: each pass after a reduced one tries part of
-    # the way to full first, so the kept strength climbs 0.5, 0.75, 0.875 and does not stay at the first step.
+    # The full model is forced invalid and every reduced strength is valid: the first pass steps only part way down
+    # (0.875), and each pass after a reduced one tries part of the way to full first, so the kept strength climbs
+    # 0.875, 0.9375, 0.96875 and does not stay at the first step.
     real, kept = cp.joint_stroke, []
 
     def full_invalid(*a, strength=1.0, **kw):
@@ -388,10 +389,11 @@ def test_reduced_strength_climbs_back_towards_full_between_passes(monkeypatch):
     rpm = 6000.0
     req = _required(rpm)
     c = _run(rpm, _fake(rpm, req), req, max_passes=3)
-    assert kept == [0.5, 0.75, 0.875] and c.strength == 0.875 and c.unsettled
+    assert kept == [0.875, 0.9375, 0.96875] and c.strength == 0.96875 and c.unsettled
 
 
 def test_strengths_tried_after_full_and_after_a_reduced_pass():
-    assert cp._strengths(1.0) == (1.0,) + cp.CONTINUATION
+    assert cp._strengths(1.0) == (1.0, 0.875, 0.75, 0.5, 0.25)
+    assert cp._strengths(0.8125) == (1.0, 0.90625, 0.859375, 0.8125, 0.734375, 0.65625, 0.5, 0.25)
     assert cp._strengths(0.5) == (1.0, 0.75, 0.625, 0.5, 0.25)
     assert cp._strengths(0.25) == (1.0, 0.625, 0.4375, 0.25)

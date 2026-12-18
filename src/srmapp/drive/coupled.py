@@ -37,6 +37,7 @@ FLUX_TOL = 0.01          # largest flux residual (predicted minus solved flux, o
 MAX_PASSES = 4           # all-phase solves per coupled stroke
 CONTINUATION = (0.5, 0.25)  # coupling strengths tried in turn when the full joint model finds no valid stroke
 STEP_UP = (0.5, 0.25)      # shares of the gap to full strength tried above the last pass's reduced strength
+STEP_DOWN = (0.25, 0.5)    # shares of the gap down to CONTINUATION[0] tried below the last pass's strength first
 
 # solve(angles (n_t,), phase currents (n_t, q) A, start) -> StrokeValues with psi (Wb-turns), torque (N·m) and the
 # incremental inductance matrix l_inc (H; None falls back to the map's own, no mutual terms) of the chosen winding on
@@ -162,12 +163,14 @@ def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: f
 
 def _strengths(level: float) -> tuple[float, ...]:
     """The coupling strengths a pass tries in turn, the first valid joint run kept: the full model first; after a
-    pass at reduced strength `level`, strengths part way from it to full (`STEP_UP`), then `level` again, then the
-    `CONTINUATION` strengths below it; after a full-strength pass, the `CONTINUATION` strengths."""
-    if level >= 1.0:
-        return (1.0,) + CONTINUATION
-    up = tuple(level + (1.0 - level) * f for f in STEP_UP)
-    return (1.0,) + up + (level,) + tuple(s for s in CONTINUATION if s < level)
+    pass at reduced strength `level`, strengths part way from it to full (`STEP_UP`) and then `level` again; then
+    strengths part way from `level` down to the first `CONTINUATION` strength (`STEP_DOWN`), so one failed pass
+    does not throw the climb back to the start; then the `CONTINUATION` strengths below `level`."""
+    up = () if level >= 1.0 else tuple(level + (1.0 - level) * f for f in STEP_UP) + (level,)
+    floor = CONTINUATION[0]
+    down = tuple(level - (level - floor) * f for f in STEP_DOWN) if level > floor else ()
+    tried = (1.0,) + up + down + tuple(s for s in CONTINUATION if s < level)
+    return tuple(dict.fromkeys(tried))
 
 
 def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
