@@ -1,6 +1,7 @@
 """Joint drive model of all phases (`srmapp.drive.joint`) on analytic flux models, no FE."""
 import dataclasses
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -320,3 +321,44 @@ def test_shapes_and_pulse_checked():
         jt.joint_stroke(t, ANGLES, zero, zero, mx[:, :3], theta_on=0.5, theta_off=0.9, **kw)
     with pytest.raises(ValueError, match="theta_on"):
         jt.joint_stroke(t, ANGLES, zero, zero, mx, theta_on=0.9, theta_off=0.5, **kw)
+
+
+def test_strength_zero_runs_the_map_alone():
+    # Strength 0 drops w, G and M: the stroke equals the one whose all-phase state is the map's own, whatever flux
+    # and inductance the state carries.
+    rpm = 20000.0
+    first, t = _stroke(rpm, 0.9)
+    i0 = cp._phase_currents([first.current] * Q, ANGLES, t.theta, TAU, Q)
+    psi, _ = cp.map_values(t, ANGLES, i0)
+    l_inc = cp.map_l_inc(t, ANGLES, i0)
+    m = np.roll(np.eye(Q), 1, axis=1) + np.roll(np.eye(Q), -1, axis=1)
+    coupled_l = 0.5 * l_inc + 2e-4 * m[None]
+    tr = jt.joint_stroke(t, ANGLES, 0.6 * psi + 1e-3, i0, coupled_l, rpm=rpm, bus_voltage=VOLTS, resistance=R,
+                         theta_on=first.theta_on, theta_off=first.theta_off, strength=0.0)
+    ref = _no_coupling(t, first, rpm)
+    assert tr.valid and ref.valid
+    np.testing.assert_allclose(tr.current, ref.current, rtol=0, atol=1e-9 * float(np.abs(ref.current).max()))
+
+
+@pytest.mark.parametrize("strength", [-0.1, 1.5])
+def test_strength_outside_zero_to_one_is_refused(strength):
+    first, t = _stroke(6000.0, 0.5)
+    i0 = cp._phase_currents([first.current] * Q, ANGLES, t.theta, TAU, Q)
+    psi, _ = cp.map_values(t, ANGLES, i0)
+    with pytest.raises(ValueError, match="strength"):
+        jt.joint_stroke(t, ANGLES, psi, i0, cp.map_l_inc(t, ANGLES, i0), rpm=6000.0, bus_voltage=VOLTS,
+                        resistance=R, theta_on=first.theta_on, theta_off=first.theta_off, strength=strength)
+
+
+def test_real_overlap_point_is_valid_at_half_strength_only():
+    # Pass 1 of study F's design 15aa at base speed (all-phase FE state saved by the LattePanda, 2026-12-18): the full
+    # joint model needs more than the current limit after turn-off on a stroke that is not a single pulse; at half
+    # strength the stroke is valid.
+    z = np.load(Path(__file__).parents[2] / "docs/validation/coupling/overlap-diag/15aa172262e9-s0-base.npz")
+    t = drive._Tables(z["t_theta"], z["t_current"], z["t_psi"], z["t_torque"])
+    kw = dict(rpm=float(z["rpm"]), bus_voltage=float(z["bus_voltage"]), resistance=float(z["resistance"]),
+              theta_on=float(z["theta_on"]), theta_off=float(z["theta_off"]))
+    full = jt.joint_stroke(t, z["angles"], z["psi"], z["current"], z["l_inc"], **kw)
+    half = jt.joint_stroke(t, z["angles"], z["psi"], z["current"], z["l_inc"], strength=0.5, **kw)
+    assert full.converged and full.beyond and not full.valid
+    assert half.valid and half.converged and not half.beyond

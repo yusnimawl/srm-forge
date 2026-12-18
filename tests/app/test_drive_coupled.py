@@ -1,5 +1,6 @@
 """Coupled stroke on a synthetic map with an injected all-phase solve (no FE): the own-flux tables plus a known
 mutual flux, so the iteration, the shaft-torque bookkeeping and the scaling are checked against hand numbers."""
+import dataclasses
 import math
 
 import numpy as np
@@ -323,3 +324,76 @@ def test_fe_solve_l_inc_is_the_derivative_of_its_flux(monkeypatch):
 def test_fe_solve_refuses_a_machine_that_differs_beyond_the_stack():
     with pytest.raises(ValueError, match="stack_length"):
         cp.fe_solve(None, REF, WINDING, REF.machine.model_copy(update={"air_gap": REF.machine.air_gap * 1.1}))
+
+
+def _cross_saturating(rpm, required, kappa):
+    """An all-phase solve with cross-saturation: phase j's flux is its own map flux times h_j = 1 / (1 + κ Σ_{m≠j}
+    (i_m / LIMIT)²) (the other phases saturate its path), with the exact incremental inductance of that flux and the
+    map's summed torque times the mean h."""
+    capped = drive.capped_map(RESULT, LIMIT)
+    first = drive.min_copper_stroke(capped, MACHINE, VOLTS, R, rpm, required * (1 + RATED_ALLOWANCE))
+    t = drive._tables(capped, TAU, first.current_limit, drive.N_THETA)
+    q = MACHINE.n_phases
+
+    def solve(angles, currents, start):
+        own, torque = cp.map_values(t, angles, currents)
+        own_l = np.diagonal(cp.map_l_inc(t, angles, currents), axis1=1, axis2=2)
+        x = currents / LIMIT
+        h = 1 / (1 + kappa * (np.sum(x ** 2, axis=1, keepdims=True) - x ** 2))
+        l_inc = -2 * kappa * (own * h ** 2)[:, :, None] * x[:, None, :] / LIMIT
+        idx = np.arange(q)
+        l_inc[:, idx, idx] = h * own_l
+        return StrokeValues(angles, own * h, torque * h.mean(axis=1), np.zeros((len(angles), 3)), l_inc)
+    return solve
+
+
+def test_strong_cross_saturation_steps_the_coupling_up_and_settles():
+    # At 18000 r/min the stroke overlaps its neighbours; with κ = 2 the full joint model on the drive model's currents
+    # needs more than the current limit after turn-off (no valid stroke), so the first pass runs at a reduced coupling
+    # strength and the later passes reach the full model and settle.
+    rpm = 18000.0
+    req = _required(rpm, 0.98)
+    c = _run(rpm, _cross_saturating(rpm, req, 2.0), req, max_passes=8)
+    assert not c.unsettled and c.strength == 1.0 and c.passes > 1
+    assert c.last_change < cp.COUPLING_TOL and c.flux_residual < cp.FLUX_TOL and c.coupling_rel < 0
+
+
+def test_a_pass_at_reduced_strength_never_settles(monkeypatch):
+    # The full joint model never gives a valid stroke here (forced): every pass steps at a reduced strength, so the
+    # stroke stays unsettled however small its change.
+    real = cp.joint_stroke
+
+    def full_invalid(*a, strength=1.0, **kw):
+        tr = real(*a, strength=strength, **kw)
+        return tr if strength < 1.0 else dataclasses.replace(tr, valid=False)
+    monkeypatch.setattr(cp, "joint_stroke", full_invalid)
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req), req, max_passes=3)
+    assert c.unsettled and c.passes == 3 and c.strength < 1.0 and math.isfinite(c.last_change)
+
+
+def test_reduced_strength_climbs_back_towards_full_between_passes(monkeypatch):
+    # The full model is forced invalid and every reduced strength is valid: the first pass steps only part way down
+    # (0.875), and each pass after a reduced one tries part of the way to full first, so the kept strength climbs
+    # 0.875, 0.9375, 0.96875 and does not stay at the first step.
+    real, kept = cp.joint_stroke, []
+
+    def full_invalid(*a, strength=1.0, **kw):
+        tr = real(*a, strength=strength, **kw)
+        if strength == 1.0:
+            return dataclasses.replace(tr, valid=False)
+        kept.append(strength)
+        return tr
+    monkeypatch.setattr(cp, "joint_stroke", full_invalid)
+    rpm = 6000.0
+    req = _required(rpm)
+    c = _run(rpm, _fake(rpm, req), req, max_passes=3)
+    assert kept == [0.875, 0.9375, 0.96875] and c.strength == 0.96875 and c.unsettled
+
+
+def test_strengths_tried_after_full_and_after_a_reduced_pass():
+    assert cp._strengths(1.0) == (1.0, 0.875, 0.75, 0.5, 0.25)
+    assert cp._strengths(0.8125) == (1.0, 0.90625, 0.859375, 0.8125, 0.734375, 0.65625, 0.5, 0.25)
+    assert cp._strengths(0.5) == (1.0, 0.75, 0.625, 0.5, 0.25)
+    assert cp._strengths(0.25) == (1.0, 0.625, 0.4375, 0.25)

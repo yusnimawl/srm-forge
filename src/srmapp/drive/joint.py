@@ -48,7 +48,7 @@ import numpy as np
 
 VOLTAGE, LIMIT, ZERO = 0, 1, 2
 PERIODIC_TOL = 1e-6          # flux change over one period at the periodic state, fraction of the table's largest flux
-MAX_PERIODS = 50             # periods simulated in the periodic search, finite-difference periods included
+MAX_PERIODS = 200            # periods simulated in the periodic search, finite-difference periods included
 SINGLE_PULSE_SHARE = 0.01    # own flux at turn-on, fraction of the phase's peak own flux, of a single pulse
 _FD_STEP = 1e-5              # finite-difference flux step of the Newton Jacobian, fraction of the table's largest flux
 _NEWTON_TOL = 1e-12          # flux residual of a step's current solve, fraction of the table's largest flux
@@ -312,13 +312,16 @@ class _Model:
 
 def joint_stroke(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_inc: np.ndarray, *, rpm: float,
                  bus_voltage: float, resistance: float, theta_on: float, theta_off: float,
-                 max_periods: int = MAX_PERIODS) -> JointTrace:
+                 max_periods: int = MAX_PERIODS, strength: float = 1.0) -> JointTrace:
     """The periodic stroke of all phases on phase A's tables `t` (`envelope._tables`; the current limit is the
     table's top current) corrected by the all-phase state (`current`, `psi`, `l_inc`) given at the rotor `angles`
     (n_t,) over one rotor pole pitch: `psi` and `current` are (n_t, q) in Wb-turns and A, `l_inc` (n_t, q, q) in H.
     Phase A fires from `theta_on` to `theta_off` (rad on phase A's table, 0 = aligned; `theta_off` may exceed one
     pitch), phase j the same shifted by j·τ/q, at bus voltage `bus_voltage` (V), phase resistance `resistance` (Ω)
-    and `rpm`."""
+    and `rpm`. `strength` s in [0, 1] scales the corrections to w = 1 + s(w - 1), s·G and s·M: 0 runs every phase on
+    the map alone at its own flux, 1 is the joint model (see `drive.coupled` for its use)."""
+    if not 0.0 <= strength <= 1.0:
+        raise ValueError(f"strength must be in [0, 1], got {strength}")
     angles = np.asarray(angles, dtype=float)
     psi, current, l_inc = (np.asarray(a, dtype=float) for a in (psi, current, l_inc))
     n_t, q = psi.shape
@@ -334,6 +337,8 @@ def joint_stroke(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_
         raise ValueError(f"the pulse needs 0 <= theta_on < theta_off, got {theta_on} and {theta_off} rad")
     omega = rpm * 2 * math.pi / 60
     w, g, mm = corrections(t, angles, psi, current, l_inc)
+    if strength != 1.0:
+        w, g, mm = 1.0 + strength * (w - 1.0), strength * g, strength * mm
     m = _Model(t, angles, w, g, mm, current, omega, bus_voltage, resistance, on, off)
     tol = PERIODIC_TOL * m.peak
     h = _FD_STEP * m.peak
