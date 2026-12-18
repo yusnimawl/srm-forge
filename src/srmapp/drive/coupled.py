@@ -36,6 +36,7 @@ COUPLING_TOL = 0.005     # largest RMS change of a phase current between passes 
 FLUX_TOL = 0.01          # largest flux residual (predicted minus solved flux, over the peak flux) of a settled stroke
 MAX_PASSES = 4           # all-phase solves per coupled stroke
 CONTINUATION = (0.5, 0.25)  # coupling strengths tried in turn when the full joint model finds no valid stroke
+STEP_UP = (0.5, 0.25)      # shares of the gap to full strength tried above the last pass's reduced strength
 
 # solve(angles (n_t,), phase currents (n_t, q) A, start) -> StrokeValues with psi (Wb-turns), torque (N·m) and the
 # incremental inductance matrix l_inc (H; None falls back to the map's own, no mutual terms) of the chosen winding on
@@ -159,6 +160,16 @@ def uncoupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: f
     return UncoupledStroke(first, t, angles, i0, unc - loss, em, loss)
 
 
+def _strengths(level: float) -> tuple[float, ...]:
+    """The coupling strengths a pass tries in turn, the first valid joint run kept: the full model first; after a
+    pass at reduced strength `level`, strengths part way from it to full (`STEP_UP`), then `level` again, then the
+    `CONTINUATION` strengths below it; after a full-strength pass, the `CONTINUATION` strengths."""
+    if level >= 1.0:
+        return (1.0,) + CONTINUATION
+    up = tuple(level + (1.0 - level) * f for f in STEP_UP)
+    return (1.0,) + up + (level,) + tuple(s for s in CONTINUATION if s < level)
+
+
 def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: float, resistance: float,
                    current_limit: float, rpm: float, required_nm: float, solve: PhaseSolve, angles: np.ndarray, *,
                    allowance: float = RATED_ALLOWANCE, tol: float = COUPLING_TOL, max_passes: int = MAX_PASSES,
@@ -175,11 +186,13 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     `FLUX_TOL` of the pass's flux. The first pass settles on the change alone: its joint model already carries the
     solve's flux at these currents, and the flux residual it reports (the solve against the map) is the map's own
     error plus the mutual flux. When the full joint model gives no valid stroke at a pass (its periodic state does
-    not converge, or a phase needs more than the current limit and is not a single pulse), the pass tries the coupling
-    strengths of `CONTINUATION` in turn (`joint_stroke(strength=)`, the corrections scaled down) and steps to the
-    first valid stroke's currents; the next pass solves at those currents, closer to the coupled stroke, so the full
-    model is linearised nearer its solution. A pass at reduced strength never settles; `strength` records the last
-    pass's. With no valid stroke at any strength the stroke is unsettled with no change. A pass whose change is larger
+    not converge, or a phase needs more than the current limit and is not a single pulse), the pass tries reduced
+    coupling strengths (`joint_stroke(strength=)`, the corrections scaled down; `_strengths`) and steps to the first
+    valid stroke's currents; the next pass solves at those currents, closer to the coupled stroke, so the full model
+    is linearised nearer its solution. After a pass at a reduced strength the next pass tries strengths part way from
+    it to full before that strength again, so the strength climbs back towards full as the linearisation moves and
+    does not stall at a reduced strength whose own solution has stopped moving. A pass at reduced strength never
+    settles; `strength` records the last pass's. With no valid stroke at any strength the stroke is unsettled with no change. A pass whose change is larger
     than the previous pass's takes half the step. None
     when no stroke reaches the EM torque. `continuous` False starts from a single-pulse stroke (`uncoupled_on_map`);
     the joint passes are not restricted."""
@@ -199,6 +212,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
     start = None
     change, residual, valid, settled = float("nan"), float("nan"), True, False
     last_change = math.inf
+    level = 1.0                                       # coupling strength of the last valid joint run
     for p in range(1, max_passes + 1):
         vals = solve(angles, currents, start)
         start = vals.a
@@ -208,7 +222,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         peak = float(np.abs(vals.psi).max()) or 1.0
         residual = float(np.abs(vals.psi - predicted).max()) / peak
         strength, trace = 1.0, None
-        for s in (1.0,) + CONTINUATION:
+        for s in _strengths(level):
             run = joint_stroke(t, angles, vals.psi, currents, l_inc, rpm=rpm, bus_voltage=bus_voltage,
                                resistance=resistance, theta_on=first.theta_on, theta_off=first.theta_off, strength=s)
             if run.valid:
@@ -217,6 +231,7 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
         if trace is None:
             valid, change = False, float("nan")
             break
+        level = strength
         step = trace.currents_at(angles) - currents
         ref = np.sqrt(np.mean(np.square(currents), axis=0))
         moved = np.sqrt(np.mean(np.square(step), axis=0))
