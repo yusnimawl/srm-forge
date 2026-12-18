@@ -1,0 +1,13 @@
+{"kind": "uncoupled", "rpm": 10342.800000000001, "required_nm": 27.698388982230302, "winding_current_a": 132.43, "reached": true, "phases_on": 2.15, "stroke_current_limit_a": 130.36078125, "peak_phase_current_a": 130.36078125, "psi_on": 0.0, "theta_on": 0.6108652381980153, "theta_off": 1.3962634015954636}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": false, "converged": false, "beyond": true, "periods": 201, "seconds": 60.35071187582798}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 0.875, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 1.5967844987753779}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.11832291493192315}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.11397505691275}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.11450839997269213}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 2, "seconds": 0.04074213793501258}
+{"kind": "uncoupled", "rpm": 15912.0, "required_nm": 18.0039528384497, "winding_current_a": 132.43, "reached": true, "phases_on": 2.6, "stroke_current_limit_a": 111.7378125, "peak_phase_current_a": 111.7378125, "psi_on": 0.026888164216262465, "theta_on": 0.5585053606381855, "theta_off": 1.361356816555577}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 34, "seconds": 4.485417862888426}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 7, "seconds": 0.16345204203389585}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 7, "seconds": 0.16993795009329915}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.15848365682177246}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 2, "seconds": 0.05289482488296926}

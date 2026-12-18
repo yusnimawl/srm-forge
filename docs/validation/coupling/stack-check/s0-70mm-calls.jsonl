@@ -1,0 +1,12 @@
+{"kind": "uncoupled", "rpm": 10342.800000000001, "required_nm": 27.698388982230302, "winding_current_a": 130.9, "reached": true, "phases_on": 2.05, "stroke_current_limit_a": 130.9, "peak_phase_current_a": 130.9, "psi_on": 0.0, "theta_on": 0.619591884457987, "theta_off": 1.3700834628155487}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": false, "converged": false, "beyond": true, "periods": 201, "seconds": 50.2589072228875}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 0.875, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.4173174649477005}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.4525172028224915}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.13497553882189095}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.12019238597713411}
+{"kind": "uncoupled", "rpm": 15912.0, "required_nm": 18.0039528384497, "winding_current_a": 130.9, "reached": true, "phases_on": 2.7, "stroke_current_limit_a": 114.53750000000001, "peak_phase_current_a": 114.53750000000001, "psi_on": 0.02706572428434872, "theta_on": 0.5585053606381855, "theta_off": 1.361356816555577}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 92, "seconds": 12.979450434911996}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 7, "seconds": 0.16914355801418424}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.15047815581783652}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.15412481082603335}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.14796684891916811}

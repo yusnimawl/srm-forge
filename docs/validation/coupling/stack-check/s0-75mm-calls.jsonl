@@ -1,0 +1,9 @@
+{"kind": "uncoupled", "rpm": 10342.800000000001, "required_nm": 27.698388982230302, "winding_current_a": 129.88, "reached": true, "phases_on": 2.1, "stroke_current_limit_a": 123.79187499999999, "peak_phase_current_a": 123.79187499999999, "psi_on": 0.0, "theta_on": 0.619591884457987, "theta_off": 1.3700834628155487}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 12, "seconds": 2.5176842170767486}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.12814185209572315}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.1336070119868964}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.1285405531525612}
+{"kind": "uncoupled", "rpm": 15912.0, "required_nm": 18.0039528384497, "winding_current_a": 129.88, "reached": true, "phases_on": 2.45, "stroke_current_limit_a": 117.70375, "peak_phase_current_a": 117.70375, "psi_on": 0.02304197026451933, "theta_on": 0.5323254218582705, "theta_off": 1.335176877775662}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 7, "seconds": 0.1771600639913231}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 7, "seconds": 0.21227259188890457}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.15704937791451812}
