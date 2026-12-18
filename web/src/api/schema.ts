@@ -3003,6 +3003,12 @@ export interface components {
             air_gap: number;
             /** Coil Inner Clearance */
             coil_inner_clearance: number;
+            /**
+             * Coil Polarity
+             * @default grouped
+             * @enum {string}
+             */
+            coil_polarity: "grouped" | "alternating";
             /** Fill Factor */
             fill_factor: number;
             iron?: components["schemas"]["ImportedIron"] | null;

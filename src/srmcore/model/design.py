@@ -45,6 +45,11 @@ class RadialSRMParams(_Frozen):
     max_speed_rpm: float | None = None
     materials: RegionMaterials = RegionMaterials()
     iron: ImportedIron | None = Field(None, exclude_if=lambda v: v is None)
+    # Coil polarity round the stator. "grouped": every pole of the first group of n_phases poles is north, the next
+    # group south, and so on (8/6: N N N N S S S S). "alternating": the sign also flips from pole to pole inside a
+    # group (8/6: N S N S S N S N; 12/8: N S N S N S N S N S N S). Each phase's own poles alternate in both. Left out of the JSON at its default, so designs
+    # without it keep their hash.
+    coil_polarity: Literal["grouped", "alternating"] = Field("grouped", exclude_if=lambda v: v == "grouped")
 
     @property
     def stator_outer_radius(self) -> float:

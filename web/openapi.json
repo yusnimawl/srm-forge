@@ -6139,6 +6139,15 @@
             "title": "Coil Inner Clearance",
             "type": "number"
           },
+          "coil_polarity": {
+            "default": "grouped",
+            "enum": [
+              "grouped",
+              "alternating"
+            ],
+            "title": "Coil Polarity",
+            "type": "string"
+          },
           "fill_factor": {
             "title": "Fill Factor",
             "type": "number"

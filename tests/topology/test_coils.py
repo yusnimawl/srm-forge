@@ -80,3 +80,45 @@ def test_liner_too_thick_is_input_error():
     with pytest.raises(InputError) as info:
         build_outline(make_8_6(slot_liner_thickness=0.01))
     assert any(i.parameter == "slot_liner_thickness" and i.rule == "coil_fit" for i in info.value.issues)
+
+
+def _pole_polarity(p):
+    """N/S per stator pole, from the sign of each pole's first (upper) coil side."""
+    first = {}
+    for s in _coil_sides(p):
+        first.setdefault(s.pole, s.sign)
+    return "".join("N" if first[k] > 0 else "S" for k in sorted(first))
+
+
+@pytest.mark.parametrize("make, grouped, alternating", [
+    (make_8_6, "NNNNSSSS", "NSNSSNSN"),
+    (make_12_8, "NNNSSSNNNSSS", "NSNSNSNSNSNS"),
+])
+def test_coil_polarity_patterns(make, grouped, alternating):
+    p = make()
+    assert p.coil_polarity == "grouped" and _pole_polarity(p) == grouped
+    assert _pole_polarity(p.model_copy(update={"coil_polarity": "alternating"})) == alternating
+
+
+@pytest.mark.parametrize("make", [make_8_6, make_12_8, make_24_16])
+def test_every_phase_alternates_its_own_poles_under_both_polarities(make):
+    for pol in ("grouped", "alternating"):
+        p = make().model_copy(update={"coil_polarity": pol})
+        poles = {s.phase: [] for s in _coil_sides(p)}
+        for s in _coil_sides(p):
+            if s.pole not in poles[s.phase]:
+                poles[s.phase].append(s.pole)
+        first = {}
+        for s in _coil_sides(p):
+            first.setdefault(s.pole, s.sign)
+        for phase, ks in poles.items():
+            seq = [first[k] for k in sorted(ks)]
+            assert all(a == -b for a, b in zip(seq, seq[1:])), (pol, phase, seq)
+
+
+def test_grouped_polarity_is_left_out_of_the_json_so_hashes_stay():
+    p = make_8_6()
+    assert "coil_polarity" not in p.model_dump_json()
+    alt = p.model_copy(update={"coil_polarity": "alternating"})
+    assert '"coil_polarity":"alternating"' in alt.model_dump_json()
+    assert type(p).model_validate_json(alt.model_dump_json()).coil_polarity == "alternating"

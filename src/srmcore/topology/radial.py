@@ -190,6 +190,8 @@ def _coil_sides(p: RadialSRMParams) -> tuple[CoilSide, ...]:
     for k in range(p.n_stator_poles):
         phase, group = (direction * k) % p.n_phases, k // p.n_phases
         polarity = 1 if group % 2 == 0 else -1
+        if p.coil_polarity == "alternating" and (k % p.n_phases) % 2:
+            polarity = -polarity
         letter = chr(ord("A") + phase)
         a = k * pitch
         for sign, fn in ((polarity, lambda q: rotate(q, a)), (-polarity, lambda q: rotate(mirror_y(q), a))):
