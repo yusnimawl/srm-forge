@@ -227,7 +227,7 @@ Done when: a study has a feasible design whose coupled strokes settle at both go
 
 ### 6.1b Joint coupled stroke for continuous conduction (needed for 6.1)
 
-PR #68 is merged, but no point on the bike designs settles: the joint model is linearised at the uncoupled currents, which cross-saturation moves too far. Parked while the single-pulse search held; the 2026-12-17 overlap check (6.1 step 1) makes it the next step for overlap at top speed. Its change came out NaN on pass 1 there, so check first whether the joint solve fails outright. To pick it up: start from the map-only stroke and add the coupling in steps, re-solving FE at the currents reached (`docs/coupling-results.md`).
+Done 2026-12-18 (PR #71, srmapp 0.26.0): the coupled check now steps the coupling strength down part way after a failed pass and climbs back to full; all four points of study F's two overlap designs settle in 6 to 9 passes (raise `GoalSettings.max_passes`, default 4, to 12 for overlap studies). Result: coupling costs 36 to 52 % of the torque, so the coupled output is 0.49 to 0.64 of the need. Alternating coil polarity (PR #72, `coil_polarity`; PR #73 makes it a search and study setting, srmapp 0.27.0) raises that to 0.66 to 0.78 (`docs/validation/coupling/polarity/summary.md`). Study H (study F's spec with alternating poles, single pulse off, 12 passes) was started on the LattePanda on 2026-12-18; its summary goes in `docs/validation/coupling/study-h/summary.md`. If it finds nothing near 1.12, the levers left are a thicker back iron (these yokes are 6.6 and 9.3 mm), firing angles chosen under coupling (the check keeps phase A's angles for every phase), and more phases (12/8, 16/12).
 
 ### 6.2 First magnetic-only study
 
