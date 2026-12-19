@@ -1,0 +1,8 @@
+srmapp 0.27.0 /home/server/srm-forge/src/srmapp/__init__.py
+evaluated in 1527 s: 59 turns, 2 paths, 133.3 A limit, R 100.62 mOhm, feasible True
+point     rpm    need  ask %   drive   uncpl  unc FE   first coupled   rel %  rip u  rip c  Irms u  Irms c pass  chg %  res %  str
+base    10343   27.70  100.0   27.73   27.74       -   27.85   27.32   -1.54  0.146  0.508    76.8    84.4    7   0.01   0.07 1.00
+top     15912   18.00  100.0   18.02   18.04       -   17.91   16.86   -6.50  0.282  0.567    55.5    56.2    4   0.00   0.01 1.00
+point  Irms A  Irms B  Irms C  Irms D  asym %
+base   79.216  80.497  84.420  84.302   63.15
+top    53.481  52.017  55.085  56.212   28.74

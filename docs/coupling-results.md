@@ -272,4 +272,6 @@ Owner decisions 2026-12-18 ("Merge and run study") and 2026-12-19 ("Stack check,
 - Full accuracy (the three lightest feasible stacks and the best one): only 33c2faff1cb9-s4 (8/6, 17.2 kg, 151.9 mm) passes 1.12 at both points, 1.731 at base and 1.895 at top (screening 1.684 / 1.695; its ripple-limited current rises from 130 to 145 A on the full map). The three lightest (8.1 to 8.5 kg) reach 1.057 to 1.105 at base; two were already under 1.12 on screening, because the study gates at 1.05.
 - The setup export dropped the study's `j_limit` (cases chose their winding at 40 A/mm²); fixed in PR #74 (srmapp 0.27.1).
 
-Next: full accuracy on the lightest stacks that clear 1.12 on screening, and a heat rating of the best full-accuracy pass (owner pick pending). A study that should gate at 1.12 has to set `margin` explicitly.
+- Full accuracy, second batch (2026-12-19, 09:09 to 11:18 WIB; `docs/validation/coupling/full-accuracy-2/summary.md`): the four lightest stacks that clear 1.12 on screening (8/6 9.04 and 10.04 kg, 6/4 10.59 and 10.63 kg) all settle at full strength and all pass 1.12 at both points on the full map (base 1.163 to 1.334, top 1.376 to 1.608). The lightest, 33c2faff1cb9-s0, has the smallest base margin (1.163). 455f815f7702-s2 loses 23.0 % of base torque to coupling and still passes.
+
+Next: a heat rating of these four (started 2026-12-19, results to follow); full accuracy on lighter stacks. A study that should gate at 1.12 has to set `margin` explicitly.

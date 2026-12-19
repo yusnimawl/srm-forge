@@ -1,0 +1,102 @@
+{
+ "schema": "srm-setup",
+ "version": 1,
+ "requirements": {
+  "peak_power_w": 30000.0,
+  "peak_torque_nm": 27.698388982230302,
+  "base_speed_rpm": 10342.800000000001,
+  "max_speed_rpm": 15912.0,
+  "bus_voltage_v": 355.0,
+  "max_outer_diameter_m": 0.2,
+  "max_mass_kg": null,
+  "max_length_m": 0.18,
+  "wires": [],
+  "phase_current_a": 170.0,
+  "switching_frequency_hz": 20000.0,
+  "max_bus_voltage_v": 420.0,
+  "max_slot_fill": 0.6,
+  "winding_temperature_c": 120.0,
+  "cut_process": "unspecified",
+  "continuous_power_w": 12000.0,
+  "peak_duration_s": 10.0,
+  "insulation_class": "H",
+  "cooling": {
+   "jacket": {
+    "channel_height": 0.004,
+    "channel_width": 0.02,
+    "passes": 4,
+    "flow_m3s": 0.00015,
+    "inlet_c": 65.0,
+    "coolant": "water_glycol_50"
+   },
+   "end_spray": null,
+   "shaft_oil": null,
+   "slot_oil": null,
+   "housing_thickness": 0.008,
+   "ambient_c": 40.0,
+   "impregnation_conductivity": null,
+   "contact_gap": null
+  },
+  "bearing": {
+   "type": "deep_groove_ball",
+   "count": 2,
+   "bore_diameter_m": null,
+   "radial_load_n": null,
+   "span_m": null,
+   "candidate": "SKF 7005 CD/HCP4A",
+   "lubrication": "grease"
+  },
+  "boost": {
+   "power_w": 40000.0,
+   "bus_voltage_v": 355.0,
+   "duration_s": 10.0
+  }
+ },
+ "geometry": {
+  "machine": {
+   "schema_version": 1,
+   "n_stator_poles": 6,
+   "n_rotor_poles": 4,
+   "n_phases": 3,
+   "stator_outer_diameter": 0.14414132738051139,
+   "rotor_outer_diameter": 0.08030840792910482,
+   "air_gap": 0.0003603533184512785,
+   "stack_length": 0.1304948243020071,
+   "shaft_diameter": 0.03575699425077388,
+   "stator_pole_arc": 0.6194688361685843,
+   "rotor_pole_arc": 0.5876666981007271,
+   "stator_pole_taper": 0.0,
+   "rotor_pole_taper": 0.0,
+   "stator_yoke_thickness": 0.014556047588327129,
+   "rotor_yoke_thickness": 0.013479099066604919,
+   "stator_fillet_radius": 0.0,
+   "rotor_fillet_radius": 0.0011629597011844448,
+   "turns_per_pole": 22,
+   "fill_factor": 0.5,
+   "slot_liner_thickness": 0.0004,
+   "coil_inner_clearance": 0.001,
+   "lamination_thickness": 0.0001,
+   "max_speed_rpm": 15912.0,
+   "coil_polarity": "alternating"
+  },
+  "preset": "screening"
+ },
+ "materials": {
+  "stator": "10JNEX900",
+  "rotor": "10JNEX900",
+  "shaft": "steel_1010",
+  "coil": "aluminium_1350"
+ },
+ "winding": {
+  "mode": "auto",
+  "fixed": null,
+  "margin": null,
+  "j_peak": null,
+  "j_limit": null,
+  "j_peak_max": null
+ },
+ "drive": {
+  "bus_voltage_v": 355.0,
+  "phase_current_a": 170.0
+ }
+}

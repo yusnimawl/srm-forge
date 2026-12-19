@@ -1,0 +1,10 @@
+{"kind": "evaluate", "status": "ok", "feasible": true, "turns": 29, "paths": 1, "current_a": 137.02, "torque_ratio": 1.287021744117185, "power_ratio": 1.2870217441171847, "env_torque_base_nm": 35.64842889714626, "env_power_top_w": 44016.80287152332, "need_torque_nm": 27.698388982230302, "need_power_w": 30000.0, "preset": "full"}
+{"kind": "uncoupled", "rpm": 10342.800000000001, "required_nm": 27.698388982230302, "winding_current_a": 137.02, "reached": true, "phases_on": 1.8, "stroke_current_limit_a": 137.02, "peak_phase_current_a": 137.02, "psi_on": 0.0, "theta_on": 0.619591884457987, "theta_off": 1.361356816555577}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.12861378001980484}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.13523770007304847}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.13291359110735357}
+{"kind": "joint", "rpm": 10342.800000000001, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.13584443693980575}
+{"kind": "uncoupled", "rpm": 15912.0, "required_nm": 18.0039528384497, "winding_current_a": 137.02, "reached": true, "phases_on": 1.9, "stroke_current_limit_a": 109.18781250000002, "peak_phase_current_a": 109.18781250000002, "psi_on": 0.019558733730703836, "theta_on": 0.5323254218582705, "theta_off": 1.335176877775662}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 9, "seconds": 0.1822726340033114}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 8, "seconds": 0.16115880198776722}
+{"kind": "joint", "rpm": 15912.0, "strength": 1.0, "valid": true, "converged": true, "beyond": false, "periods": 6, "seconds": 0.12177940900437534}

@@ -1,0 +1,87 @@
+{
+  "setup": "/home/server/srm-forge/runs/coupling/full-accuracy-2/seed3-a2a6697625b4-s1-full.srm-setup.json",
+  "srmapp": "0.27.0",
+  "srmcore": "0.8.0",
+  "winding": {
+    "turns": 29,
+    "paths": 1,
+    "strands": 1,
+    "current_a": 137.02,
+    "resistance_ohm": 0.1138996863541071
+  },
+  "evaluate_s": 1430.4044997410383,
+  "coupled_s": {
+    "base": 227.37406095582992,
+    "top": 169.1730465439614
+  },
+  "points": [
+    {
+      "point": "base",
+      "reached": true,
+      "need_nm": 27.698388982230302,
+      "ask_share": 1.0,
+      "rpm": 10342.800000000001,
+      "required_nm": 27.698388982230302,
+      "em_nm": 31.02219566009794,
+      "drive_nm": 27.698854754292295,
+      "uncoupled_nm": 27.705998096496895,
+      "uncoupled_fe_nm": null,
+      "first_pass_nm": 26.862692707658017,
+      "coupled_nm": 28.842550343702314,
+      "coupling_rel": 0.04102188425939157,
+      "ripple_uncoupled": 0.601422743545516,
+      "ripple_coupled": 0.5384440684014271,
+      "i_rms_uncoupled_a": 74.31744813113464,
+      "i_rms_a": 84.39254829268988,
+      "i_peak_a": 137.02,
+      "i_rms_phases_a": [
+        84.39206355980751,
+        84.39254829268988,
+        84.39148248128443
+      ],
+      "passes": 4,
+      "last_change": 7.940767199768996e-05,
+      "flux_residual": 9.667600150232669e-05,
+      "unsettled": false,
+      "strength": 1.0,
+      "mutual_asymmetry": 0.0003100024287387534,
+      "theta_on": 0.619591884457987,
+      "theta_off": 1.361356816555577,
+      "current_limit_a": 137.02
+    },
+    {
+      "point": "top",
+      "reached": true,
+      "need_nm": 18.0039528384497,
+      "ask_share": 1.0,
+      "rpm": 15912.0,
+      "required_nm": 18.0039528384497,
+      "em_nm": 20.16442717906366,
+      "drive_nm": 18.036178252919658,
+      "uncoupled_nm": 18.047239335385555,
+      "uncoupled_fe_nm": null,
+      "first_pass_nm": 17.802319973427647,
+      "coupled_nm": 17.672222971995073,
+      "coupling_rel": -0.020779707988644064,
+      "ripple_uncoupled": 1.0599464666745746,
+      "ripple_coupled": 1.0871820555596834,
+      "i_rms_uncoupled_a": 61.71712613525275,
+      "i_rms_a": 61.02629896639757,
+      "i_peak_a": 109.18781250000002,
+      "i_rms_phases_a": [
+        61.024878460004516,
+        61.024769886774095,
+        61.02629896639757
+      ],
+      "passes": 3,
+      "last_change": 0.0002577983588851193,
+      "flux_residual": 0.001854235877632935,
+      "unsettled": false,
+      "strength": 1.0,
+      "mutual_asymmetry": 0.00015027172701977953,
+      "theta_on": 0.5323254218582705,
+      "theta_off": 1.335176877775662,
+      "current_limit_a": 109.18781250000002
+    }
+  ]
+}
