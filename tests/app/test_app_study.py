@@ -350,3 +350,14 @@ def test_study_spec_refuses_an_unknown_coil_polarity():
         StudySpec(**{**SWEEP, "settings": {**SWEEP.get("settings", {}), "coil_polarity": "nsns"}})
     with pytest.raises(ValueError, match="coil_polarity"):
         SearchSettings(coil_polarity="nsns")
+
+
+def test_finalist_inputs_carry_the_study_j_limit():
+    from srmapp.study import finalist_inputs
+    line = dict(ratio=1.0, cooling="jacket", seed=1,
+                design=Design(machine=make_8_6(), mesh=MeshSettings(preset="screening")).model_dump(mode="json"))
+    capped = STUDY.model_copy(update={"settings": {**STUDY.settings, "j_limit": 2.0e7}})
+    inp = finalist_inputs(capped, line)
+    assert inp.j_limit == 2.0e7 and inp.search_settings().j_limit == settings_for(capped, 1).j_limit
+    plain = finalist_inputs(STUDY, line)   # default limits stay unset, so setup files of other studies do not change
+    assert (plain.margin, plain.j_peak, plain.j_limit, plain.j_peak_max) == (None, None, None, None)
