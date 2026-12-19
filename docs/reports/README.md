@@ -44,4 +44,5 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Magnetic design, single-pulse studies | Studies A to G: no single-pulse design meets the bike requirement; power at top speed binds; next lever is overlap at top speed | 2026-12-17 | – | [magnetic-design-studies.md](magnetic-design-studies.md) |
 | Magnetic design, coupling climb | The coupled check climbs back to full coupling strength and settles on the overlap designs; coupling costs 36 to 52 % of the torque | 2026-12-18 | #71 | [coupling-continuation.md](coupling-continuation.md) |
 | Magnetic design, coil polarity | Alternating coil polarity, in the design and as a search setting; it raises the settled coupled output 22 to 31 % | 2026-12-18 | #72, #73 | [coil-polarity.md](coil-polarity.md) |
+| Study setup limits | Setup files and cases from a study carry the study's winding limits (its current-density cap in particular) | 2026-12-19 | #74 | [study-setup-limits.md](study-setup-limits.md) |
 | Handoff | Handoff guide for a cold start: state, verified and open items, how to run, next steps | 2026-12-15 | – | [HANDOFF.md](../HANDOFF.md) |
