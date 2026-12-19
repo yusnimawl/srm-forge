@@ -22,7 +22,7 @@ import srmcore
 from srmcore.materials.library import available_materials
 from srmcore.model.design import Design, RegionMaterials
 from srmapp import __version__ as SRMAPP_VERSION
-from srmapp.case import CaseInputs, evaluate_design, setup_document
+from srmapp.case import LIMIT_FIELDS, CaseInputs, evaluate_design, setup_document
 from srmapp.cooling import CoolingSetup
 from srmapp.goals import GoalSettings
 from srmapp.pareto import pareto_mask
@@ -540,8 +540,13 @@ VOLATILE_ROOT = Path("/tmp")    # a cache here is lost on reboot
 
 
 def finalist_inputs(spec: StudySpec, line: dict) -> CaseInputs:
+    """The case of a study line: its requirements and design, winding Auto, and the study's winding limits
+    (margin, j_peak, j_limit, j_peak_max) where they differ from the search defaults, so the case chooses its winding
+    under the same caps as the study (a magnetic-only study's j_limit in particular)."""
+    st, default = settings_for(spec, line["seed"]), SearchSettings()
+    limits = {k: v for k in LIMIT_FIELDS if (v := getattr(st, k)) is not None and v != getattr(default, k)}
     return CaseInputs(requirements=requirements_for(spec, line["ratio"], line["cooling"]),
-                      design=Design.model_validate(line["design"]), winding="auto")
+                      design=Design.model_validate(line["design"]), winding="auto", **limits)
 
 
 GOAL_AXES = (("mass_kg", False), ("torque_base_nm", True), ("power_top_w", True), ("ripple", False))
