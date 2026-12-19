@@ -214,6 +214,8 @@ Records. The repository is the primary record. The Notion pages mirror it: the p
 
 ### 6.1 Find a design that meets the bike requirement with coupling counted
 
+Status 2026-12-19: met at screening and, for one design, at full accuracy. Study H (alternating coil polarity, phase overlap, srmapp 0.27.0) found 43 stacks at 1.12 or more at both points with coupling counted; at full accuracy 33c2faff1cb9-s4 (8/6, 17.2 kg) passes at 1.73 / 1.90, and the three lightest stacks fall just under 1.12 at base (`docs/coupling-results.md`, "Study H"). Next: full accuracy on the lightest stacks above 1.12, then a heat rating; set the study `margin` to 1.12 if the gate should be 1.12. The history below is kept as written.
+
 Status 2026-12-17: no single-pulse design meets it. Studies A to G (owner picks, 2026-12-16) ruled out the length limit, bending, the top speed (ratio 12 against 15), the bus voltage (355 V against 300 V) and the current caps (250 A and 30 A/mm² against 170 A and 20 A/mm²). Power at top speed stops near 1.10 to 1.11 of the requirement against 1.12 needed. The runner's reading (not tested by a separate run): at top speed a single pulse is too short for the bus voltage to build more flux. Summary `docs/reports/magnetic-design-studies.md`; numbers `docs/coupling-results.md`.
 
 Next lever: allow phase overlap (continuous conduction) at the top-speed point only, and keep single pulses at base speed, where the iron cross-saturates most. Steps:

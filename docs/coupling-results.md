@@ -262,3 +262,14 @@ Owner decision 2026-12-17 ("Run both"): HANDOFF 6.1 step 1, no code. Study F's s
 - The exported setup files carry no `j_limit`, so this check used the default 40 A/mm² RMS screen instead of the study's 20 A/mm². The chosen winding is the same as in F.
 
 Reading: by HANDOFF 6.1 step 1, overlap at top speed cannot go on until the coupled stroke settles with overlapping phases (the joint stroke, HANDOFF 6.1b). The NaN change on pass 1 is worth a look first: it may be a failure of the joint solve itself rather than a large but finite coupling.
+
+### Study H: alternating poles with overlap, stack check and full accuracy (2026-12-18 to 2026-12-19)
+
+Owner decisions 2026-12-18 ("Merge and run study") and 2026-12-19 ("Stack check, then full accuracy"). srmapp 0.27.0 (PRs #71 to #73): study F's spec with alternating coil polarity, single pulse off and 12 coupled passes, seeds 1 to 3 in one study, 14 h 50 min on the LattePanda. Records: `docs/validation/coupling/study-h/summary.md`, `stack-check/summary.md`, `full-accuracy/summary.md`.
+
+- Study H (screening): 53 of 128 stacks feasible at the study's margin of 1.05; 43 of them, in 13 cross-sections, reach 1.12 at both points with coupling counted. The best reach 1.31 to 1.68 at the weaker point. This is the first study with designs above 1.12 after coupling.
+- Stack check (1af17833ae68, 6/4, five stacks 58.2 to 80.6 mm): all ten points settle at full strength. The coupling loss at top falls steadily with the stack (14.3, 10.7, 7.9, 6.8, 3.0 %); at base it falls overall with one step back at 75 mm (21.0, 15.1, 8.5, 11.3, 2.7 %). A winding change does not explain it: at 75 and 80.6 mm the ampere-turns and firing angles are equal. The plain all-phase FE costs about 5 % at every stack; the stack dependence comes from the coupled re-run (the runner's reading, not tested). s1 at 16 passes equals s1 at 12.
+- Full accuracy (the three lightest feasible stacks and the best one): only 33c2faff1cb9-s4 (8/6, 17.2 kg, 151.9 mm) passes 1.12 at both points, 1.731 at base and 1.895 at top (screening 1.684 / 1.695; its ripple-limited current rises from 130 to 145 A on the full map). The three lightest (8.1 to 8.5 kg) reach 1.057 to 1.105 at base; two were already under 1.12 on screening, because the study gates at 1.05.
+- The setup export dropped the study's `j_limit` (cases chose their winding at 40 A/mm²); fixed in PR #74 (srmapp 0.27.1).
+
+Next: full accuracy on the lightest stacks that clear 1.12 on screening, and a heat rating of the best full-accuracy pass (owner pick pending). A study that should gate at 1.12 has to set `margin` explicitly.
