@@ -1,6 +1,8 @@
 # Handoff guide: srm-forge
 
-Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (last code merge PR #70, 2026-12-16, cb5d548). Owner, 2026-12-17: the magnetic design work stops here and is handed off; its summary is `docs/reports/magnetic-design-studies.md`.
+Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (last code merge PR #74, 2026-12-19, a647248). Owner, 2026-12-17: the magnetic design work is handed off; its summary up to study G is `docs/reports/magnetic-design-studies.md`. The work went on until 2026-12-19 (studies H and two full-accuracy batches, Section 6.1). Owner, 2026-12-19: the heat rating was cancelled and the handover is the focus; no run is going on.
+
+If you start here, read Section 6.0 first.
 
 How to read this page. Each fact names its file. "Inferred" marks a statement that no file states directly. `CLAUDE.md` is the long, exact record of the current state. This page is the short way in.
 
@@ -19,14 +21,14 @@ Goal order (owner rule, `CLAUDE.md` "Owner-facing text"):
 2. A car motor.
 3. Pitching the tool.
 
-## 2. Where things stand on 2026-12-17
+## 2. Where things stand on 2026-12-19
 
 ### Versions on main
 
 | Package | Version | File |
 |---|---|---|
 | srmcore | 0.8.0 | `pyproject.toml`, `src/srmcore/__init__.py` |
-| srmapp | 0.25.0 | `src/srmapp/__init__.py` |
+| srmapp | 0.27.1 | `src/srmapp/__init__.py` |
 | srmweb | 0.16.0 | `src/srmweb/__init__.py` |
 | `web/` | 0.16.0 | `web/package.json` |
 | srmsil | 0.9.1 | `src/srmsil/__init__.py` |
@@ -42,6 +44,11 @@ Only srmcore carries the validation label (Section 3).
 - Coupled stroke (phase-to-phase mutual flux, PR #64) and the coupling check fix (PR #67). Report `docs/reports/coupled-stroke.md`.
 - Joint coupled stroke (PR #68), single-pulse search (PR #69) and the bending-limited stack (PR #70), described under Open below because their results leave work open.
 - Seven single-pulse studies with aluminium coils (A to G, 2026-12-16 to 2026-12-17): none meets the requirement. Summary `docs/reports/magnetic-design-studies.md`, numbers `docs/coupling-results.md`.
+- Coupling continuation, PR #71 (srmapp 0.26.0, 2026-12-18): the coupled check steps the coupling strength down after a failed pass and climbs back to full, so overlap strokes now settle. Report `docs/reports/coupling-continuation.md`.
+- Coil polarity, PRs #72 and #73 (srmapp 0.27.0, 2026-12-18): `coil_polarity` "grouped" (default) or "alternating", as a design, search and study setting. Report `docs/reports/coil-polarity.md`, results `docs/validation/coupling/polarity/summary.md`.
+- Study H (2026-12-18 to 2026-12-19): study F's spec with alternating poles and phase overlap. 43 stacks reach 1.12 at both goal points with coupling counted, on the screening mesh. Summary `docs/validation/coupling/study-h/summary.md`.
+- Full-accuracy coupled checks of study H designs (2026-12-19), two batches. Five designs pass 1.12 at both points; the lightest is 33c2faff1cb9-s0 (8/6, 9.04 kg). `docs/validation/coupling/full-accuracy/summary.md` and `full-accuracy-2/summary.md`.
+- Study setup limits, PR #74 (srmapp 0.27.1, 2026-12-19): setup files, Make case and finalist ratings now carry the study's `j_limit` and the other limits. Report `docs/reports/study-setup-limits.md`.
 
 ### Open
 
@@ -64,6 +71,10 @@ Only srmcore carries the validation label (Section 3).
 | Levers study 9a59d7ec (aluminium coils, base at half top speed, spray shaft) | finalists about 9 kg, nominal peak 2.8 to 3.6 kW/kg, all fail the heat or torque check | same, "Levers study 9a59d7ec" |
 | Single-pulse probe (35 cached ratio-15 designs) and first single-pulse study (8 candidates) | none meets the requirement; best 0.96 (aluminium, base at half top speed) and 0.79 | `docs/coupling-results.md`, "Single-pulse search: probe and first study" |
 | Single-pulse studies A to G (aluminium, ratios 15 and 12, 3 seeds from D on) | none meets the requirement; best before coupling 1.109 at 170 A and 20 A/mm² (8/6, 8.4 kg, study F, 355 V bus); 1.121 to 1.128 only with the caps lifted (G, a test), and those lose 12 to 15 % at base to coupling; power at top speed binds | `docs/reports/magnetic-design-studies.md` |
+| Study H (alternating poles, phase overlap, 12 coupled passes, screening) | 43 stacks reach 1.12 at both points with coupling counted; best 1.31 to 1.68 | `docs/validation/coupling/study-h/summary.md` |
+| Full accuracy, batch 1 | only 33c2faff1cb9-s4 (8/6, 17.2 kg) passes, 1.731 at base, 1.895 at top; the three lightest (8.1 to 8.5 kg) fall below 1.12 at base | `docs/validation/coupling/full-accuracy/summary.md` |
+| Full accuracy, batch 2 | all four pass: 33c2faff1cb9-s0 (8/6, 9.04 kg, 78.1 mm stack) 1.163 / 1.440; 455f815f7702-s2 (8/6, 10.04 kg) 1.219 / 1.608; a2a6697625b4-s1 (6/4, 10.59 kg) 1.334 / 1.440; f9543fb7ac10-s1 (6/4, 10.63 kg) 1.256 / 1.376 (base / top, against 1.12) | `docs/validation/coupling/full-accuracy-2/summary.md` |
+| Heat rating of 33c2faff1cb9-s0 | not done: cancelled by the owner on 2026-12-19 after 75 stroke solves, no result | Section 6.1 |
 | Realistic target | about 2.5 kW/kg rated peak on silicon steel | `docs/research/srm-power-density-levers.md` |
 
 ## 3. What is verified and what is not
@@ -85,7 +96,8 @@ Source: `MEASURED_GAP` in `maps/validation.py`, described in `CLAUDE.md` "Map pr
 ### Known gaps
 
 EM and drive:
-- Phase coupling. The maps hold one excited phase. With every phase on (continuous conduction) the bike designs cross-saturate: phase A's flux drops to about one tenth, and the coupled re-run does not settle, also after PR #68. On single pulses it settles at -2 to -5 %, but single pulses on those designs give 34 to 51 % of the torque at base and 10 to 17 % at top (`docs/coupling-results.md`).
+- Phase coupling. The maps hold one excited phase; the coupled stroke adds the mutual flux in FE. Since PR #71 overlap strokes settle (6 to 9 passes). With grouped poles coupling costs 36 to 52 % of the torque on study F's designs; alternating poles cut that, and the five full-accuracy passes lose between +4 % and -23 % (`docs/validation/coupling/full-accuracy-2/summary.md`). The coupled check is an FE stroke, not a measured one; no prototype has checked it.
+- Coil polarity and iron loss. Alternating poles are chosen for torque only. Their iron loss is not computed. A hand sketch from the pole pattern (not FE; overlap and rotor flux ignored) gives 20 back-iron flux reversals per electrical cycle with alternating against 12 with grouped, so more back-iron loss is likely (`docs/validation/coupling/polarity/img/flux_direction_steps.png`). Also open: at a fixed equal current on phases A and B, grouped gives more torque than alternating (43.1 against 29.1 N·m), the opposite of the coupled stroke (`docs/validation/coupling/polarity/summary.md`, "Figures").
 - All phases use phase A's firing angles. Mutual end-winding inductance is not modelled (`docs/reports/coupled-stroke.md`).
 - 3D end effects. R4 gate G1 failed, so no correction exists. The measured gap sits in the budget rows `end_effect` and `measured_lu` (`docs/r4-end-effect-results.md`).
 
@@ -208,11 +220,24 @@ How the work was split:
 
 `docs/remote-setup.md` describes the three machines and the SSH tunnel for the web UI.
 
+Runner session. From 2026-12-11 the runner was driven by a Claude Code session on the LattePanda ("working session"). It was lost in a network outage on 2026-12-19 (09:38 to 11:39 WIB) and could not reattach. Since then the owner's session "Hey" on the same machine and folder is the runner. A new contributor needs only a shell on the runner (or the web app through the tunnel); no session is required.
+
+State on the runner at handover (2026-12-19): no job runs. The heat-rating case of 33c2faff1cb9-s0 (web case 93741144, full preset, jacket cooling, `j_limit` 2.0e7) is a stale draft in the web app; the 75 stroke solves it finished stay in the web cache, so Evaluate on that case reuses them. The web server still runs srmapp 0.27.0: pull main (0.27.1) and restart `srm-web` before the next run. The pytest scratch of the 2026-12-17 full suite (about 20 GB under `runs/tests/`) can be deleted.
+
 Records. The repository is the primary record. The Notion pages mirror it: the project history "SRM design tool — how it was built", the tracker "srm-forge progress" and the wiki "srm-forge wiki". Their links are in `CLAUDE.md`. CLAUDE.md asks every session that changes the project to update them.
 
 ## 6. Next steps in order
 
+### 6.0 Where to pick up (2026-12-19)
+
+1. Iron loss of both coil polarities on 33c2faff1cb9-s0 (owner question, not yet run). Light: the Losses tab or `srmapp.losses.efficiency_map` on a case with `coil_polarity` grouped and one with alternating. Decides whether alternating poles stay.
+2. Heat rating of 33c2faff1cb9-s0 (cancelled 2026-12-19). Pull main first, then Evaluate case 93741144 in the web app (web estimate about 6.4 h at `full`, not measured). Record it in `docs/validation/coupling/heat-rating/summary.md`. Then rate the next designs of the batch-2 table if it fails.
+3. Why the fixed-current snapshot favours grouped poles while the coupled stroke favours alternating (Section 3, Known gaps). A back-iron flux plot during overlap at the stroke's own currents would settle it.
+4. The order gate (6.7): steps 2 to 4 are still open. Accuracy stays 15 % (La, psi_max) and 19.2 % (peak torque) off measured motors, above the 10 to 15 % target, so 33c2faff1cb9-s0's 1.163 at base leaves little margin.
+
 ### 6.1 Find a design that meets the bike requirement with coupling counted
+
+Status 2026-12-19 (handover): met at full accuracy by five designs (table in Section 2). The heat rating of the lightest, 33c2faff1cb9-s0, was started on the LattePanda and cancelled by the owner after 75 stroke solves; it has no result (Section 6.0, item 2). The status below is kept as written.
 
 Status 2026-12-19 (afternoon): met at full accuracy by five designs; the lightest is 33c2faff1cb9-s0 (8/6, 9.04 kg) at 1.163 / 1.440 (`docs/validation/coupling/full-accuracy-2/summary.md`), and its heat rating (full mesh, jacket) runs on the LattePanda; record it in `docs/validation/coupling/heat-rating/summary.md`. Earlier the same day: met at screening and, for one design, at full accuracy. Study H (alternating coil polarity, phase overlap, srmapp 0.27.0) found 43 stacks at 1.12 or more at both points with coupling counted; at full accuracy 33c2faff1cb9-s4 (8/6, 17.2 kg) passes at 1.73 / 1.90, and the three lightest stacks fall just under 1.12 at base (`docs/coupling-results.md`, "Study H"). Next: full accuracy on the lightest stacks above 1.12, then a heat rating; set the study `margin` to 1.12 if the gate should be 1.12. The history below is kept as written.
 
@@ -267,7 +292,7 @@ The owner's order gate (core spec §11, rows 2026-12-11 and 2026-12-12): no jyst
 
 1. The boost check study (7843623a). Done.
 2. The full search over every ratio and cooling.
-3. The top 3 to 5 designs confirmed at the `full` preset.
+3. The top 3 to 5 designs confirmed at the `full` preset. Magnetic part done 2026-12-19 (five designs pass with coupling counted, Section 2); heat rating and the detailed checks not done.
 4. Detailed finalist checks: rotor stress, air gap with side pull, critical speed, shaft and bearing layout, mutual coupling.
 
 Done when: all four steps pass and are recorded. Then the order pack can go to the owner. Nothing is ordered on a screening result.
@@ -313,6 +338,7 @@ Working rules:
 | `docs/superpowers/plans/2026-12-13-magnetic-design.md` | magnetic design plan, parts A to D |
 | `docs/superpowers/plans/2026-12-15-joint-coupled-stroke.md` | plan behind PR #68 |
 | `docs/coupling-results.md` | coupled stroke results and diagnostics |
+| `docs/validation/coupling/` | study H, stack check, full-accuracy batches, polarity results and figures |
 | `docs/bike-v1-gates-results.md` | bike searches, studies, finalists |
 | `docs/bike-search.md` | study and CLI run guide |
 | `docs/validation-report.md` | engine validation, verdict PASS |
