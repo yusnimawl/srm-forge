@@ -36,3 +36,8 @@ Passes to settle (alternating): 15aa base 6, top 6; 2d89 top 7. The 2d89 base po
 
 - `*-alternating.json`, `*-grouped.json`: `coupling_check.py --json` output (`2d891b7895c9-s2-alternating-24passes.json`: the 24-pass rerun).
 - `*-alt.srm-setup.json`: the alternating setups.
+
+## Figures (2026-12-19)
+
+- `img/coupled_output_polarity.png`: the settled coupled outputs of the table above (torque at base, power at top, over the need), grouped against alternating.
+- `img/flux_grouped_vs_alternating.png`: one 2D FE snapshot of design 15aa, screening mesh, rotor 10° before phase A aligned, phases A and B both at 58.5 A per coil (117 A phase current, 2 paths), C and D off. At this fixed, equal current grouped gives more torque than alternating (43.1 against 29.1 N·m; at -5° 32.4 against 16.4, against 41.5 for the two phases alone added). So the alternating gain in the coupled stroke does not come from the A+B overlap at equal full currents; at the stroke's own currents (incoming phase low, outgoing phase in its tail, all four phases) the first all-phase pass favours alternating (24.95 against 22.15 N·m at base). Why the two differ is not yet checked.
