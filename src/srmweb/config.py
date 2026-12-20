@@ -19,6 +19,7 @@ class Settings:
     static_dir: Path
     study_dir: Path | None = None
     study_cache: Path | None = None
+    shape_report: Path | None = None
 
     def studies_path(self) -> Path:
         return self.study_dir or self.db.parent / "studies"
@@ -41,6 +42,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         else Path(__file__).resolve().parents[2] / "web" / "dist",
         study_dir=Path(env["SRMWEB_STUDY_DIR"]) if env.get("SRMWEB_STUDY_DIR") else None,
         study_cache=Path(env["SRMWEB_STUDY_CACHE"]) if env.get("SRMWEB_STUDY_CACHE") else None,
+        shape_report=Path(env.get("SRMWEB_SHAPE_REPORT", "runs/shape-lab/current.json")),
     )
 
 

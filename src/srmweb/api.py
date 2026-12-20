@@ -51,6 +51,7 @@ from srmsil.hil import HilError
 from srmsil.hil.config import check_isr_rate
 from srmsil.hil.transport import Transport
 from srmweb.auth import Sessions, auth_router, require_auth
+from srmweb.shape_report import ShapeReport
 from srmweb.cases import RATING_BUDGET_S, check_case, estimate as estimate_case, losses_estimate, resolved_margin
 from srmweb.config import Settings, is_loopback
 from srmweb import monitor, thermal_files
@@ -202,6 +203,19 @@ def create_app(settings: Settings,
     @router.get("/health")
     def health():
         return {"version": srmweb.__version__, "srmcore": srmcore.__version__}
+
+    @router.get("/shape-study")
+    def shape_study(response: Response) -> ShapeReport:
+        """Latest offline lamination comparison. Only the configured report is readable."""
+        response.headers["Cache-Control"] = "no-store"
+        if settings.shape_report is None:
+            return ShapeReport()
+        try:
+            return ShapeReport.model_validate_json(settings.shape_report.read_bytes())
+        except FileNotFoundError:
+            return ShapeReport()
+        except (OSError, ValidationError) as exc:
+            raise HTTPException(503, "Shape comparison unavailable") from exc
 
     @router.post("/jobs", status_code=201)
     def create_job(job: JobIn):

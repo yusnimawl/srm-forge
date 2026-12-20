@@ -7600,6 +7600,222 @@
         "title": "ShaftOil",
         "type": "object"
       },
+      "ShapePoint": {
+        "properties": {
+          "dc_w": {
+            "title": "Dc W",
+            "type": "number"
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "flux_wb": {
+            "title": "Flux Wb",
+            "type": "number"
+          },
+          "front": {
+            "title": "Front",
+            "type": "boolean"
+          },
+          "heat_flux": {
+            "title": "Heat Flux",
+            "type": "number"
+          },
+          "iron_w": {
+            "title": "Iron W",
+            "type": "number"
+          },
+          "j_rms": {
+            "title": "J Rms",
+            "type": "number"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "ripple": {
+            "title": "Ripple",
+            "type": "number"
+          },
+          "saliency": {
+            "title": "Saliency",
+            "type": "number"
+          },
+          "stack_mm": {
+            "title": "Stack Mm",
+            "type": "number"
+          },
+          "stress_factor": {
+            "title": "Stress Factor",
+            "type": "number"
+          },
+          "torque_nm": {
+            "title": "Torque Nm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stack_mm",
+          "torque_nm",
+          "mass_kg",
+          "iron_w",
+          "dc_w",
+          "j_rms",
+          "heat_flux",
+          "stress_factor",
+          "ripple",
+          "saliency",
+          "flux_wb",
+          "front",
+          "excluded"
+        ],
+        "title": "ShapePoint",
+        "type": "object"
+      },
+      "ShapeReport": {
+        "properties": {
+          "rejected": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "rpm": {
+            "default": 10342.8,
+            "title": "Rpm",
+            "type": "number"
+          },
+          "samples": {
+            "default": 0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ShapeSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "state": {
+            "default": "empty",
+            "enum": [
+              "empty",
+              "preparing",
+              "ready",
+              "running",
+              "finished",
+              "paused"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated": {
+            "default": 0,
+            "title": "Updated",
+            "type": "number"
+          }
+        },
+        "title": "ShapeReport",
+        "type": "object"
+      },
+      "ShapeSection": {
+        "properties": {
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "mass": {
+            "title": "Mass",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "od": {
+            "title": "Od",
+            "type": "number"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "peak_mpa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Mpa"
+          },
+          "peak_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak T"
+          },
+          "rotor": {
+            "title": "Rotor",
+            "type": "number"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "waveform": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Waveform",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "od",
+          "rotor",
+          "geometry",
+          "mass",
+          "status",
+          "options"
+        ],
+        "title": "ShapeSection",
+        "type": "object"
+      },
       "ShareRowOut": {
         "properties": {
           "hint": {
@@ -11627,6 +11843,25 @@
           }
         },
         "summary": "Check Setup"
+      }
+    },
+    "/api/shape-study": {
+      "get": {
+        "description": "Latest offline lamination comparison. Only the configured report is readable.",
+        "operationId": "shape_study_api_shape_study_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShapeReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Shape Study"
       }
     },
     "/api/studies": {
