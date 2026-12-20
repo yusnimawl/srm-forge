@@ -1,5 +1,8 @@
 # Roadmap R1–R10 — Design Spec
 
+> For current bike priorities use the [bike roadmap](../../ROADMAP.md).
+> This spec preserves the earlier order, scope and milestone names.
+
 Status: approved in chat 2026-10-12 (owner). Replaces the sub-project order in the core spec §1.3 and the open v0 steps (v0b-3, the v0 optimiser plan). M1–M5 and v0a/v0b stay as history under their old names. Each R gets its own spec, plan and checklist; this file fixes the order, the scope of each step and the decisions behind them.
 
 ## 0. Order from 2026-11-26 (owner)
@@ -20,7 +23,8 @@ The owner re-anchored the roadmap to their goal: first a motor for their own mot
    9. Order pack for jystator: lamination DXF, winding sheet (insulation rated for SiC dv/dt), stack and materials, tolerances, bearings, embedded thermocouples, the datasheet motor chart, a frozen predicted test sheet.
 
    Before the bike search also: the iron-loss factor at high power and the current-limit grid for continuous strokes (both found by part 3).
-3. **Later**, until the bike motor is ordered: R7 (recommender), R6 (what-if tab), R6b (software QA), R6c (speed report), R6e (web polish and the 3D view), R9 (ripple optimisation), and the rest of R10 (datasheet, full package). R7 moves before the bike search ends if that search shows the random sample is missing good designs: the top designs change a lot between runs, or the best sit at the edge of the sampled range.
+3. **Generate now supports the bike search.** The owner replaced the original recommender plan on 6–7 December. [Stage 1](../../reports/generate-1.md) and [stage 2](../../reports/generate-2.md) have merged. The optimiser and free-shape poles remain open.
+4. **Later**, until the bike motor is ordered, keep R6 (what-if tab), R6b (software QA), R6c (speed report), R6e (web polish and the 3D view), R9 (ripple optimisation) and the rest of R10 (datasheet, full package).
 
 Done when for Bike motor v1: the ten parts are done, the winner meets the four trust tests of core spec §11 (2026-11-26), and the order pack is on main.
 
@@ -127,7 +131,13 @@ Side step before R3 (2026-10-18): UI polish — SRM logo and favicon, motor-shap
 - [ ] 3D motor view in the browser: the 2D outline extruded with coils and end turns, rotatable
 - Done when: the review's must-fix items and the 3D view are merged, checked on desktop and at 375 px.
 
-### R7 — Decide for me
+### R7 — Generate
+
+Use the [Generate design](2026-12-07-generate-programme-design.md) and subsequent decisions in the [core spec](2026-09-28-srm-core-engine-design.md). The list below records the earlier scope.
+
+<details>
+<summary>Superseded recommender checklist</summary>
+
 - [ ] Spike first: the current sample-and-filter funnel as the baseline against a GP surrogate with qLogNEHVI, Kriging with NSGA-II on the model, and SMS-EMOA, same budget and requirements; pick from the results (owner, 2026-11-06, replaces NSGA-III; design in `docs/r6d-optimisation-research.md` §6)
 - [ ] Explore at `screening`, confirm finalists at `full` (fidelity rule above)
 - [ ] Ratio `auto`: push motor rpm up until the owner's optional motor rpm cap, rotor stress, electrical frequency or bus voltage limits it (the tool says which one bound); report the ratio and a stage-count hint (rule of thumb, labelled rough); `fixed` uses the given ratio
@@ -136,7 +146,9 @@ Side step before R3 (2026-10-18): UI polish — SRM logo and favicon, motor-shap
 - [ ] Live search view while the search runs (owner, 2026-11-06): the options graph filling in map by map with the front redrawn, the design being mapped (outline and its map grid filling in), the stage-1 funnel counts, where the optimiser looks next, and a ticker of finished designs with their binding limit. Only data the job already makes; a still view under `prefers-reduced-motion`
 - Done when: requirements in → ranked recommendations with reasons out, on a stated compute budget.
 
-**R7 rescoped as the "Generate" programme (owner, 2026-12-06 and 2026-12-07; research `docs/research/srm-multi-objective-optimisation.md`; design doc to follow in `docs/superpowers/specs/`).** The owner wants an Autodesk-style generative design workflow before ordering: set the box, goals and margin, press Generate, browse a gallery of finished designs. Decisions:
+</details>
+
+**R7 rescoped as the "Generate" programme (owner, 2026-12-06 and 2026-12-07; research `docs/research/srm-multi-objective-optimisation.md`).** The owner wants an Autodesk-style generative design workflow before ordering: set the box, goals and margin, press Generate, browse a gallery of finished designs. Decisions:
 - Four separate goals: lower weight, higher torque, higher power, lower ripple (weight and torque not merged, so the optimiser chooses the stack length).
 - Ripple: peak-to-peak over mean shaft torque over one stroke of the simulated drive, at base speed with the required peak torque and at top speed with the required peak power; the design's ripple is the larger.
 - The required torque and power are a hard minimum (the "load"); a margin slider 1.00 to 1.30, default 1.232, plays the part of Autodesk's safety factor.
