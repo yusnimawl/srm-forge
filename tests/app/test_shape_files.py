@@ -83,3 +83,55 @@ def test_failed_generation_never_publishes_finished(tmp_path, monkeypatch):
     assert report["state"] == "paused"
     assert [p["stack_mm"] for p in report["sections"][1]["options"]] == [100., 130.]
     assert report["stacks"] == [100., 130.]
+
+
+def test_second_refinement_failure_preserves_live_evidence(tmp_path, monkeypatch):
+    path = tmp_path / "current.json"
+    report = study.prepare(path, 24, [study.SEEDS[0], study.SEEDS[-1]])
+    report.update(state="finished", stacks=[55, 190], rms_cap=20)
+    for s in report["sections"]:
+        s.update(status="solved", notes=["Finer sampling (32 angles)"])
+        (tmp_path / (s["key"]+"-fine.json")).write_text('{"samples":32}')
+    study.publish(report, path)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    calls = []
+    def solve(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("second section failed")
+        return dict(torque_nm=30., iron_w=70., stress_factor=3., ripple=.35, saliency=2.,
+                    rms_a=[60.]*4, flux_wb=.12, peak_a=100.)
+    monkeypatch.setattr(refine, "evaluate", solve)
+    monkeypatch.setattr("sys.argv", ["refine", str(path), "1"])
+    with pytest.raises(RuntimeError, match="second section"):
+        refine.main()
+    assert len(calls) == 2
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+@pytest.mark.parametrize("interrupt", [False, True])
+def test_publish_refinement_replaces_whole_batch_or_rolls_back(tmp_path, monkeypatch, interrupt):
+    path = tmp_path / "current.json"
+    sections = [dict(key=f"section-{i:02}", name=str(i), notes=[]) for i in range(2)]
+    report = {"sections": sections}
+    study.publish(report, path)
+    original = path.read_bytes()
+    first = tmp_path / "section-00-fine.json"
+    first.write_text("old")
+    second = tmp_path / "section-01-fine.json"
+    checks = [dict(s, samples=56, ripple=.2) for s in sections]
+    if interrupt:
+        replace = type(path).replace
+        def fail_at_report(self, target):
+            if target == path:
+                raise OSError("cannot replace report")
+            return replace(self, target)
+        monkeypatch.setattr(type(path), "replace", fail_at_report)
+        with pytest.raises(OSError, match="cannot replace"):
+            refine.publish_checks(path, original, report, checks)
+        assert first.read_text() == "old" and not second.exists()
+        assert path.read_bytes() == original
+    else:
+        refine.publish_checks(path, original, report, checks)
+        assert [json.loads(p.read_bytes()) for p in [first, second]] == checks
+        assert all("56 angles" in s["notes"][0] for s in json.loads(path.read_bytes())["sections"])

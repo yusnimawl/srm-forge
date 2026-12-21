@@ -70,12 +70,14 @@ export function ShapeView({study}: {study: Study}) {
   const [overlay, toggle] = useState(false)
   const [zoom, setZoom] = useState(false)
   const [stack, setStack] = useState(78.131)
-  const [match, setMatch] = useState(true)
+  const [preferMatch, setMatch] = useState(true)
   const [front, setFront] = useState(false)
   const sections = study.sections
   const current = sections.find(s => s.key===key) ?? sections[0]
   if (!current) return <div><h1 className="text-2xl">Shape explorer</h1><p className="mt-3 text-muted-foreground">Waiting for geometry from the offline search.</p></div>
-  const base = sections[0].options.find(o=>Math.abs(o.stack_mm-78.131)<.01)
+  const base = sections.find(s=>s.name==="Reference" && s.status==="solved")
+    ?.options.find(o=>Math.abs(o.stack_mm-78.131)<.01)
+  const match = preferMatch && !!base
   const matched = sections.flatMap(s => {
     const p = base && atTorque(s.options,base.torque_nm,s.od)
     return p ? [{s,p}] : []

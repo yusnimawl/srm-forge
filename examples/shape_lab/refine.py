@@ -2,6 +2,8 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
 import time
 
 from .evolution import match
@@ -35,7 +37,6 @@ def check(report, path, indices, samples, workers):
         row.update(key=key, name=s["name"], samples=samples, elapsed_s=time.monotonic()-start,
                    matched=match(m, row, target, report["stacks"], report["rms_cap"]))
         checks.append(row)
-        (path.parent / f"{key}-fine.json").write_text(json.dumps(row, allow_nan=False, indent=2))
     return checks
 
 
@@ -55,6 +56,38 @@ def annotate(sections, checks):
         s["notes"] = [*notes, f"{label} ({row['samples']} angles) gave {row['ripple']:.1%} torque ripple.{detail}"]
 
 
+def publish_checks(path, original, report, checks):
+    """Stage a complete batch on the same filesystem and replace the live report last."""
+    annotate(report["sections"], checks)
+    with TemporaryDirectory(dir=path.parent) as directory:
+        stage = Path(directory)
+        files = []
+        for row in checks:
+            name = f"{row['key']}-fine.json"
+            (stage / name).write_text(json.dumps(row, allow_nan=False, indent=2))
+            dest = path.parent / name
+            if dest.exists():
+                shutil.copyfile(dest, stage / (name + ".old"))
+            files.append(dest)
+        publish(report, stage / "report.json")
+        if path.read_bytes() != original:
+            raise ValueError("the sweep changed during refinement")
+        replaced = []
+        try:
+            for dest in files:
+                (stage / dest.name).replace(dest)
+                replaced.append(dest)
+            (stage / "report.json").replace(path)
+        except BaseException:
+            for dest in reversed(replaced):
+                backup = stage / (dest.name + ".old")
+                if backup.exists():
+                    backup.replace(dest)
+                else:
+                    dest.unlink()
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -65,10 +98,7 @@ def main():
     original = args.report.read_bytes()
     report = json.loads(original)
     checks = check(report, args.report, args.sections, args.samples, args.workers)
-    if args.report.read_bytes() != original:
-        raise ValueError("the sweep changed during refinement")
-    annotate(report["sections"], checks)
-    publish(report, args.report)
+    publish_checks(args.report, original, report, checks)
 
 
 if __name__ == "__main__":

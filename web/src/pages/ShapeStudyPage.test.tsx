@@ -45,3 +45,17 @@ it("shows an exact match even when a custom sweep contains just one stack", () =
   expect(atTorque([base], base.torque_nm, 180)).toEqual(base)
   expect(atTorque([base], base.torque_nm + 1, 180)).toBeUndefined()
 })
+
+it("keeps Open slot stack results visible when Reference was rejected", () => {
+  const geometry = { view_box: [-80,-80,160,160], stator:"M0 0", rotor:"M0 0", shaft:"M0 0", coils:[] }
+  const common = { geometry, od:160, rotor:90, mass:8, waveform:[], notes:[] }
+  const html = renderToStaticMarkup(<ShapeView study={{state:"finished", samples:24, updated:0, rejected:[], rpm:10342.8,
+    sections:[
+      {...common, key:"ref", name:"Reference", status:"rejected", options:[]},
+      {...common, key:"alt", name:"Open slot", status:"solved", options:[base]},
+    ]}} />)
+  expect(html).not.toContain("Match reference torque")
+  expect(html).toContain("Stack comparison")
+  expect(html).toContain("20.00")
+  expect(html).toContain("1500")
+})
