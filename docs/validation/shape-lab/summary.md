@@ -29,6 +29,7 @@ The [table](comparison.csv) lists all 11 at 24 angles and the three finer checks
 The [records](results.json) include dimensions, parents, survivors, input hashes,
 field torque samples, regional estimates, stresses and matched points.
 Section-level torque, linkage and loss use the original 78.131 mm stack.
+The recorded source hashes match [the original draft](https://github.com/yusnimawl/srm-forge/tree/90eb4eda14fff34642e17e94d68bd5e96e0f9cb2).
 
 ## Search method
 
@@ -106,7 +107,8 @@ python -m examples.shape_lab.refine "$out" 6 10 --samples 56 --workers 4
 ```
 
 Use `--diameter MIN_MM MAX_MM` to change the default 165–235 mm child range
-and `--stacks` to change the 55–190 mm sweep. Fixed references remain included.
+and `--stacks` to change the 55–190 mm sweep. The reference keeps its original
+point for comparison even when it falls outside custom search bounds.
 Use `--extra` to add Latin hypercube samples. With no `--solve` or
 `--generations` the first command builds outlines and DXFs only.
 
@@ -118,8 +120,8 @@ The mechanical solver passed a rotating annulus check. The new solver
 consumes a mesh and cannot affect magnetic maps. The digest includes it
 and the magnetic engine revision stays at 1.
 
-The focused Python run passed 204 tests with six slow cases deselected.
-The API run passed 46 tests. All 469 web tests passed with three workers
-after one timing-sensitive loss test failed during concurrent solves.
-The production build passed with a large-chunk warning. The full Python
-suite and remote CI remain outstanding.
+[CI passed on the original draft](https://github.com/yusnimawl/srm-forge/actions/runs/50653322518).
+The 21 December repair replayed the same geometries and survivor list using
+the saved screening results. The focused Python and API run passed 257 tests, with six
+slow cases deselected. All 470 web tests passed with three workers. The build
+passed with a large-chunk warning. See the [drawing audit](../../research/2026-12-21-bike-laminations.md).

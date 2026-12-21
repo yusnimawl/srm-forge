@@ -16,10 +16,10 @@ saliency. The [screening experiment](validation/shape-lab/summary.md) varied
 diameters, stack, pole arcs, flanks and holes. Browse Shapes in SRM Web.
 The 8/6 finalists still need separate voltage-limited and thermal checks.
 
-Next, try wider diameters and stack ranges where the best designs meet a
-sampling boundary. Test flared rotor poles and hole positions. Compare the
-evolutionary search against space-filling sampling at equal field-solve cost.
-Advance a design only if the benefit survives finer mesh, drive and heat checks.
+Next, [check the drive and flat laminations](research/2026-12-21-bike-laminations.md)
+on those three designs. Then compare search methods at equal field-solve cost.
+Try wider diameters and stack ranges where the best designs meet a sampling
+boundary. Advance only gains that survive finer mesh, drive and heat checks.
 
 ## Winding decision
 
