@@ -3700,6 +3700,40 @@ export interface components {
             /** Inlet C */
             inlet_c: number;
         };
+        /**
+         * ShapeDrivePoint
+         * @description One retuned point at a fixed length. Never scaled by the stack controls.
+         */
+        ShapeDrivePoint: {
+            /** Bus V */
+            bus_v: number;
+            /** Covered Kw */
+            covered_kw: number;
+            /** Em Kw */
+            em_kw: number;
+            /** Iron W */
+            iron_w: number;
+            /** J Rms */
+            j_rms: number;
+            /** Mass Kg */
+            mass_kg: number;
+            /** Nominal Shaft Kw */
+            nominal_shaft_kw: number;
+            /** Off Deg */
+            off_deg: number;
+            /** On Deg */
+            on_deg: number;
+            /** Peak A */
+            peak_a: number;
+            /** Ripple */
+            ripple: number;
+            /** Rpm */
+            rpm: number;
+            /** Stack Mm */
+            stack_mm: number;
+            /** Torque Nm */
+            torque_nm: number[];
+        };
         /** ShapePoint */
         ShapePoint: {
             /** Dc W */
@@ -3765,6 +3799,8 @@ export interface components {
         };
         /** ShapeSection */
         ShapeSection: {
+            /** Drive */
+            drive?: components["schemas"]["ShapeDrivePoint"][] | null;
             /** Geometry */
             geometry: {
                 [key: string]: unknown;

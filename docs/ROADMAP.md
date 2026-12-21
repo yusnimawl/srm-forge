@@ -20,10 +20,15 @@ At equal stack it saves 188 g over Open slot. Its apparent 30 kW base-speed
 pass disappeared at 32 angles. The common 20 kW pulse leaves repeated duty
 and the maximum shaft power open.
 
-Next, refine mesh and angular sampling separately. Retune and bracket the
-power at each speed for Open slot and Field cut. Compare losses at the same
-delivered output. Require the [sheet and assembly checks](research/2026-12-21-bike-laminations.md)
-before choosing a drawing. Widen the search where results still hit a boundary.
+The [retuned drive](validation/drive-lab/refinement.md) keeps Open slot as
+the power reference. With 12% reserved, it just covers a 30 kW request at
+base speed. The margin is only 59 W. Check bus voltage, device current
+headroom and map resolution. Field cut still leads slightly in kW/kg.
+
+Next, check the intermediate speeds and repeat with realistic bus drop and
+switching margins. Compare losses at equal delivered power and evaluate
+repeated duty before choosing a drawing. Keep the [sheet and assembly
+checks](research/2026-12-21-bike-laminations.md) in the decision.
 
 ## Winding decision
 

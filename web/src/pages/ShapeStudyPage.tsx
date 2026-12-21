@@ -5,6 +5,7 @@ import type { components } from "@/api/schema"
 import type { Geometry } from "@/components/candidate/MotorDiagram"
 import { atTorque, paretoAtTorque } from "./shapeTradeoffs"
 import { LINE_COLORS } from "@/lib/analysis"
+import { ShapeDrives } from "./ShapeDrives"
 
 type Study = components["schemas"]["ShapeReport"]
 type Section = components["schemas"]["ShapeSection"]
@@ -92,10 +93,11 @@ export function ShapeView({study}: {study: Study}) {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs tracking-widest text-muted-foreground">STUDY H / 8 STATOR · 6 ROTOR</p>
         <h1 className="mt-1 text-2xl font-semibold">Shape explorer</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Screening at {study.rpm.toLocaleString("en-US")} r/min with the same four phase currents. Drive and temperature remain unverified.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Stack sweep at {study.rpm.toLocaleString("en-US")} r/min with the same four phase currents. Thermal capability remains unverified.</p>
       </div>
       <div className="rounded-md border px-4 py-2 text-sm"><span className="text-[#9bd88a]">{study.state}</span> · {completed} of {sections.length} solved</div>
     </header>
+    <ShapeDrives sections={sections} />
     <div className="flex gap-2 overflow-x-auto pb-2">
       {sections.map(s=><button key={s.key} aria-pressed={s===current} onClick={()=>pick(s.key)}
         className="flex min-w-[126px] flex-1 flex-col items-center gap-1 rounded-lg border bg-card p-2 text-sm hover:bg-accent aria-pressed:border-[#e8b04a]">

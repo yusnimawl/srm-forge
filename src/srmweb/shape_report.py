@@ -24,6 +24,24 @@ class ShapePoint(Record):
     excluded: list[str]
 
 
+class ShapeDrivePoint(Record):
+    """One retuned point at a fixed length. Never scaled by the stack controls."""
+    rpm: float
+    stack_mm: float
+    mass_kg: float
+    bus_v: float
+    em_kw: float
+    covered_kw: float
+    nominal_shaft_kw: float
+    peak_a: float
+    j_rms: float
+    iron_w: float
+    ripple: float
+    torque_nm: list[float]
+    on_deg: float
+    off_deg: float
+
+
 class ShapeSection(Record):
     key: str
     name: str
@@ -33,6 +51,7 @@ class ShapeSection(Record):
     mass: float
     status: str
     options: list[ShapePoint]
+    drive: list[ShapeDrivePoint] | None = None
     waveform: list[float] = []
     notes: list[str] = []
     peak_mpa: float | None = None

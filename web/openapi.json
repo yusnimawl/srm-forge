@@ -7600,6 +7600,88 @@
         "title": "ShaftOil",
         "type": "object"
       },
+      "ShapeDrivePoint": {
+        "description": "One retuned point at a fixed length. Never scaled by the stack controls.",
+        "properties": {
+          "bus_v": {
+            "title": "Bus V",
+            "type": "number"
+          },
+          "covered_kw": {
+            "title": "Covered Kw",
+            "type": "number"
+          },
+          "em_kw": {
+            "title": "Em Kw",
+            "type": "number"
+          },
+          "iron_w": {
+            "title": "Iron W",
+            "type": "number"
+          },
+          "j_rms": {
+            "title": "J Rms",
+            "type": "number"
+          },
+          "mass_kg": {
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "nominal_shaft_kw": {
+            "title": "Nominal Shaft Kw",
+            "type": "number"
+          },
+          "off_deg": {
+            "title": "Off Deg",
+            "type": "number"
+          },
+          "on_deg": {
+            "title": "On Deg",
+            "type": "number"
+          },
+          "peak_a": {
+            "title": "Peak A",
+            "type": "number"
+          },
+          "ripple": {
+            "title": "Ripple",
+            "type": "number"
+          },
+          "rpm": {
+            "title": "Rpm",
+            "type": "number"
+          },
+          "stack_mm": {
+            "title": "Stack Mm",
+            "type": "number"
+          },
+          "torque_nm": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Torque Nm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rpm",
+          "stack_mm",
+          "mass_kg",
+          "bus_v",
+          "em_kw",
+          "covered_kw",
+          "nominal_shaft_kw",
+          "peak_a",
+          "j_rms",
+          "iron_w",
+          "ripple",
+          "torque_nm",
+          "on_deg",
+          "off_deg"
+        ],
+        "title": "ShapeDrivePoint",
+        "type": "object"
+      },
       "ShapePoint": {
         "properties": {
           "dc_w": {
@@ -7728,6 +7810,20 @@
       },
       "ShapeSection": {
         "properties": {
+          "drive": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShapeDrivePoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive"
+          },
           "geometry": {
             "additionalProperties": true,
             "title": "Geometry",

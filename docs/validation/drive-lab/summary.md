@@ -111,5 +111,5 @@ the cut model and drawing. The web comparison uses the earlier shape workflow.
 
 The [validation gaps](../../validation-report.md) are 15% for aligned
 inductance and peak flux linkage and 19.2% for peak torque against a 10–15%
-target. These are separate reference comparisons. The next decision needs
-finer meshes, current control retuning and a power bracket at both speeds.
+target. These are separate reference comparisons. The [refinement](refinement.md)
+retunes controls and checks mesh and time steps separately at both speeds.
