@@ -14,12 +14,21 @@ keeps the original milestones. No search setting or order condition changes here
 Keep the lightest reference, Open slot for smoother torque and G1 · 04 for
 saliency. The [screening experiment](validation/shape-lab/summary.md) varied
 diameters, stack, pole arcs, flanks and holes. Browse Shapes in SRM Web.
-The 8/6 finalists still need separate voltage-limited and thermal checks.
 
-Next, [check the drive and flat laminations](research/2026-12-21-bike-laminations.md)
-on those three designs. Then compare search methods at equal field-solve cost.
-Try wider diameters and stack ranges where the best designs meet a sampling
-boundary. Advance only gains that survive finer mesh, drive and heat checks.
+The [drive and cut trial](validation/drive-lab/summary.md) added Field cut.
+At equal stack it saves 188 g over Open slot. Its apparent 30 kW base-speed
+pass disappeared at 32 angles. The common 20 kW pulse leaves repeated duty
+and the maximum shaft power open.
+
+The [retuned drive](validation/drive-lab/refinement.md) keeps Open slot as
+the power reference. With 12% reserved, it just covers a 30 kW request at
+base speed. The margin is only 59 W. Check bus voltage, device current
+headroom and map resolution. Field cut still leads slightly in kW/kg.
+
+Next, check the intermediate speeds and repeat with realistic bus drop and
+switching margins. Compare losses at equal delivered power and evaluate
+repeated duty before choosing a drawing. Keep the [sheet and assembly
+checks](research/2026-12-21-bike-laminations.md) in the decision.
 
 ## Winding decision
 

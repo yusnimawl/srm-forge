@@ -5,6 +5,7 @@ import type { components } from "@/api/schema"
 import type { Geometry } from "@/components/candidate/MotorDiagram"
 import { atTorque, paretoAtTorque } from "./shapeTradeoffs"
 import { LINE_COLORS } from "@/lib/analysis"
+import { ShapeDrives } from "./ShapeDrives"
 
 type Study = components["schemas"]["ShapeReport"]
 type Section = components["schemas"]["ShapeSection"]
@@ -75,8 +76,9 @@ export function ShapeView({study}: {study: Study}) {
   const sections = study.sections
   const current = sections.find(s => s.key===key) ?? sections[0]
   if (!current) return <div><h1 className="text-2xl">Shape explorer</h1><p className="mt-3 text-muted-foreground">Waiting for geometry from the offline search.</p></div>
-  const base = sections.find(s=>s.name==="Reference" && s.status==="solved")
-    ?.options.find(o=>Math.abs(o.stack_mm-78.131)<.01)
+  const reference = sections.find(s=>s.name==="Reference")
+  const base = reference?.status==="solved"
+    ? reference.options.find(o=>Math.abs(o.stack_mm-78.131)<.01) : undefined
   const match = preferMatch && !!base
   const matched = sections.flatMap(s => {
     const p = base && atTorque(s.options,base.torque_nm,s.od)
@@ -92,10 +94,11 @@ export function ShapeView({study}: {study: Study}) {
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs tracking-widest text-muted-foreground">STUDY H / 8 STATOR · 6 ROTOR</p>
         <h1 className="mt-1 text-2xl font-semibold">Shape explorer</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Screening at {study.rpm.toLocaleString("en-US")} r/min with the same four phase currents. Drive and temperature remain unverified.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Stack sweep at {study.rpm.toLocaleString("en-US")} r/min with the same four phase currents. Thermal capability remains unverified.</p>
       </div>
       <div className="rounded-md border px-4 py-2 text-sm"><span className="text-[#9bd88a]">{study.state}</span> · {completed} of {sections.length} solved</div>
     </header>
+    <ShapeDrives sections={[...sections, ...(study.drive_only ?? [])]} />
     <div className="flex gap-2 overflow-x-auto pb-2">
       {sections.map(s=><button key={s.key} aria-pressed={s===current} onClick={()=>pick(s.key)}
         className="flex min-w-[126px] flex-1 flex-col items-center gap-1 rounded-lg border bg-card p-2 text-sm hover:bg-accent aria-pressed:border-[#e8b04a]">
@@ -112,12 +115,12 @@ export function ShapeView({study}: {study: Study}) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-medium">{current.name}</h2>
           <div className="flex gap-4 text-xs">
-            <label><input type="checkbox" checked={overlay} onChange={e=>toggle(e.target.checked)} /> Overlay reference</label>
+            {reference && <label><input type="checkbox" checked={overlay} onChange={e=>toggle(e.target.checked)} /> Overlay reference</label>}
             <label><input type="checkbox" checked={zoom} onChange={e=>setZoom(e.target.checked)} /> Zoom rotor</label>
           </div>
         </div>
         <div className="my-4 overflow-hidden rounded-lg bg-background py-3">
-          <Drawing section={current} size={zoom ? current.rotor*1.15 : size} overlay={overlay?sections[0]:undefined} />
+          <Drawing section={current} size={zoom ? current.rotor*1.15 : size} overlay={overlay?reference:undefined} />
         </div>
         <div className="flex flex-wrap justify-between gap-3 font-mono text-xs text-muted-foreground">
           <span>Stator Ø {fmt(current.od,1)} mm</span><span>Rotor Ø {fmt(current.rotor,1)} mm</span>
