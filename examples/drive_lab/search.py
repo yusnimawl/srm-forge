@@ -102,14 +102,14 @@ def benchmark(models, seed, budget=18, initial=6, bound=30.0):
             seen.append(int(idx))
             power.append(row["min_em_kw"])
             rows.append(
-                dict(
-                    section=name,
-                    mm=mm,
-                    fraction=f,
-                    kg=masses[idx],
-                    kw=power[-1],
-                    area=area(mass[seen], np.array(power), bound),
-                )
+                {
+                    "section": name,
+                    "mm": mm,
+                    "fraction": f,
+                    "kg": masses[idx],
+                    "kw": power[-1],
+                    "area": area(mass[seen], np.array(power), bound),
+                }
             )
         results[method] = rows
     return results
@@ -120,8 +120,8 @@ def grid_check(models, bound=30.0):
     rows = []
     for (key, mm, f), kg in candidates(models):
         kw = models[key].evaluate(mm, f)["min_em_kw"]
-        rows.append(dict(section=key, mm=mm, fraction=f, kg=kg, kw=kw))
+        rows.append({"section": key, "mm": mm, "fraction": f, "kg": kg, "kw": kw})
     best = max(rows, key=lambda item: item["kw"])
     refined = models[best["section"]].evaluate(best["mm"], best["fraction"], fine=True)
     total = area(np.array([r["kg"] for r in rows]), np.array([r["kw"] for r in rows]), bound)
-    return dict(rows=rows, area=total, best=best, dense=refined)
+    return {"rows": rows, "area": total, "best": best, "dense": refined}

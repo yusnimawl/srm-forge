@@ -38,9 +38,14 @@ def joint(model, mm, point, cache, workers, samples=16, passes=8, power_w=30000.
         need = 0.97 * min(target, point["torque_nm"] / (1 + RATED_ALLOWANCE))
         c = attempt(need)
     reason = rejection(c, rpm, need)
-    out = dict(
-        rpm=rpm, target_nm=target, request_nm=need, full_request=need == target, reason=reason, accepted=False
-    )
+    out = {
+        "rpm": rpm,
+        "target_nm": target,
+        "request_nm": need,
+        "full_request": need == target,
+        "reason": reason,
+        "accepted": False,
+    }
     if c is None:
         return out, c
     peak = float(np.abs(c.currents).max())

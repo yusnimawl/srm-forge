@@ -62,7 +62,7 @@ class Model:
         if peak > req.phase_current_a + 1e-8:
             raise ValueError("device peak exceeded")
         drive = rescale_turns(result, turns_scale(m, w))
-        grid = dict(n_theta=361, n_on=80, n_off=80) if fine else dict(n_theta=181, n_on=28, n_off=28)
+        grid = {"n_theta": 361, "n_on": 80, "n_off": 80} if fine else {"n_theta": 181, "n_on": 28, "n_off": 28}
         env = envelope(
             drive,
             m,
@@ -79,29 +79,29 @@ class Model:
                 raise ValueError("no periodic stroke")
             wave = env.waveforms
             rows.append(
-                dict(
-                    rpm=float(rpm),
-                    torque_nm=float(env.torque[i]),
-                    em_kw=float(env.power[i] / 1000),
-                    dc_w=float(env.copper_loss[i]),
-                    on_deg=math.degrees(env.theta_on[i]),
-                    off_deg=math.degrees(env.theta_off[i]),
-                    rms_a=float(env.i_rms[i]),
-                    j_rms=float(env.i_rms[i] / (w.paths * w.copper_area * 1e6)),
-                    peak_a=float(np.max(wave.current[i])),
-                    voltage_v=float(np.abs(wave.voltage[i]).max()),
-                    ripple=torque_ripple(wave.torque[i], m.n_phases),
-                    loop_error=float(env.work_loop[i] / env.work_torque[i] - 1),
-                )
+                {
+                    "rpm": float(rpm),
+                    "torque_nm": float(env.torque[i]),
+                    "em_kw": float(env.power[i] / 1000),
+                    "dc_w": float(env.copper_loss[i]),
+                    "on_deg": math.degrees(env.theta_on[i]),
+                    "off_deg": math.degrees(env.theta_off[i]),
+                    "rms_a": float(env.i_rms[i]),
+                    "j_rms": float(env.i_rms[i] / (w.paths * w.copper_area * 1e6)),
+                    "peak_a": float(np.max(wave.current[i])),
+                    "voltage_v": float(np.abs(wave.voltage[i]).max()),
+                    "ripple": torque_ripple(wave.torque[i], m.n_phases),
+                    "loop_error": float(env.work_loop[i] / env.work_torque[i] - 1),
+                }
             )
-        return dict(
-            stack_mm=mm,
-            active_kg=active_mass(actual).total,
-            phase_limit_a=limit,
-            design_hash=self.raw.design_hash,
-            filled=int(self.raw.filled.sum()),
-            peak_with_ripple_a=peak,
-            resistance_ohm=w.resistance,
-            points=rows,
-            min_em_kw=min(r["em_kw"] for r in rows),
-        )
+        return {
+            "stack_mm": mm,
+            "active_kg": active_mass(actual).total,
+            "phase_limit_a": limit,
+            "design_hash": self.raw.design_hash,
+            "filled": int(self.raw.filled.sum()),
+            "peak_with_ripple_a": peak,
+            "resistance_ohm": w.resistance,
+            "points": rows,
+            "min_em_kw": min(r["em_kw"] for r in rows),
+        }

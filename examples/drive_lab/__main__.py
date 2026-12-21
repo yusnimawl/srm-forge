@@ -19,7 +19,7 @@ from .topology import cut
 
 def rms_fields(waves):
     return {
-        key: dict(xy=frame.centroids, b=np.sqrt(np.mean(np.sum(frame.b**2, axis=-1), axis=0)))
+        key: {"xy": frame.centroids, "b": np.sqrt(np.mean(np.sum(frame.b**2, axis=-1), axis=0))}
         for key, frame in (("stator", waves.stator), ("rotor", waves.rotor))
     }
 
@@ -28,7 +28,7 @@ def analyze(model, cache, workers, refine=False):
     mm = model.ref.machine.stack_length * 1000
     screen = model.evaluate(mm, fine=True)
     rows = [joint(model, mm, p, cache, workers)[0] for p in screen["points"]]
-    result = dict(screen=screen, coupled=rows)
+    result = {"screen": screen, "coupled": rows}
     if refine:
         result["more_angles"] = [joint(model, mm, p, cache, workers, samples=32)[0] for p in screen["points"]]
     rpm = model.inputs.requirements.base_speed_rpm

@@ -42,7 +42,7 @@ def test_equal_budgets_without_repetition_or_lookahead():
         calls.append((mm, f))
         return {"min_em_kw": 0.2 * mm * f}
 
-    model = NS(inputs=fixed(*list(finalists())[0][1:])[0], evaluate=evaluate)
+    model = NS(inputs=fixed(*next(iter(finalists()))[1:])[0], evaluate=evaluate)
     runs = benchmark({"fake": model}, 3, budget=10)
     assert len(calls) == 30
     assert runs["bayes"][:6] == runs["latin"][:6] == runs["nsga"][:6]
@@ -54,7 +54,7 @@ def test_equal_budgets_without_repetition_or_lookahead():
 def test_multiple_holes_in_each_yoke_preserve_outer_and_bore():
     _, s, l = list(finalists())[1]
     m = fixed(s, l)[0].design.machine
-    frame = dict(xy=np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]), b=np.ones(4))
+    frame = {"xy": np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]), "b": np.ones(4)}
     model, dxf = cut(m, {"rotor": frame, "stator": frame})
     assert dxf and model.iron.stator_bore == m.iron.stator_bore
     assert model.iron.rotor_outer == m.iron.rotor_outer
