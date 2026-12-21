@@ -39,7 +39,20 @@
             "loop_error": 0.0012453002958967563
           }
         ],
-        "min_em_kw": 34.28392884268548
+        "min_em_kw": 34.28392884268548,
+        "winding": {
+          "turns_per_pole": 59,
+          "paths": 2,
+          "strands": 1,
+          "reference_turns": 20,
+          "area_per_path_mm2": 3.010992097996321,
+          "material": "aluminium_1350",
+          "fill": 0.5,
+          "reference_current_a": 250.75000000000003,
+          "rms_cap_a_mm2": 20.0,
+          "device_peak_a": 170.0,
+          "bus_v": 355.0
+        }
       },
       "coupled": [
         {
@@ -152,7 +165,20 @@
             "loop_error": -0.00014798763069323595
           }
         ],
-        "min_em_kw": 35.020125209536516
+        "min_em_kw": 35.020125209536516,
+        "winding": {
+          "turns_per_pole": 59,
+          "paths": 2,
+          "strands": 1,
+          "reference_turns": 20,
+          "area_per_path_mm2": 3.2688820651935337,
+          "material": "aluminium_1350",
+          "fill": 0.5,
+          "reference_current_a": 250.75000000000003,
+          "rms_cap_a_mm2": 20.0,
+          "device_peak_a": 170.0,
+          "bus_v": 355.0
+        }
       },
       "coupled": [
         {
@@ -313,7 +339,20 @@
             "loop_error": 0.0009062864205129362
           }
         ],
-        "min_em_kw": 34.91380104984282
+        "min_em_kw": 34.91380104984282,
+        "winding": {
+          "turns_per_pole": 59,
+          "paths": 2,
+          "strands": 1,
+          "reference_turns": 20,
+          "area_per_path_mm2": 3.2688820651935337,
+          "material": "aluminium_1350",
+          "fill": 0.5,
+          "reference_current_a": 250.75000000000003,
+          "rms_cap_a_mm2": 20.0,
+          "device_peak_a": 170.0,
+          "bus_v": 355.0
+        }
       },
       "coupled": [
         {
@@ -474,7 +513,20 @@
             "loop_error": 0.0003117769461626896
           }
         ],
-        "min_em_kw": 34.88187574669082
+        "min_em_kw": 34.88187574669082,
+        "winding": {
+          "turns_per_pole": 59,
+          "paths": 2,
+          "strands": 1,
+          "reference_turns": 20,
+          "area_per_path_mm2": 3.2748644373496196,
+          "material": "aluminium_1350",
+          "fill": 0.5,
+          "reference_current_a": 250.75000000000003,
+          "rms_cap_a_mm2": 20.0,
+          "device_peak_a": 170.0,
+          "bus_v": 355.0
+        }
       },
       "coupled": [
         {
@@ -2748,7 +2800,20 @@
           "loop_error": 0.007725537994670351
         }
       ],
-      "min_em_kw": 57.471269684080625
+      "min_em_kw": 57.471269684080625,
+      "winding": {
+        "turns_per_pole": 59,
+        "paths": 2,
+        "strands": 1,
+        "reference_turns": 20,
+        "area_per_path_mm2": 3.2688820651935337,
+        "material": "aluminium_1350",
+        "fill": 0.5,
+        "reference_current_a": 250.75000000000003,
+        "rms_cap_a_mm2": 20.0,
+        "device_peak_a": 170.0,
+        "bus_v": 355.0
+      }
     }
   }
 }

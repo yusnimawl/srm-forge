@@ -18,10 +18,25 @@ from srmapp.turns import (
     turns_scale,
 )
 from srmcore.maps import MapResult, end_winding_inductance, with_end_winding
+from srmcore.maps.identity import design_hash
 from srmcore.maps.run import require_complete
 from srmcore.model.design import Design
 
 from .maps import field_map, fixed
+
+
+def verify_map(raw, ref, winding):
+    """Refuse to score an unrelated map or extrapolate the device limit."""
+    require_complete(raw)
+    top = winding.current * turns_scale(ref.machine, winding)
+    if (
+        raw.design_hash != design_hash(ref)
+        or raw.preset != ref.mesh.preset
+        or raw.circuits != tuple("ABCD")
+        or raw.excited != "A"
+        or not math.isclose(float(raw.currents[-1]), top)
+    ):
+        raise ValueError("reference map does not match the winding and design")
 
 
 @dataclass(frozen=True)
@@ -34,7 +49,7 @@ class Model:
     def solve(cls, shape, length, cache, workers, iron=None):
         inputs, ref, winding = fixed(shape, length, iron)
         raw = field_map(ref, winding, cache, workers)
-        require_complete(raw)
+        verify_map(raw, ref, winding)
         return cls(inputs, ref, raw)
 
     def design(self, mm):
@@ -102,6 +117,19 @@ class Model:
             "filled": int(self.raw.filled.sum()),
             "peak_with_ripple_a": peak,
             "resistance_ohm": w.resistance,
+            "winding": {
+                "turns_per_pole": w.turns,
+                "paths": w.paths,
+                "strands": w.strands,
+                "reference_turns": m.turns_per_pole,
+                "area_per_path_mm2": w.copper_area * 1e6,
+                "material": actual.materials.coil,
+                "fill": actual.fill_factor,
+                "reference_current_a": float(self.raw.currents[-1]),
+                "rms_cap_a_mm2": self.inputs.j_limit / 1e6,
+                "device_peak_a": req.phase_current_a,
+                "bus_v": req.bus_voltage_v,
+            },
             "points": rows,
             "min_em_kw": min(r["em_kw"] for r in rows),
         }

@@ -160,7 +160,13 @@ def test_record_matches_physical_units_and_blind_trial_scores():
     record = json.loads((SOURCE.parents[1] / "drive-lab/results.json").read_text())
     assert set(record["cases"]) == {"section-00", "section-06", "section-10", "cut"}
     for item in record["cases"].values():
-        assert item["screen"]["filled"] == 0
+        screen = item["screen"]
+        assert screen["filled"] == 0
+        w = screen["winding"]
+        assert (w["turns_per_pole"], w["paths"], w["strands"], w["reference_turns"]) == (59, 2, 1, 20)
+        assert w["reference_current_a"] == pytest.approx(w["device_peak_a"] * 59 / 40)
+        for p in screen["points"]:
+            assert p["rms_a"] == pytest.approx(p["j_rms"] * w["area_per_path_mm2"] * 2)
         assert len(item["coupled"]) == 2
         for point in item["coupled"] + item.get("more_angles", []):
             factor = point["rpm"] * math.pi / 30000
@@ -191,3 +197,27 @@ def test_record_matches_physical_units_and_blind_trial_scores():
                 value += (kw - prior) * (30 - min(r["kg"] for r in rows if r["kw"] >= kw))
                 prior = kw
             assert value == pytest.approx(rows[-1]["area"])
+
+
+def test_wrong_map_or_current_range_cannot_supply_search():
+    from examples.drive_lab.controls import verify_map
+    from srmcore.maps.identity import design_hash
+
+    _, ref, w = fixed(*next(finalists())[1:])
+    raw = NS(
+        complete=True,
+        design_hash=design_hash(ref),
+        preset="screening",
+        circuits=tuple("ABCD"),
+        excited="A",
+        currents=[0.0, 170 * 59 / 2 / 20],
+    )
+    verify_map(raw, ref, w)
+    for replacement in (
+        {"design_hash": "other"},
+        {"currents": [0.0, 170.0]},
+        {"excited": "B"},
+        {"complete": False},
+    ):
+        with pytest.raises(ValueError):
+            verify_map(NS(**(vars(raw) | replacement)), ref, w)
