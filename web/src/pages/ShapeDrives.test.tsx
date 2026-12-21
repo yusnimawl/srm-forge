@@ -3,12 +3,55 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { expect, it } from "vitest"
 import { ShapeDrives } from "./ShapeDrives"
+import { ShapeView } from "./ShapeStudyPage"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const base = { key:"a", name:"Open slot", geometry:{}, od:182, rotor:98, mass:9, status:"solved", options:[], notes:[], waveform:[] }
 const point = { rpm:10342.8, stack_mm:85.22, mass_kg:9.53, bus_v:355, em_kw:33.68, covered_kw:30,
   nominal_shaft_kw:33.25, peak_a:169.95, j_rms:13.46, iron_w:400, ripple:.319, torque_nm:[25,23,27,24], on_deg:19, off_deg:53 }
+
+const geometry = {stator:"M1 1", rotor:"M2 2", shaft:"M3 3", coils:[]}
+const study = {state:"finished" as const, samples:24, updated:0, rpm:10342.8, rejected:[]}
+
+it("shows a drive-only cut without changing the stack selector or solved count", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  const stack = {stack_mm:78, mass_kg:8, torque_nm:25, dc_w:1500, iron_w:120, stress_factor:2,
+    heat_flux:30, j_rms:15, ripple:.3, saliency:3, flux_wb:.12, excluded:[], front:true}
+  const opened = {...base, geometry, drive:[point], options:[stack]}
+  const cut = {key:"cut", name:"Field cut", drive:[{...point, em_kw:33.25, covered_kw:29.5}]}
+  try {
+    await act(async()=>root.render(<ShapeView study={{...study, sections:[opened], drive_only:[cut]}}/>))
+    const panel = container.querySelector("details")!
+    expect(panel.textContent).toContain("Field cut")
+    expect(panel.textContent).toContain("29.50")
+    expect(panel.querySelectorAll("polyline")).toHaveLength(2)
+    expect(container.textContent).toContain("1 of 1 solved")
+    expect(container.querySelectorAll("select option")).toHaveLength(1)
+    expect(container.querySelector("select")?.value).toBe("78")
+    expect(container.querySelector('[aria-label="Field cut cross-section"]')).toBeNull()
+    expect(container.querySelectorAll("table")[1].textContent).not.toContain("Field cut")
+  } finally { await act(async()=>root.unmount()) }
+})
+
+it("overlays the named Reference even after reordering and drops it when absent", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  const opened = {...base, geometry}
+  const reference = {...opened, key:"ref", name:"Reference", geometry:{...geometry, stator:"M4 4"}}
+  const toggle = () => Array.from(container.querySelectorAll("label"))
+    .find(label=>label.textContent?.includes("Overlay reference"))?.querySelector("input")
+  const overlay = () => container.querySelector("g[stroke-dasharray] path")?.getAttribute("d")
+  try {
+    await act(async()=>root.render(<ShapeView study={{...study, sections:[opened, reference]}}/>))
+    await act(async()=>toggle()!.click())
+    expect(overlay()).toBe("M4 4")
+    await act(async()=>root.render(<ShapeView study={{...study, sections:[opened]}}/>))
+    expect(toggle()).toBeUndefined()
+    expect(overlay()).toBeUndefined()
+  } finally { await act(async()=>root.unmount()) }
+})
 
 it("keeps the drive comparison separate and never substitutes a missing speed", async () => {
   const container = document.createElement("div")

@@ -126,6 +126,7 @@ def test_coupling_requires_full_request_and_all_screens(monkeypatch, mode):
     assert asks[0] == pytest.approx(90 / np.pi)
     assert len(asks) == (2 if mode == "fallback" else 1)
     assert row["accepted"] is (mode == "full")
+    assert row["current_check"] == "sampled-only"
     assert row["full_request"] is (mode != "fallback")
 
 
@@ -169,6 +170,7 @@ def test_record_matches_physical_units_and_blind_trial_scores():
             assert p["rms_a"] == pytest.approx(p["j_rms"] * w["area_per_path_mm2"] * 2)
         assert len(item["coupled"]) == 2
         for point in item["coupled"] + item.get("more_angles", []):
+            assert point["current_check"] == "sampled-only"
             factor = point["rpm"] * math.pi / 30000
             assert point["target_nm"] * factor == pytest.approx(30.0)
             assert point["adjusted_nm"] * factor == pytest.approx(point["adjusted_kw"])

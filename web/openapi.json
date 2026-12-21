@@ -7682,6 +7682,33 @@
         "title": "ShapeDrivePoint",
         "type": "object"
       },
+      "ShapeDriveSeries": {
+        "description": "A comparison with no corresponding imposed-current stack sweep.",
+        "properties": {
+          "drive": {
+            "items": {
+              "$ref": "#/components/schemas/ShapeDrivePoint"
+            },
+            "title": "Drive",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "drive"
+        ],
+        "title": "ShapeDriveSeries",
+        "type": "object"
+      },
       "ShapePoint": {
         "properties": {
           "dc_w": {
@@ -7760,6 +7787,20 @@
       },
       "ShapeReport": {
         "properties": {
+          "drive_only": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ShapeDriveSeries"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drive Only"
+          },
           "rejected": {
             "default": [],
             "items": {

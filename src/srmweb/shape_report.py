@@ -42,6 +42,13 @@ class ShapeDrivePoint(Record):
     off_deg: float
 
 
+class ShapeDriveSeries(Record):
+    """A comparison with no corresponding imposed-current stack sweep."""
+    key: str
+    name: str
+    drive: list[ShapeDrivePoint]
+
+
 class ShapeSection(Record):
     key: str
     name: str
@@ -64,4 +71,5 @@ class ShapeReport(Record):
     rpm: float = 10342.8
     updated: float = 0
     sections: list[ShapeSection] = []
+    drive_only: list[ShapeDriveSeries] | None = None
     rejected: list[str] = []

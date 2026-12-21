@@ -43,6 +43,7 @@ def joint(model, mm, point, cache, workers, samples=16, passes=8, power_w=30000.
         "target_nm": target,
         "request_nm": need,
         "full_request": need == target,
+        "current_check": "sampled-only" if c is not None else "not-evaluated",
         "reason": reason,
         "accepted": False,
     }

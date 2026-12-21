@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { components } from "@/api/schema"
 
-type Section = components["schemas"]["ShapeSection"]
+type Section = Pick<components["schemas"]["ShapeSection"], "key" | "name" | "drive">
 type Drive = components["schemas"]["ShapeDrivePoint"]
 type Row = { section: Section, point: Drive, color: string }
 

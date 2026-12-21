@@ -200,6 +200,49 @@ def test_refined_evidence_closes_power_and_current_budgets():
             assert point["sensitivity"]["mesh_delta_w"] == pytest.approx(check["mesh_delta_w"])
 
 
+def test_view_publishes_saved_cut_without_adding_it_to_the_stack_sweep(tmp_path):
+    from examples.drive_lab.maps import SOURCE
+    from examples.drive_lab.view import attach
+    from examples.shape_lab.screen import options
+    from examples.shape_lab.study import SEEDS, load_section, prepare
+    from srmweb.shape_report import ShapeReport
+
+    path = tmp_path / "current.json"
+    report = prepare(path, 24, [seed for seed in SEEDS if seed[0] == "Open slot"])
+    (opened,) = report["sections"]
+    source = json.loads(SOURCE.read_bytes())
+    saved = next(s for s in source["sections"] if s["name"] == "Open slot")
+    stacks = options(load_section(path, opened), saved, source["stacks_mm"], source["rms_cap_a_mm2"])
+    opened.update(status="solved", options=stacks, waveform=saved["waveform"])
+    report["state"] = "finished"
+    path.write_text(json.dumps(report))
+    original = path.read_bytes()
+    files = {p.name: p.read_bytes() for p in tmp_path.glob("section-*")}
+    evidence = json.loads(refine.SOURCE.with_name("refinement.json").read_bytes())
+    cut_map = evidence["cases"]["cut"]["map"]
+    correct = cut_map["design_hash"]
+    cut_map["design_hash"] = evidence["cases"]["section-06"]["map"]["design_hash"]
+    with pytest.raises(ValueError, match="geometry mismatch for Field cut"):
+        attach(path, evidence)
+    assert path.read_bytes() == original
+
+    cut_map["design_hash"] = correct
+    for _ in range(2):
+        attach(path, evidence)
+        shown = ShapeReport.model_validate_json(path.read_bytes())
+        (sweep,) = shown.sections
+        (cut,) = shown.drive_only
+        assert (sweep.name, cut.name) == ("Open slot", "Field cut")
+        assert [p.covered_kw for p in sweep.drive] == [30, 40]
+        assert [p.covered_kw for p in cut.drive] == [29.5, 39.75]
+        assert [p.mass_kg for p in cut.drive] == pytest.approx([9.341576] * 2)
+        assert all(len(p.torque_nm) == 52 for p in cut.drive)
+        (raw,) = json.loads(path.read_bytes())["sections"]
+        raw.pop("drive")
+        assert raw == opened
+        assert {p.name: p.read_bytes() for p in tmp_path.glob("section-*")} == files
+
+
 def test_view_joins_matching_drawings_only_and_stages_both_designs(tmp_path):
     from examples.drive_lab.view import SECTIONS, attach
     from examples.shape_lab.geometry import Shape
@@ -235,6 +278,7 @@ def test_view_joins_matching_drawings_only_and_stages_both_designs(tmp_path):
     assert report.read_text() == before
     attach(report, data)
     shown = json.loads(report.read_text())
+    assert not shown.get("drive_only")
     for s in shown["sections"]:
         assert len(s["drive"]) == 2
         assert len(s["drive"][0]["torque_nm"]) == 52

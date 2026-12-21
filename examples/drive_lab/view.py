@@ -60,21 +60,27 @@ def attach(path, refinement):
     report = json.loads(original)
     if report["state"] != "finished" or refinement["allowance"] != RATED_ALLOWANCE:
         raise ValueError("expected finished shape study and original allowance")
+    drive_only = []
     for key, name in SECTIONS.items():
-        (section,) = [s for s in report["sections"] if s["name"] == name]
-        actual = load_section(path, section)
+        matches = [s for s in report["sections"] if s["name"] == name]
+        if len(matches) > 1 or (not matches and key != "cut"):
+            raise ValueError(f"expected one {name} section")
+        section = matches[0] if matches else None
+        # The saved window vertices pin Field cut even when it has no stack sweep.
         inputs, ref, _, _ = designs(key)
         data = refinement["cases"][key]
         screen = data["map"]
         length = inputs.design.machine.stack_length
         req = inputs.requirements
-        if (
-            section["status"] != "solved"
-            or actual.model_copy(update={"stack_length": length}) != inputs.design.machine
-            or section["geometry"] != outline_svg(actual)
-            or design_hash(ref) != screen["design_hash"]
-            or not math.isclose(screen["stack_mm"], 1000 * length)
-        ):
+        if section is not None:
+            actual = load_section(path, section)
+            if (
+                section["status"] != "solved"
+                or actual.model_copy(update={"stack_length": length}) != inputs.design.machine
+                or section["geometry"] != outline_svg(actual)
+            ):
+                raise ValueError(f"refined geometry mismatch for {name}")
+        if design_hash(ref) != screen["design_hash"] or not math.isclose(screen["stack_mm"], 1000 * length):
             raise ValueError(f"refined geometry mismatch for {name}")
         angles = np.asarray(data["angles_rad"])
         if angles.shape != (SAMPLES,) or not np.allclose(
@@ -92,7 +98,11 @@ def attach(path, refinement):
             for p in points
         ):
             raise ValueError("invalid mass or drive limits")
-        section["drive"] = points
+        if section is None:
+            drive_only.append({"key": key, "name": name, "drive": points})
+        else:
+            section["drive"] = points
+    report["drive_only"] = drive_only
     ShapeReport.model_validate(report)
     if path.read_bytes() != original:
         raise ValueError("shape report changed while preparing comparison")

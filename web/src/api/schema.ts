@@ -3734,6 +3734,18 @@ export interface components {
             /** Torque Nm */
             torque_nm: number[];
         };
+        /**
+         * ShapeDriveSeries
+         * @description A comparison with no corresponding imposed-current stack sweep.
+         */
+        ShapeDriveSeries: {
+            /** Drive */
+            drive: components["schemas"]["ShapeDrivePoint"][];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** ShapePoint */
         ShapePoint: {
             /** Dc W */
@@ -3765,6 +3777,8 @@ export interface components {
         };
         /** ShapeReport */
         ShapeReport: {
+            /** Drive Only */
+            drive_only?: components["schemas"]["ShapeDriveSeries"][] | null;
             /**
              * Rejected
              * @default []

@@ -19,10 +19,16 @@ The screen uses 120 °C resistance, 20 A/mm² RMS and 170 A including estimated 
 | G1 · 04 | 79.07 | 9.374 | 29.985 | 28.573 |
 | Field cut | 85.22 | 9.342 | 30.022 | 29.820 |
 
-The table uses 16 angular samples in simultaneous four-phase field solves.
-Each point starts from its own minimum-copper control search. Check full
-coupling, change in current, flux residual and current limits before reading
-the allowance-adjusted power. The allowance substitutes for a loss calculation.
+**Stage 1 current check is sampled-only.** The table uses 16 positions in
+simultaneous four-phase field solves. The repeat below uses 32. Peak with
+estimated ripple and winding RMS use those samples. The dense time trace
+could exceed the limits between samples, including on an accepted stroke.
+
+Each point starts from its own minimum-copper control search. Acceptance
+also requires full coupling, convergence, a small flux residual and the
+requested power after allowance. The allowance substitutes for a loss
+calculation. The [retuned comparison](refinement.md) checks separate
+strokes on the dense drive grid.
 
 At 32 angles Open slot gives **29.813 / 29.586 kW** and Field cut gives
 **29.793 / 29.413 kW**. The 22 W apparent pass disappears. The base-speed

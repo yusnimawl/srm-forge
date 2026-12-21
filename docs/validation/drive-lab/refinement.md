@@ -99,6 +99,21 @@ droop, switching overshoot, saturation, losses and repeated heating before
 a rating. The previous 20 kW short pulse has different currents. The long
 polarity comparison and earlier bike heat rating remain paused.
 
+## Publish the saved comparison
+
+Use a finished [Shapes](../shape-lab/summary.md) snapshot with a solved
+Open slot and its original section model beside it. From the repository
+root, run the following command to update the snapshot in place.
+
+```bash
+python -m examples.drive_lab.view runs/shape-lab/current.json docs/validation/drive-lab/refinement.json
+```
+
+Open **Shapes → Compare retuned controls**. On the 11-section sweep,
+Field cut appears only in this panel. The publisher checks its saved
+vertices and design hash. If the sweep already includes Field cut, its
+model and drawing must also match. No mesh solve or new sweep row is needed.
+
 ## Evidence and reproduction
 
 [Record](refinement.json) includes the control limits, residuals, four
@@ -106,15 +121,12 @@ current traces, torque on each mesh, sensitivity checks and regional
 losses. [Cut vertices in metres](field-cut-m.json) preserve all 14 windows
 after CAD rounding. Both sections must reproduce their earlier design hashes.
 
+Only the command with `--solve` starts a new field study.
+
 ```bash
 python -m examples.drive_lab.refine --solve --workers 7 --cache runs/refine-cache --output runs/refined-drive.json
 python -m pytest -q tests/app/test_drive_refinement.py
 ```
-
-To update an existing local comparison with both drawings, use
-`python -m examples.drive_lab.view PATH_TO_SHAPES_REPORT runs/refined-drive.json`.
-This writes the snapshot only after both drawings and results match.
-Choose **Compare retuned controls** in Shapes and switch speeds.
 
 The [validation comparison](../../validation-report.md) found 15% gaps for
 aligned inductance and peak linkage and 19.2% for peak torque against a
