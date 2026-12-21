@@ -1,5 +1,5 @@
 {
-  "digest": "3ec2355099699992a62b8a282942725fc4b02c1bc7214be9d85c8006f2f51a3d",
+  "digest": "20ed554bcfdae27a3352e79620c3a47aadd27c8a8d70f0f6840d7408796144c9",
   "engine_revision": 1,
   "files": {
     "src/srmcore/fields/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -47,6 +47,7 @@
     "src/srmcore/post/forces.py": "da9cc64ce96eb60e20b14dcd66402271ab328c2d330546cbc0cd4f317014616f",
     "src/srmcore/post/quantities.py": "355b9e726bdd1c7fce8a79265032984cb30191ab952dc4b3588fa81f6091e64f",
     "src/srmcore/solvers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/srmcore/solvers/elastic.py": "b732e0f75e2214eb58c2c468b596c4e2b354561db895c7ac16dfc5cd1fce1e39",
     "src/srmcore/solvers/factory.py": "f2e2e2e32ac524d32b031323ef68820605bf1d3b04ab319aee386fecf59835f9",
     "src/srmcore/solvers/ngsolve_adapter.py": "c37664ca67cee7f4e8a9a6dfcd29558bce713356abbb9c469117b27015b84410",
     "src/srmcore/solvers/settings.py": "910b28a46ad77c3790685a5fb789f75c7586d907542652a10da9b8e3743e7861",

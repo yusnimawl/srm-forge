@@ -15,6 +15,7 @@ import { ServerPage } from "@/pages/ServerPage"
 import { GeneratePage } from "@/pages/GeneratePage"
 import { StudiesPage } from "@/pages/StudiesPage"
 import { StudyPage } from "@/pages/StudyPage"
+import { ShapeStudyPage } from "@/pages/ShapeStudyPage"
 
 const queryClient = new QueryClient()
 
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Navigate to="/generate" replace /> },
       { path: "/generate", element: <GeneratePage /> },
+      { path: "/shapes", element: <ShapeStudyPage /> },
       { path: "/studies", element: <StudiesPage /> },
       { path: "/studies/:id", element: <StudyPage /> },
       { path: "/search", element: <NewSearchPage /> },

@@ -1,6 +1,8 @@
 # Roadmap step reports
 
-One page per merged roadmap step, the summary: the project doc in Notion holds the full history and `docs/*-results.md` hold the full numbers.
+Each report describes the result at merge time. Use the [project history](https://app.notion.com/p/41d7b4b6b24e813abe64e25d1cae8)
+for chronology and the result files for details. Read the
+[20 December review](../reviews/2026-12-20-recovery-review.md) before interpreting the bike results.
 
 | Step | Name | Merged | PR | Report |
 | --- | --- | --- | --- | --- |
@@ -10,10 +12,12 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | R3b | Run report | 2026-10-20 | #5 | [r3b.md](r3b.md) |
 | R3c | Cut-edge build factor | 2026-10-20 | #7 | [r3c.md](r3c.md) |
 | R4 | End effects | 2026-11-05 to 2026-11-06 | #18 to #20 | [r4.md](r4.md) |
+| R5 | Thermal ratings and rotor stress | 2026-11-28 | #23, #24, #34, #35, #41, #43, #46 | [r5.md](r5.md) |
 | R5a | Thermal solver and rotor stress core | 2026-11-09 | #23 | [r5a.md](r5a.md) |
 | R5b | Cooling options, thermal network and ratings | 2026-11-09 | #24 | [r5b.md](r5b.md) |
 | R5c | Ratings replace j_limit | 2026-11-19 | #34 | [r5c.md](r5c.md) |
 | R5d | Thermal tab | 2026-11-22 | #35 | [r5d.md](r5d.md) |
+| R5e V0 and V2 | Thermal input readings and Faiz comparison | 2026-11-24 to 2026-11-26 | #41, #43 | [r5e.md](r5e.md) |
 | R5e V4 (Bike v1, part 2) | Peak-heat check V4 | 2026-11-28 | #46 | [r5e-v4.md](r5e-v4.md) |
 | R6d | Optimisation research | 2026-11-06 | #21 | [r6d.md](r6d.md) |
 | R8a | Control software-in-the-loop | 2026-10-20 | #6 | [r8a.md](r8a.md) |
@@ -33,6 +37,7 @@ One page per merged roadmap step, the summary: the project doc in Notion holds t
 | Generate stage 1 | Bike search as a study in the web app, server monitor, CLI as a client | 2026-12-10 | #58 | [generate-1.md](generate-1.md) |
 | Aluminium coils | Aluminium 1350 coil material; thermal network and cooling follow the coil material | 2026-12-10 | #59 | [aluminium-coils.md](aluminium-coils.md) |
 | Bike v1, boost and device peak | Boost power as a 10 s output at 355 V; coils up to the 170 A device peak; spray-only coolings | 2026-12-11 | #60 | [bike-v1-boost.md](bike-v1-boost.md) |
+| Bike v1, shared search | One search across cooling options | 2026-12-11 | #61 | [shared-cooling-search.md](shared-cooling-search.md) |
 | Bike v1, bearing and gap | Bearing preload derating, SKF 7005 in the bike specs, gap closure over every rated speed | 2026-12-11 | #62 | [bike-v1-bearing-gap.md](bike-v1-bearing-gap.md) |
 | Magnetic design part A, coupled stroke | Phase-to-phase mutual flux re-checked in an all-phase stroke | 2026-12-13 | #64 | [coupled-stroke.md](coupled-stroke.md) |
 | Magnetic design part B backend | Four coupled goals, stack sweep, magnetic-only studies with a current-density cap, backfill | 2026-12-14 | #65 | [magnetic-goals-backend.md](magnetic-goals-backend.md) |

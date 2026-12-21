@@ -899,6 +899,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shape-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shape Study
+         * @description Latest offline lamination comparison. Only the configured report is readable.
+         */
+        get: operations["shape_study_api_shape_study_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studies": {
         parameters: {
             query?: never;
@@ -3680,6 +3700,104 @@ export interface components {
             /** Inlet C */
             inlet_c: number;
         };
+        /** ShapePoint */
+        ShapePoint: {
+            /** Dc W */
+            dc_w: number;
+            /** Excluded */
+            excluded: string[];
+            /** Flux Wb */
+            flux_wb: number;
+            /** Front */
+            front: boolean;
+            /** Heat Flux */
+            heat_flux: number;
+            /** Iron W */
+            iron_w: number;
+            /** J Rms */
+            j_rms: number;
+            /** Mass Kg */
+            mass_kg: number;
+            /** Ripple */
+            ripple: number;
+            /** Saliency */
+            saliency: number;
+            /** Stack Mm */
+            stack_mm: number;
+            /** Stress Factor */
+            stress_factor: number;
+            /** Torque Nm */
+            torque_nm: number;
+        };
+        /** ShapeReport */
+        ShapeReport: {
+            /**
+             * Rejected
+             * @default []
+             */
+            rejected: string[];
+            /**
+             * Rpm
+             * @default 10342.8
+             */
+            rpm: number;
+            /**
+             * Samples
+             * @default 0
+             */
+            samples: number;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["ShapeSection"][];
+            /**
+             * State
+             * @default empty
+             * @enum {string}
+             */
+            state: "empty" | "preparing" | "ready" | "running" | "finished" | "paused";
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+        };
+        /** ShapeSection */
+        ShapeSection: {
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+            /** Key */
+            key: string;
+            /** Mass */
+            mass: number;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Od */
+            od: number;
+            /** Options */
+            options: components["schemas"]["ShapePoint"][];
+            /** Peak Mpa */
+            peak_mpa?: number | null;
+            /** Peak T */
+            peak_t?: number | null;
+            /** Rotor */
+            rotor: number;
+            /** Status */
+            status: string;
+            /**
+             * Waveform
+             * @default []
+             */
+            waveform: number[];
+        };
         /** ShareRowOut */
         ShareRowOut: {
             /** Hint */
@@ -5967,6 +6085,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shape_study_api_shape_study_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapeReport"];
                 };
             };
         };

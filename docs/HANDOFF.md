@@ -1,21 +1,30 @@
-# Handoff guide: srm-forge
+# December 2026 handover snapshot
 
-Written 2026-12-15 for a cold start; updated until 2026-12-21. Source of truth: `origin/main` (last code merge PR #74, 2026-12-19, a647248). Owner, 2026-12-17: the magnetic design work is handed off; its summary up to study G is `docs/reports/magnetic-design-studies.md`. The work went on until 2026-12-19 (studies H and two full-accuracy batches, Section 6.1). Owner, 2026-12-19: the heat rating was cancelled and the handover is the focus; no run is going on.
+This page records the state reported at `a54fa12` on 19 December. It is the
+one handover requested by the owner. Earlier handoffs remain in place for
+historical references. Use [AGENTS.md](../AGENTS.md) for development and
+[progress](https://app.notion.com/p/41c7b4b6b24e81f290a8e0e6fcc982cd) for current work.
 
-If you start here, read Section 6.0 first.
+**Correction, 20 December.** Five stacks passed the magnetic ranking test at
+355 V. None of those five reached 30 kW at both saved strokes under the
+fixed loss allowance. The heat rating was cancelled. Read the
+[recovery review](reviews/2026-12-20-recovery-review.md) before §6.
+Runner state and commands below are historical. Check [setup](../README.md#development)
+and actual jobs before running anything.
 
-How to read this page. Each fact names its file. "Inferred" marks a statement that no file states directly. `CLAUDE.md` is the long, exact record of the current state. This page is the short way in.
+References below to the former development guide point to the
+[archived copy](archive/2026-12-19-claude.md). Check its claims against the code.
 
 ## 1. What this is
 
-srm-forge is an in-house design tool for radial switched reluctance motors (SRM). It has five parts:
+srm-forge is an in-house design tool for radial switched reluctance motors (SRM).
 
 - `srmcore`: the engine. Geometry, mesh, nonlinear 2D magnetostatics (NGSolve, with scikit-fem as a cross-check), flux-linkage and torque maps, losses, thermal solver, rotor stress.
 - `srmapp`: the requirements-driven search. Candidate generator, winding scan, drive model, ratings, hard limits, studies.
 - `srmweb` and `web/`: a FastAPI server and a React app. Cases, studies (the Generate page), analysis tabs.
 - `srmsil` and `hil/`: control software-in-the-loop and a two-board hardware-in-the-loop rig.
 
-Goal order (owner rule, `CLAUDE.md` "Owner-facing text"):
+Goal order (owner rule, [archived guide](archive/2026-12-19-claude.md) "Owner-facing text"):
 
 1. A bike motor: planetary gear, motor up to 20 000 r/min, highest power density, prototype stacks and wound stator from the stack supplier (jystator).
 2. A car motor.
@@ -47,7 +56,7 @@ Only srmcore carries the validation label (Section 3).
 - Coupling continuation, PR #71 (srmapp 0.26.0, 2026-12-18): the coupled check steps the coupling strength down after a failed pass and climbs back to full, so overlap strokes now settle. Report `docs/reports/coupling-continuation.md`.
 - Coil polarity, PRs #72 and #73 (srmapp 0.27.0, 2026-12-18): `coil_polarity` "grouped" (default) or "alternating", as a design, search and study setting. Report `docs/reports/coil-polarity.md`, results `docs/validation/coupling/polarity/summary.md`.
 - Study H (2026-12-18 to 2026-12-19): study F's spec with alternating poles and phase overlap. 43 stacks reach 1.12 at both goal points with coupling counted, on the screening mesh. Summary `docs/validation/coupling/study-h/summary.md`.
-- Full-accuracy coupled checks of study H designs (2026-12-19), two batches. Five designs pass 1.12 at both points; the lightest is 33c2faff1cb9-s0 (8/6, 9.04 kg). `docs/validation/coupling/full-accuracy/summary.md` and `full-accuracy-2/summary.md`.
+- Full-mesh coupled checks of study H at 355 V (2026-12-19), two batches. Five stacks pass the 1.12 envelope goals at both points; the lightest is 33c2faff1cb9-s0 (8/6, 9.04 kg). `docs/validation/coupling/full-accuracy/summary.md` and `full-accuracy-2/summary.md`.
 - Study setup limits, PR #74 (srmapp 0.27.1, 2026-12-19): setup files, Make case and finalist ratings now carry the study's `j_limit` and the other limits. Report `docs/reports/study-setup-limits.md`.
 
 ### Open
@@ -81,7 +90,7 @@ Only srmcore carries the validation label (Section 3).
 
 ### Validation label
 
-srmcore 0.8.0 is "2D-verified". `VALIDATED_VERSIONS` is ("0.4.0", "0.7.0", "0.8.0") in `src/srmcore/maps/validation.py`. The label covers the 2D EM map engine only. It does not cover srmapp, the drive model, losses, thermal ratings or the web layer. Evidence: `docs/validation-report.md` (mesh convergence, TEAM 24, FEMM, Krishnan 6/4, EMDLAB and Maxwell, speed budgets, CI on tag v0.8.0).
+srmcore 0.8.0 is eligible for "2D-verified" on qualifying maps. `VALIDATED_VERSIONS` is ("0.4.0", "0.7.0", "0.8.0") in `src/srmcore/maps/validation.py`. The label covers the 2D EM map engine only. It does not cover srmapp, the drive model, losses, thermal ratings or the web layer. Evidence: `docs/validation-report.md` (mesh convergence, TEAM 24, FEMM, Krishnan 6/4, EMDLAB and Maxwell, speed budgets, CI on tag v0.8.0).
 
 ### Accuracy against the owner's 10 to 15 % target
 
@@ -91,7 +100,7 @@ srmcore 0.8.0 is "2D-verified". `VALIDATED_VERSIONS` is ("0.4.0", "0.7.0", "0.8.
 | Peak torque | 19.2 % | above the target |
 | Thermal rating | a band (nominal, rated, worst case) | no prototype measured yet |
 
-Source: `MEASURED_GAP` in `maps/validation.py`, described in `CLAUDE.md` "Map products" item 9. Comparisons between close designs are more reliable than absolute values (`docs/superpowers/specs/2026-12-07-generate-programme-design.md` section 4). No source measures how much more.
+Source: `MEASURED_GAP` in `maps/validation.py`, described in [archived guide](archive/2026-12-19-claude.md) "Map products" item 9. Comparisons between close designs are more reliable than absolute values (`docs/superpowers/specs/2026-12-07-generate-programme-design.md` section 4). No source measures how much more.
 
 ### Known gaps
 
@@ -103,7 +112,7 @@ EM and drive:
 
 Losses and heat:
 - Iron loss. The model reads 18 to 78 % below Materu's measurement. Kiyota's measured iron-and-other loss is about 3x the model below 1.5 kHz (`docs/r3-loss-results.md`). The rated set covers this with an iron factor. For continuous conduction the factor is 5.3, and the part below 1740 Hz is unmeasured.
-- Skin and proximity copper loss is computed in wire mode only. Density mode adds a note (`CLAUDE.md`, Thermal item 7).
+- Skin and proximity copper loss is computed in wire mode only. Density mode adds a note ([archived guide](archive/2026-12-19-claude.md), Thermal item 7).
 - Gate V3 (winding conductivity) is not reproduced exactly: Milton is 10.6 % off at fill 0.47 (`docs/r5-thermal-results.md`).
 - Spray-only coolings have no stator cooling path, so their continuous ratings read low (`docs/bike-v1-gates-results.md`).
 - Slot oil cooling is not modelled. No cited h for oil in a slot channel was found, and the slot option takes water-glycol only (`docs/r5-sources.md` item 6g).
@@ -113,17 +122,17 @@ Losses and heat:
 Mechanics:
 - Critical speed uses Dunkerley with rigid supports, which errs on the unsafe side. The span allowance of 15 mm is a placeholder (`docs/r5-sources.md` section 10).
 - Side pull (unbalanced magnetic pull) is not modelled. Research stopped part way: `docs/research/srm-side-pull-and-critical-speed.md`.
-- The NSK bearing speed result is provisional. No NSK set factor was found (`CLAUDE.md`, srmapp paragraph).
-- The analytic rotor stress model is valid only inside its FE-derived box. Imported iron reads `not_run`. Rotor tip growth reads up to about 9 % low (`CLAUDE.md`, "Thermal and rotor stress" item 3).
+- The NSK bearing speed result is provisional. No NSK set factor was found ([archived guide](archive/2026-12-19-claude.md), srmapp paragraph).
+- The analytic rotor stress model is valid only inside its FE-derived box. Imported iron reads `not_run`. Rotor tip growth reads up to about 9 % low ([archived guide](archive/2026-12-19-claude.md), "Thermal and rotor stress" item 3).
 - Rotor fatigue: 10JNEX900 has no fatigue data. Parked until the prototype (core spec §10).
 
 Platform:
-- CI runs on Linux only. Windows is not tested (`CLAUDE.md`, Commands).
+- CI runs on Linux only. Windows is not tested ([archived guide](archive/2026-12-19-claude.md), Commands).
 - The full-model 3D TEAM 24 test needs about 14 GB and runs on the runner only.
 
 ## 4. How to set up and run
 
-Commands below come from `README.md`, `CLAUDE.md` and `docs/bike-search.md`. CLAUDE.md writes them in PowerShell form. The Linux form is the same with `source .venv/bin/activate`.
+Commands below come from `README.md`, [archived guide](archive/2026-12-19-claude.md) and `docs/bike-search.md`. The archived guide uses PowerShell. The Linux form is the same with `source .venv/bin/activate`.
 
 ### Install (Linux, Python 3.12 or newer)
 
@@ -142,7 +151,7 @@ The runner setup list is in `docs/remote-setup.md`, section "LattePanda".
 ```bash
 python -m pytest -m "not slow"                       # fast suite (what CI runs)
 python -m pytest                                     # include slow property/quality tests
-python -m pytest tests/mesh/test_band.py::test_name  # single test
+python -m pytest tests/test_import_rules.py::test_source_tree_obeys_import_rules
 cd web && npx vitest run                             # frontend unit tests
 ```
 
@@ -154,7 +163,7 @@ The fast suite must stay under 30 min on CI. CI runs it in four parts on Python 
 srmweb          # http://127.0.0.1:8000
 ```
 
-`SRMWEB_WORKERS` must be at least 2. A non-loopback host needs `SRMWEB_TOKEN`. HIL and custom controllers refuse a non-loopback host. Other variables: `SRMWEB_DB`, `SRMWEB_CACHE_DIR`, `SRMWEB_STUDY_DIR`, `SRMWEB_STUDY_CACHE` (`CLAUDE.md`, "Web layer"). After an API change:
+`SRMWEB_WORKERS` must be at least 2. A non-loopback host needs `SRMWEB_TOKEN`. HIL and custom controllers refuse a non-loopback host. Other variables: `SRMWEB_DB`, `SRMWEB_CACHE_DIR`, `SRMWEB_STUDY_DIR`, `SRMWEB_STUDY_CACHE` ([archived guide](archive/2026-12-19-claude.md), "Web layer"). After an API change:
 
 ```bash
 python -m srmweb.openapi web/openapi.json; cd web; npm run gen:api
@@ -199,7 +208,7 @@ python tools/validation_report.py      # writes docs/validation-report.md, exit 
 python tools/engine_digest.py --update # after a change to engine code that decides map numbers
 ```
 
-If an engine change can alter map numbers, bump `ENGINE_REVISION` in `src/srmcore/maps/dataset.py` before the digest update (`CLAUDE.md`, "Map pipeline" item 3).
+If an engine change can alter map numbers, bump `ENGINE_REVISION` in `src/srmcore/maps/dataset.py` before the digest update ([archived guide](archive/2026-12-19-claude.md), "Map pipeline" item 3).
 
 ## 5. The runner machine and how work was split
 
@@ -220,26 +229,29 @@ How the work was split:
 
 `docs/remote-setup.md` describes the three machines and the SSH tunnel for the web UI.
 
-Runner session. From 2026-12-11 the runner was driven by a Claude Code session on the LattePanda ("working session"). It was lost in a network outage on 2026-12-19 (09:38 to 11:39 WIB) and could not reattach. Since then the owner's session "Hey" on the same machine and folder is the runner. A new contributor needs only a shell on the runner (or the web app through the tunnel); no session is required.
+Runner access requires a shell on the machine or access to the web app through the tunnel. A previous chat session is unnecessary.
 
 State on the runner at handover (2026-12-19): no job runs. The heat-rating case of 33c2faff1cb9-s0 (web case 93741144, full preset, jacket cooling, `j_limit` 2.0e7) is a stale draft in the web app; the 75 stroke solves it finished stay in the web cache, so Evaluate on that case reuses them. The web server still runs srmapp 0.27.0: pull main (0.27.1) and restart `srm-web` before the next run. The pytest scratch of the 2026-12-17 full suite (about 20 GB under `runs/tests/`) can be deleted.
 
-Records. The repository is the primary record. The Notion pages mirror it: the project history "SRM design tool — how it was built", the tracker "srm-forge progress" and the wiki "srm-forge wiki". Their links are in `CLAUDE.md`. CLAUDE.md asks every session that changes the project to update them.
+See [AGENTS.md](../AGENTS.md) for the project history, wiki, Tracker and reporting rules.
 
 ## 6. Next steps in order
 
 ### 6.0 Where to pick up (2026-12-19)
 
-1. Iron loss of both coil polarities on 33c2faff1cb9-s0 (owner question, not yet run). Light: the Losses tab or `srmapp.losses.efficiency_map` on a case with `coil_polarity` grouped and one with alternating. Decides whether alternating poles stay.
-2. Heat rating of 33c2faff1cb9-s0 (cancelled 2026-12-19). Pull main first, then Evaluate case 93741144 in the web app (web estimate about 6.4 h at `full`, not measured). Record it in `docs/validation/coupling/heat-rating/summary.md`. Then rate the next designs of the batch-2 table if it fails.
+The following queue predates the [recovery review](reviews/2026-12-20-recovery-review.md).
+The cancelled heat rating has no result. These notes do not authorize a restart.
+
+1. Compare iron loss under both coil polarities on 33c2faff1cb9-s0. Hold duty and winding fixed. [The efficiency map](../src/srmapp/losses.py) chooses its own minimum-copper stroke. Check the actual coupled waveform before relying on that comparison.
+2. The owner cancelled the heat rating of 33c2faff1cb9-s0 on 19 December. Case 93741144 is a historical reference. Check winding identity, shaft output and loss assumptions before considering another rating.
 3. Why the fixed-current snapshot favours grouped poles while the coupled stroke favours alternating (Section 3, Known gaps). A back-iron flux plot during overlap at the stroke's own currents would settle it.
 4. The order gate (6.7): steps 2 to 4 are still open. Accuracy stays 15 % (La, psi_max) and 19.2 % (peak torque) off measured motors, above the 10 to 15 % target, so 33c2faff1cb9-s0's 1.163 at base leaves little margin.
 
 ### 6.1 Find a design that meets the bike requirement with coupling counted
 
-Status 2026-12-19 (handover): met at full accuracy by five designs (table in Section 2). The heat rating of the lightest, 33c2faff1cb9-s0, was started on the LattePanda and cancelled by the owner after 75 stroke solves; it has no result (Section 6.0, item 2). The status below is kept as written.
+Five stacks cleared the full-mesh magnetic goals in Section 2. Shaft duty remains unconfirmed. The heat rating of the lightest, 33c2faff1cb9-s0, was started on the LattePanda and cancelled by the owner after 75 stroke solves; it has no result (Section 6.0, item 2). The status below is kept as written.
 
-Status 2026-12-19 (afternoon): met at full accuracy by five designs; the lightest is 33c2faff1cb9-s0 (8/6, 9.04 kg) at 1.163 / 1.440 (`docs/validation/coupling/full-accuracy-2/summary.md`), and its heat rating (full mesh, jacket) runs on the LattePanda; record it in `docs/validation/coupling/heat-rating/summary.md`. Earlier the same day: met at screening and, for one design, at full accuracy. Study H (alternating coil polarity, phase overlap, srmapp 0.27.0) found 43 stacks at 1.12 or more at both points with coupling counted; at full accuracy 33c2faff1cb9-s4 (8/6, 17.2 kg) passes at 1.73 / 1.90, and the three lightest stacks fall just under 1.12 at base (`docs/coupling-results.md`, "Study H"). Next: full accuracy on the lightest stacks above 1.12, then a heat rating; set the study `margin` to 1.12 if the gate should be 1.12. The history below is kept as written.
+#### Earlier investigation, superseded by study H
 
 Status 2026-12-17: no single-pulse design meets it. Studies A to G (owner picks, 2026-12-16) ruled out the length limit, bending, the top speed (ratio 12 against 15), the bus voltage (355 V against 300 V) and the current caps (250 A and 30 A/mm² against 170 A and 20 A/mm²). Power at top speed stops near 1.10 to 1.11 of the requirement against 1.12 needed. The runner's reading (not tested by a separate run): at top speed a single pulse is too short for the bus voltage to build more flux. Summary `docs/reports/magnetic-design-studies.md`; numbers `docs/coupling-results.md`.
 
@@ -303,7 +315,7 @@ A new study preset. The study engine is generic (spec section 2, non-goals). Sta
 
 ## 7. Owner rules for contributors
 
-From `CLAUDE.md` unless another file is named.
+These rules were recorded at handover. Check current guidance in [AGENTS.md](../AGENTS.md).
 
 Owner decisions in force:
 - Magnetic design of stator and rotor comes before more heat or thermal modelling. Phase coupling is part of the ranking.
@@ -331,7 +343,8 @@ Working rules:
 
 | Path | What it holds |
 |---|---|
-| `CLAUDE.md` | full current state, commands, architecture rules |
+| [AGENTS.md](../AGENTS.md) | development workflow and verification |
+| [Former CLAUDE.md](archive/2026-12-19-claude.md) | historical technical notes |
 | `docs/superpowers/specs/2026-09-28-srm-core-engine-design.md` | core spec, open items §10, decision log §11 |
 | `docs/superpowers/specs/2026-10-12-roadmap-r1-r10-design.md` | roadmap R1 to R10 |
 | `docs/superpowers/specs/2026-12-07-generate-programme-design.md` | Generate stages 1 to 4 |

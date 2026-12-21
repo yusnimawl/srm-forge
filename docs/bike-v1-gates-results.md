@@ -374,6 +374,24 @@ What it means: the best design is the ratio 15 winner, an 8/6 of 196.9 mm OD and
 
 Accuracy against the 10 to 15 % target: EM is 15 % (La, psi_max) and 19.2 % (peak torque) against measured motors, above the target; peak kW/kg is a band from rated to nominal; the thermal rating is a band until a prototype is measured.
 
+### Copper study at half base speed, 10 December 2026
+
+The local study `ee74e4b7` stopped before completing the comparison.
+The saved job status is `cancelled`. Its spec used a 300 V bus, a jacket,
+two seeds and ratios 8, 12 and 15. The log contains only ratio 8.
+Of the five requested finalists, two have ratings.
+
+| Design | Mass, kg | Rated peak / continuous, kW/kg | Saved verdict |
+| --- | ---: | --- | --- |
+| 1c30950742d0 | 18.90 | 1.50 / 0.98 | Torque shortfall at 5,304 r/min |
+| fe094225fe6c | 20.06 | 1.50 / 0.88 | Feasible at this stage |
+
+Source checked on 20 December, srmapp 0.19.0, local study log
+`studies/ee74e4b7-fd6d-4849-ab61-846df8e5bb6b/search.jsonl`,
+SHA-256 `de89069855a19cfdfc8d17d0cdd73f79905371bfc54b37541661401f0a47ca21`.
+The aluminium study below used a different ratio and cooling.
+Neither identifies the effect of base speed alone.
+
 ## Boost and device peak (2026-12-11)
 
 What changed (owner decisions 2026-12-10 and 2026-12-11; srmapp 0.20.0, srmweb and `web/` 0.14.0):
@@ -437,3 +455,9 @@ The RMS current density at the rated continuous and rated peak points (base and 
 | 22cb25162f06 (2026-12-08 winner) | 46 / 1 | 5.937 | 118.7 | 20.0 | 13.9 A/mm² (82.7 A): worst phase RMS over the EM peak envelope speed grid (`Evaluation.j_rms`), not a rated point |
 
 Conductor area = fill x coil-side area / turns (density mode, one strand); peak density = current limit / (area x paths). The winner's area equals its stored `copper_area` (5.9365 mm²). Its rated hot spot at 3315 r/min sits in coil side `coil_D2-` (continuous) and end winding `end_D2` (peak).
+
+### Reproduction note, 20 December 2026
+
+The 46 turns above belong to the rated record. The earlier search selected
+47 turns and the later coupling check selected 60. The winner setup uses Auto.
+See the [record comparison](reviews/2026-12-20-recovery-review.md) before reuse.

@@ -26,7 +26,11 @@ Setup files: the design sheet on the study page, the "Open as cases" button and 
 - `r<ratio>-<cooling>-<rank>-<id>.srm-setup.json`, one per rated finalist (rank 1 is the best EM peak).
 - `r<ratio>-<cooling>-winner.srm-setup.json`, the winner.
 
-To open one in the web app: use Import setup file, then press Evaluate. "Open as cases" does the same for the selected designs. The winding is `auto` and the limits are unset, so the result is the same as the finalist line.
+Importing a setup creates a draft. Since [PR #74](reports/study-setup-limits.md),
+study exports and cases carry the non-default winding limits. They still use
+`auto`. Evaluate can choose a different winding. Compare turns, paths, current
+limit, material, duty and conduction mode before using a result as a replay.
+See the [three winding records](reviews/2026-12-20-recovery-review.md).
 
 The heat proxy comes from the winding the rating tries first (the EM-best winding, with windings below the rated torque factor last). The rating can still pick another winding, so the proxy only ranks. DC copper in the proxy is at the hot-spot limit temperature (its upper end); skin and proximity loss scale as 1/rho, so at that temperature they are at their low end.
 
@@ -72,6 +76,18 @@ The web app must run with at least 2 workers (`SRMWEB_WORKERS`). It refuses to s
 
 A study shares the machine with the web app. The service (`srm-web.service`) carries the memory limits (`MemoryHigh=20G`, `MemoryMax=24G`, `MemorySwapMax=4G`, `OOMPolicy=stop`). `MemoryHigh` slows the unit and takes back page cache first. The npz stroke cache fills page cache, which is reclaimable. The Server page (`/server`, `GET /api/monitor`) shows memory (anonymous and page cache apart), disk, lanes and sibling units. One OOM kill stops the whole web app, studies included.
 
+## Magnetic-only studies
+
+Use Generate with `rate=false` and an explicit RMS current-density cap.
+The form accepts A/mm² and the API takes A/m². The earlier bike studies
+used 20 A/mm², or `2e7` A/m². The search skips thermal rating and spreads
+unrated finalists across the four-goal Pareto front. There is no rated winner.
+
+The magnetic goals scale an envelope by a coupling correction. A stack can
+borrow the correction of a nearby stack. Check the actual winding and
+the stack's own strokes at both speeds before making a shaft-power claim.
+See [the full-mesh comparison](reviews/2026-12-20-recovery-review.md).
+
 ## Single pulse
 
 Since srmapp 0.24.0 a magnetic-only study can ask for single pulses only (`goals.single_pulse`, the Generate form's "Single pulse only" switch, on for the Bike preset). Every stroke the search chooses then has its flux back near zero before the same phase turns on again: the winding scan, the stack solve and sweep, and the uncoupled goal strokes. The coupled passes are not restricted, and an unsettled coupled stroke still makes the stack infeasible. A rated study refuses the switch, because the rating keeps continuous conduction. The bike spec's `single_pulse` key sets the form's default only; the CLI `run` makes a rated study and does not use it. Design lines carry `phases_on_base` and `phases_on_top`, the mean number of phases above 10 % of the winding current limit over one rotor pole pitch of the uncoupled stroke (a report, not a limit). The plan is `docs/superpowers/plans/2026-12-15-single-pulse-search.md`.
@@ -84,6 +100,7 @@ The CLI is an HTTP client of the web app. Run it from the repository root.
 .venv/bin/python -m srmapp.bike_search run examples/bike_search_smoke.json [--name NAME]   # start a study and follow it
 .venv/bin/python -m srmapp.bike_search report STUDY_ID                    # winner per ratio and cooling
 .venv/bin/python -m srmapp.bike_search export STUDY_ID OUT_DIR            # finalists and winners as setup files
+.venv/bin/python -m srmapp.bike_search backfill STUDY_ID                  # update old lines from matching cached maps
 .venv/bin/python -m srmapp.bike_search import PATH [NAME] [--spec SPEC]   # import a finished bike search folder
 ```
 

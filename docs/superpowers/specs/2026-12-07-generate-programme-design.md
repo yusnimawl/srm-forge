@@ -1,8 +1,11 @@
 # Generate programme: design
 
-Date: 2026-12-07. Status: draft for owner review. Replaces the R7 "Decide for me" item list in `docs/superpowers/specs/2026-10-12-roadmap-r1-r10-design.md` with four stages. One plan per stage goes in `docs/superpowers/plans/`, and the stages merge in order.
+Initial design, 7 December 2026. Reviewed on 20 December against `a54fa12`.
+The [studies](../../reports/generate-1.md) and [four goals](../../reports/generate-2.md)
+have shipped. A [local shape experiment](../../validation/shape-lab/summary.md)
+now tests evolutionary selection. Production integration remains open.
 
-Authority, in this order: the roadmap paragraph "R7 rescoped as the Generate programme" (owner decisions 2026-12-06 and 2026-12-07, binding), the research report `docs/research/srm-multi-objective-optimisation.md` and its notes, then `CLAUDE.md`. Where the research and the owner decisions differ, the decisions win. The research proposed three goals. The owner chose four.
+Authority, in this order: the roadmap paragraph "R7 rescoped as the Generate programme" (owner decisions 2026-12-06 and 2026-12-07, binding), the research report `docs/research/srm-multi-objective-optimisation.md` and its notes, then the [magnetic design plan](../plans/2026-12-13-magnetic-design.md) for implementation details. Where the research and the owner decisions differ, the decisions win. The research proposed three goals. The owner chose four.
 
 ## 1. Intent
 
@@ -34,7 +37,10 @@ Non-goals:
 
 Anti-goals (things the programme must not do):
 
-- True topology optimisation (density or level-set). The owner dropped it on 2026-12-07.
+- On 7 December the owner set density and level-set optimisation aside.
+  On 20 December the owner reopened topology exploration. The first experiment
+  varies curved flanks and the presence of holes. Density and level-set
+  approaches remain untested.
 - Any trade of accuracy for speed (owner rule). A study uses the same presets, map grids, winding scan, limits and rating as a case evaluation.
 - Blue in the UI. The web app is the dark Graphite theme, shadcn `base-nova` style, and `web/src/lib/noBlue.test.ts` must keep passing. Colour scales use inferno (`web/src/lib/inferno.ts`) and series use `LINE_COLORS`.
 - A second direct-run path for the bike search. After stage 1 the only runner is the web job.
@@ -47,13 +53,13 @@ Anti-goals (things the programme must not do):
 | `srmweb` never imports gmsh, ngsolve, netgen or skfem | same | Outline thumbnails use `srmweb/geometry.py` (topology only). |
 | Only `srmcore/solvers/` may import skfem, only `geometry/` and `mesh/` may import gmsh | `tests/test_import_rules.py` | The rotor elastic FE moves to `srmcore/solvers/elastic.py` and takes plain arrays. The curved sector mesh, which needs gmsh, stays in `tests/post/`. |
 | `srmapp` never imports `srmweb` | layering test | The CLI client uses `urllib` from the standard library and HTTP only. |
-| Fast suite under 30 min on CI, four parts | `CLAUDE.md` Tests | Study tests use a fake evaluator and tiny Ax runs. Real studies go in the slow suite or on the LattePanda. |
+| Fast suite under 30 min on CI, four parts | [CI](../../../.github/workflows/ci.yml) | Study tests use a fake evaluator and tiny Ax runs. Real studies go in the slow suite or on the LattePanda. |
 | Python 3.12 and 3.14 on CI | `.github/workflows/ci.yml` | If Ax or BoTorch do not install on 3.14, the optimiser tests run on 3.12 only (owner decision) through `pytest.importorskip`. |
 | Ax, BoTorch and CPU PyTorch go into the `web` extra | owner decision | `pyproject.toml` pins them. The CPU wheel index goes into the install docs. |
 | Web work uses the shadcn and modern-web-guidance skills | owner decision | Each web plan task names the skill it follows. The skills are committed to `.claude/skills/` with their licences first (branch `web-skills`). |
 | One study at a time, Evaluate keeps working | owner decision | A third job lane `study` (section 6.3). |
 | A study needs its own cache directory | stroke pruning, srmapp 0.18.1 | Pruning deletes the strokes an item made. A shared cache with Evaluate would delete Evaluate's strokes. |
-| Owner text: plain names, at most 5 lines a section, accuracy against the 10 to 15 % target | `CLAUDE.md`, `docs/writing-plan.md` | Applies to gallery notes and the page lead text. |
+| Owner text: plain names, at most 5 lines a section, accuracy against the 10 to 15 % target | [writing rules](../../writing-plan.md) | Applies to gallery notes and the page lead text. |
 
 ## 4. Accuracy
 
@@ -178,10 +184,10 @@ Server monitor, `/server`: memory of srm-web and of every other user unit with a
 | `seeds` | at least one |
 | `settings` | the `SETTING_KEYS` of today's `BikeSpec` plus `pole_sets` and `materials` (the form has both). A key left out keeps its `SearchSettings` default, so the run hash of today's specs does not change. |
 | `margin` | `None` (default) or 1.00 to 1.30, and only with `stack_solve`. `None` means today's formula: 1.232 for 10JNEX900 (grade B), another value for another grade. It is never a setting and never reaches `SearchSettings.margin`, which is the feasibility margin (section 6.2.1). |
-| `finalists` | 1 to 10, default 5, rated per (ratio, cooling); chosen by the rule in section 6.2.2 from stage 2 on |
+| `finalists` | 1 to 10, default 5, per (ratio, cooling). See section 6.2.2 |
 | `preset_name` | `"bike"` or `None`, for display only |
 
-Every study is a loss-only search with rated finalists, as both example bike specs are now, so `StudySpec` has no `loss_only` field and a `BikeSpec` without `loss_only` does not convert. A one-speed study (`speed` None) uses ratio 1.0 in its run keys and design ids.
+Stage 1 runs a loss-only search with rated finalists. In stage 2, `rate=false` selects a magnetic-only study with an explicit `settings.j_limit` and no thermal rating. In both modes, `StudySpec` has no `loss_only` field and a `BikeSpec` without `loss_only` does not convert. A one-speed study (`speed` None) uses ratio 1.0 in its run keys and design ids.
 
 `BikeSpec` stays as a loader for the example JSON files. It converts to `StudySpec` with `speed` set (builder's call B2). `run_keys`, `requirements_for`, `settings_for` and `run_hash` move to `srmapp.study` unchanged, so a study's run hash equals the bike search's for the same inputs.
 
@@ -193,7 +199,15 @@ A new `SearchSettings.stack_target_override: float | None = None` carries the sl
 
 #### 6.2.2 Which designs are rated
 
-Stage 1 keeps today's rule: the top `finalists` feasible designs by EM peak kW/kg. From stage 2 (four goals), the finalists are spread across the Pareto front of the feasible designs over weight, torque, power and ripple, one per distinct cross-section (owner, 2026-12-07). With 5 finalists they are, in this order: the lightest, the most torque, the most power, the lowest ripple, and the most balanced (the front design with the largest smallest normalised score over the four goals, each normalised from the front's worst to its best value). A design already picked is skipped and the next on that goal is taken. With fewer than 5 finalists, the list is cut from the end; with more, the remaining places go to the front designs farthest (normalised Euclidean) from those already picked. The winner rule is unchanged: the lightest finalist that passes the rating. The gallery shows the other designs unrated.
+The [magnetic design plan, C10](../plans/2026-12-13-magnetic-design.md)
+and [pick_finalists](../../../src/srmapp/study.py) distinguish two modes.
+Both keep at most one stack per cross-section.
+
+- **Rated.** Keep the stage 1 order, including after backfill. Rank feasible designs by descending EM peak kW/kg, then lower continuous loss per kg and lower mass. Rate finalists per ratio and cooling. The lightest feasible rated design wins, with higher rated continuous kW/kg breaking ties.
+- **Magnetic only.** Use feasible designs with four finite goals. On the Pareto front pick the lightest, highest base torque, highest top power, lowest ripple and most balanced, in that order. Balance maximises the smallest normalised score. Skip previously selected cross-sections. Truncate for fewer picks. For extra picks, maximise the minimum normalised Euclidean distance to earlier picks. Return unrated finalists without a winner.
+
+A study setup carries the study's winding limits but still uses Auto.
+See [the reproduction check](../../reviews/2026-12-20-recovery-review.md).
 
 **Study record** (store schema v4, new table):
 
@@ -372,7 +386,14 @@ The winding scan per stack takes minutes in density mode (about 6x slower than w
 
 ### 7.5 Tests and done
 
-Tests: ripple on a synthetic flat-torque stroke (ripple 0) and on a hand-built square stroke (known value). Sweep lines equal a separate restacked evaluation to 1e-12. Backfill fills a fixture line. Done when merged with CI green, the smoke study shows four goals and swept families, `runs/bike-full` is backfilled where its maps remain, and the step report is on main.
+Test ripple on flat and square strokes, restacking against a separate evaluation,
+and backfill on a cached fixture and a cache miss. Check the four goals and
+stack families against the [backend report](../../reports/magnetic-goals-backend.md)
+and [web report](../../reports/generate-2.md).
+
+The legacy `runs/bike-full` import keeps its original results. The review
+removed its backfill from stage acceptance. Backfill remains optional for
+matching cached maps. No successful legacy backfill is claimed.
 
 ### 7.6 Open questions
 
@@ -429,6 +450,11 @@ Tests: an Ax run of 8 trials on a cheap analytic 4-objective function with one c
 4. Time per qLogNEHVI proposal on the LattePanda with 4 objectives and a few hundred points (not measured, research gap).
 
 ## 9. Stage 4: organic shapes
+
+**20 December prototype.** The offline search uses tangent arcs and optional
+stator and rotor windows. Its whole-rotor FE check lives in the solver layer.
+SRM Web presents imposed-current results under Shapes. Production Generate,
+the spline plan below and imported-rotor acceptance in hard limits remain open.
 
 ### 9.1 Spline pole outlines
 
@@ -487,7 +513,7 @@ Calls this design makes that the owner decisions did not settle:
 - B7. A study interrupted by a restart waits for the owner to press Resume.
 - B8. A design id in a route is `<ratio>-<cooling>-<seed>-<id>`, because one candidate can appear under two coolings. From stage 2 the stack sweep adds `-s<k>` (stack index 0 to 4), because one cross-section then gives five designs.
 - B9. The CLI logs in with the token file and uses the session cookie. No bearer header is added.
-- B10. The import does no backfill. Old lines show "–" for the new fields until the stage-2 backfill.
+- B10. The import does no backfill. Old lines show "–" for new fields unless a cached-map backfill succeeds.
 - B11. Ripple strokes use EM torque = required x 1.12 and subtract the constant 12 % as the loss torque. No per-point loss solve.
 - B12. The air gap stays rule-set in stages 1 to 3 (open question in stage 3).
 - B13. The stack sweep takes 5 stacks from the solved stack to the length limit (capped at 1.2 x OD).
@@ -499,5 +525,5 @@ Calls this design makes that the owner decisions did not settle:
 - B19. The import of `runs/bike-full` checks and stores the recorded run hashes and versions; it does not recompute them.
 - B20. One Ax experiment per (ratio, cooling); seeds set only the random starts; the budget counts trials, the random arm counts mapped cross-sections.
 - B21. The heat-proxy constraint is off until two finalists are rated, then threshold = largest passing finalist proxy x 1.1.
-- Rating rule (owner decision 2026-12-07, section 6.2.2): from stage 2 the finalists are spread across the Pareto front, one per goal plus the most balanced; the winner is the lightest finalist that passes the rating.
+- Finalist selection follows section 6.2.2. Only magnetic-only studies use the four-goal Pareto spread.
 - Jystator question for stage 4 (owner's email): which rotor holes and cut-ins they can make, and their minimum rib width.

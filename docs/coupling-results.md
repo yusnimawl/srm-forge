@@ -1,5 +1,12 @@
 # Coupled stroke check: results
 
+> **20 December review.** Five study H stacks cleared the 355 V magnetic
+> ranking threshold. None of those five had a 30 kW shaft estimate at both
+> saved strokes. The [recalculation](reviews/2026-12-20-recovery-review.md)
+> also checks the six older voltage traces and the December winding mismatch.
+> The [fixed-winding replay](validation/coupling/polarity-iron-loss/summary.md)
+> checks both alternating strokes against the cached field data.
+
 Run 2026-12-14 (rerun at 22:14 WIB after PR #67, merge 9580863) on the LattePanda with `examples/coupling_check.py` (srmapp 0.22.0, srmcore 0.8.0, `screening`), own cache `cache-coupling`, `--workers 8`, one design at a time in a `systemd-run --user --scope` (MemoryHigh 20G, MemoryMax 24G, MemorySwapMax 4G). JSON: `docs/validation/coupling/coupling-<design>.json`.
 
 Setups:
