@@ -1,0 +1,67 @@
+import { useState } from "react"
+import type { components } from "@/api/schema"
+import { TorqueChart } from "./ShapeDrives"
+
+type Gate = components["schemas"]["ShapeReport"]["bike_gate"]
+type Point = components["schemas"]["BikeGatePoint"]
+const kw = (watts: number) => (watts / 1000).toFixed(3)
+
+const metrics: [string, (p: Point) => string][] = [
+  ["Shaft estimate · kW", p => kw(p.shaft_w)],
+  ["Power spread · W", p => p.spread_w.toFixed(1)],
+  ["Mean error · N·m", p => p.mean_error_nm.toFixed(3)],
+  ["RMS variation · N·m", p => p.rms_ac_nm.toFixed(3)],
+  ["Peak-to-peak ripple", p => (100 * p.ripple).toFixed(1) + "%"],
+  ["Device peak · A", p => p.peak_a.toFixed(2)],
+  ["Phase RMS · A/mm²", p => p.j_rms.toFixed(2)],
+  ["DC winding loss · W", p => p.dc_w.toFixed(1)],
+  ["Iron loss · W", p => p.iron_w.toFixed(1)],
+  ["Drag · W", p => p.mechanical_w.toFixed(1)],
+  ["Modeled loss · W", p => (p.dc_w + p.iron_w + p.mechanical_w).toFixed(1)],
+]
+
+export function BikeGate({pairs}: {pairs: Gate}) {
+  const [selection, select] = useState("")
+  if (!pairs?.length) return null
+  const id = (p: typeof pairs[number]) => [p.bus_v, p.target_w].join("/")
+  const pair = pairs.find(p => id(p) === selection) ?? pairs[0]
+  const rows = [
+    {section:{key:"open",name:"Open slot"}, point:pair.open_slot, color:"#e8b04a"},
+    {section:{key:"cut",name:"Field cut"}, point:pair.field_cut, color:"#9bd88a"},
+  ]
+  const misses = rows.filter(r => r.point.shaft_w < pair.target_w)
+  return <section aria-label="Bike base speed" className="rounded-xl border bg-card p-4">
+    <h2 className="text-sm font-semibold">Bike base speed · 5,304 r/min
+      <span className="ml-2 text-xs font-normal text-muted-foreground">85.22 mm stack · 12:1 gearing</span>
+    </h2>
+    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Loaded bus and shaft target">
+      {pairs.map(p => <button type="button" key={id(p)} aria-pressed={p === pair} onClick={() => select(id(p))}
+        className="rounded-md border px-3 py-2 font-mono text-xs hover:bg-accent aria-pressed:border-[#e8b04a] aria-pressed:bg-accent">
+        {p.bus_v} V · {p.target_w === 30000 ? "30 kW request" : (p.target_w/1000).toFixed(2)+" kW match"}
+      </button>)}
+    </div>
+    <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
+      <div className="space-y-3">
+        <p className="text-sm" aria-live="polite">
+          {pair.bus_v === 300 ? "Bike gate" : "Voltage reference"} · {misses.length
+            ? misses.map(r => r.section.name+" short by "+kw(pair.target_w-r.point.shaft_w)+" kW").join(" · ")
+            : "Both designs reach the selected output within 50 W."}
+        </p>
+        <TorqueChart rows={rows}/>
+        <p className="text-xs text-muted-foreground">Solid gold shows Open slot. Dashed green shows Field cut.
+          Mean error measures the gap to required torque. RMS variation measures how uneven the torque is over 52 angles.</p>
+      </div>
+      <table className="w-full text-right text-xs">
+        <thead><tr><th className="pb-2 text-left">Four-phase drive</th>
+          {rows.map(r => <th key={r.section.key} style={{color:r.color}}>{r.section.name}</th>)}
+        </tr></thead>
+        <tbody>{metrics.map(([name, format]) => <tr key={name} className="border-t">
+          <th scope="row" className="py-1 text-left font-normal">{name}</th>
+          {rows.map(r => <td className="font-mono" key={r.section.key}>{format(r.point)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p className="mt-3 text-xs text-muted-foreground">Power spread compares field torque with two flux-loop estimates.
+      Compare losses only at matched power. Iron loss is extrapolated. AC winding and inverter losses are excluded. No thermal rating.</p>
+  </section>
+}

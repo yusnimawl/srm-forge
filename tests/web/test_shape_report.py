@@ -59,3 +59,16 @@ def test_shape_report_exposes_only_public_drive_metrics():
     assert report.sections[0].drive is None
     assert report.sections[1].drive[0].em_kw == 43.0
     assert "hidden" not in report.model_dump_json()
+
+
+def test_bike_gate_is_optional_and_exposes_only_the_paired_field_metrics():
+    from srmweb.shape_report import ShapeReport
+
+    point = {"shaft_w": 17950, "spread_w": 19, "dc_w": 2600, "iron_w": 100, "mechanical_w": 2,
+             "peak_a": 169, "j_rms": 13, "ripple": .31, "rms_ac_nm": 3,
+             "mean_error_nm": -21, "torque_nm": [28, 31, 32], "private": "hidden"}
+    pair = {"bus_v": 300, "target_w": 30000, "open_slot": point, "field_cut": point}
+    assert not ShapeReport().bike_gate
+    report = ShapeReport.model_validate({"bike_gate": [pair]})
+    assert report.bike_gate[0].open_slot.rms_ac_nm == 3
+    assert "hidden" not in report.model_dump_json()

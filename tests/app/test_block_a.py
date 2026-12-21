@@ -1,0 +1,294 @@
+"""The approved bike comparison covers only the 12:1 low-speed gate."""
+
+import math
+
+import pytest
+
+from examples.drive_lab import block_a as gate
+
+
+def test_block_a_rejects_an_unapproved_manifest_before_loading_any_model(tmp_path):
+    (tmp_path / "manifest.json").write_text("{}")
+    with pytest.raises(ValueError, match="manifest"):
+        gate.inputs(tmp_path, tmp_path)
+
+
+def test_same_speed_and_peak_at_both_loaded_voltages():
+    from examples.drive_lab.refine import designs
+    from srmapp.turns import ripple_volts
+
+    case = designs("section-06")[0]
+    for bus in [300, 355]:
+        r = gate.at_bus(case, bus)
+        assert r.design == case.design and r.winding == case.winding
+        assert r.requirements.base_speed_rpm == 5304.0
+        assert r.requirements.peak_torque_nm == pytest.approx(54.01185851535)
+        assert r.requirements.bus_voltage_v == bus
+        assert ripple_volts(r.requirements) == 420.0
+        assert r.requirements.peak_torque_nm * 5304 * math.pi / 30 == pytest.approx(30000)
+    with pytest.raises(ValueError):
+        gate.at_bus(case, 420)
+
+
+def test_fixed_seed_must_fit_and_snap_to_both_grids():
+    gate.check_control(24.0, 56 + 1 / 3, 127.33, 127.33)
+    for on, off, cap in [(23, 22, 120), (24, 56, 127.34), (23.1, 56, 100), (23, 56, float("nan"))]:
+        with pytest.raises(ValueError):
+            gate.check_control(on, off, cap, 127.33)
+
+
+def test_no_partial_coupling_or_single_pass_with_bad_flux():
+    from types import SimpleNamespace
+
+    c = SimpleNamespace(unsettled=False, strength=1, last_change=0.001, flux_residual=0.009, passes=1)
+    assert gate.qualified(c)
+    for key, val in [("strength", 0.9), ("last_change", 0.005), ("flux_residual", 0.011), ("unsettled", True)]:
+        assert not gate.qualified(SimpleNamespace(**{**vars(c), key: val}))
+
+
+def test_voltage_uses_integrator_current_and_wraps_period():
+    import numpy as np
+
+    from examples.drive_lab.gate_check import voltages
+
+    # Two steps of one second. R = 1, dpsi/dt = +5 then -5 V.
+    psi = np.array([[0.0], [5.0]])
+    amps = np.array([[1.0], [3.0]])
+    applied, average = voltages(psi, amps, 1.0, 1.0, psi[0])
+    np.testing.assert_allclose(applied[:, 0], [6, -2])
+    np.testing.assert_allclose(average[:, 0], [7, -3])
+
+
+def test_drive_gate_uses_shaft_and_both_flux_loops():
+    from examples.drive_lab.gate_check import outcome
+
+    assert outcome([30018, 30017, 30022], True, 30000) == "matched"
+    assert outcome([30018, 30017, 29999], True, 30000) == "unresolved"
+    assert outcome([29990, 29970, 29950], True, 30000) == "miss"
+    assert outcome([29990, 29970, 29930], True, 30000) == "unresolved"
+    assert outcome([30001] * 3, False, 30000) == "unresolved"
+    assert outcome([30060] * 3, True, 30000) == "above"
+    assert outcome([30000, 30000, float("nan")], True, 30000) == "unresolved"
+
+
+def test_iron_and_drag_subtracted_once_and_dc_only_on_input():
+    from examples.drive_lab.gate_check import balance
+
+    data = balance([18000, 17983, 17981], 100, 5, 2000)
+    assert data["shaft_w"] == [17895, 17878, 17876]
+    assert data["input_w"] == 20000 and data["total_loss_w"] == 2105
+
+
+def test_highest_common_step_uses_the_lower_estimate_and_requires_both_cases():
+    from examples.drive_lab.match import common_step
+
+    a = {"gate": "miss", "shaft_w": [18118, 18100, 18104]}
+    b = {"gate": "miss", "shaft_w": [18010, 17992, 17994]}
+    assert common_step(a, b) == 17750
+    assert common_step(a, a) == 18000
+    with pytest.raises(ValueError):
+        common_step(a, {**b, "gate": "unresolved"})
+
+
+def test_predictor_rebases_all_phase_fluxes_only_when_the_cap_falls():
+    import numpy as np
+
+    from examples.drive_lab.match import rebase
+
+    raw = {
+        "currents": np.array([[127.0, 80.0]]),
+        "psi": np.array([[0.250, 0.130]]),
+        "l_inc": np.array([[[0.001, 0.0001], [0.0001, 0.0015]]]),
+    }
+    shifted = rebase(raw, 125)
+    np.testing.assert_allclose(shifted["currents"], [[125.0, 80.0]])
+    np.testing.assert_allclose(shifted["psi"], [[0.248, 0.1298]])
+    np.testing.assert_allclose(rebase(raw, 127)["psi"], [[0.250, 0.130]])
+    assert raw["currents"][0, 0] == 127.0
+
+
+def test_flat_but_weak_torque_is_not_a_match_and_sample_count_cannot_change_error():
+    import numpy as np
+
+    from examples.drive_lab.gate_check import profile
+
+    weak = profile([8, 8, 8, 8], 10)
+    assert weak["rms_ac_nm"] == 0 and weak["mean_error_nm"] == -2
+    assert weak["normalized_mse"] == pytest.approx(0.04)
+    uneven = profile([8, 12], 10)
+    assert uneven["mean_error_nm"] == 0 and uneven["rms_ac_nm"] == 2
+    assert uneven["normalized_mse"] == pytest.approx(0.04)
+    assert profile([9, 11] * 26, 10) == pytest.approx(profile([9, 11], 10))
+    for samples, target in [([1, np.nan], 3), ([3, 3], 0), ([], 2), ([[1], [1]], 1)]:
+        with pytest.raises(ValueError):
+            profile(samples, target)
+
+
+def test_rail_polarity_and_current_clamp_use_the_end_of_each_step():
+    import numpy as np
+
+    from examples.drive_lab.gate_check import converter
+    from srmapp.drive.joint import LIMIT, VOLTAGE, ZERO
+
+    # One phase at four sample points. Pulse covers steps 0 and 1.
+    v = np.array([[300.0], [150.0], [-300.0], [0.0]])
+    amps = np.array([[0.0], [70.0], [90.0], [0.0]])
+    modes = np.array([[VOLTAGE], [LIMIT], [VOLTAGE], [ZERO]])
+    ctrl = {"cap_a": 90, "on_deg": 0, "off_deg": 30}
+    assert converter(v, amps, modes, ctrl, 300)["modes_ok"]
+    assert not converter(-v, amps, modes, ctrl, 300)["modes_ok"]
+    assert not converter(v, amps / 2, modes, ctrl, 300)["modes_ok"]
+    assert not converter(v * 1.01, amps, modes, ctrl, 300)["modes_ok"]
+
+
+def test_recover_both_frozen_cases_and_reject_a_missing_map_without_solving(tmp_path):
+    from examples.drive_lab.run_block_a import restore_plan
+
+    plan = tmp_path / "frozen"
+    restore_plan(plan)
+    assert len(list(plan.glob("*.case-inputs.json"))) == 2
+    with pytest.raises(FileNotFoundError, match="map_4cff"):
+        gate.inputs(plan, tmp_path)
+    with pytest.raises(FileExistsError):
+        restore_plan(plan)
+
+
+def test_no_nan_or_overwrite_in_attempt_record(tmp_path):
+    f = tmp_path / "result.json"
+    with pytest.raises(ValueError):
+        gate.write_record(f, {"power": math.nan})
+    assert not f.exists()
+    gate.write_record(f, {"power": 100})
+    with pytest.raises(FileExistsError):
+        gate.write_record(f, {"power": 200})
+    assert "100" in f.read_text()
+
+
+def test_limit_attempts_clock_and_server_activity_before_launch(tmp_path):
+    import sqlite3
+
+    from examples.drive_lab.run_block_a import guard, next_folder
+
+    start = 1000
+    db = tmp_path / "web.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE jobs (status TEXT)")
+    pause = guard(tmp_path, start, db, clock=lambda: start + 2, temperature=lambda: 72, free=lambda: 100e9)
+    assert not pause()
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO jobs VALUES ('queued')")
+    assert guard(tmp_path, start, db, clock=lambda: start + 3, temperature=lambda: 72, free=lambda: 100e9)()
+    assert guard(tmp_path, start, None, clock=lambda: start + 9000)()
+    assert guard(tmp_path, start, None, clock=lambda: start + 2, free=lambda: 59e9)()
+    for i in range(10):
+        folder = next_folder(tmp_path)
+        assert folder.name == f"attempt-{i + 1:02}"
+        folder.mkdir()
+    with pytest.raises(ValueError, match="attempt"):
+        next_folder(tmp_path)
+
+
+def test_guard_stops_on_sustained_heat(tmp_path):
+    from examples.drive_lab.run_block_a import guard
+
+    clock = iter([1.0, 11.0, 22.0])
+    pause = guard(tmp_path, 0.0, None, clock=lambda: next(clock), temperature=lambda: 99, free=lambda: 100e9)
+    assert not pause()
+    assert not pause()
+    assert pause()
+
+
+def test_the_entire_match_interval_must_fit_and_clipped_controls_cannot_replace_the_peak():
+    from examples.drive_lab.gate_check import outcome
+    from examples.drive_lab.gate_view import select
+
+    assert outcome([18049, 18051, 18042], True, 18000) == "above"
+
+    def row(limit, target, watts, loss):
+        return {
+            "key": "cut",
+            "control": {"cap_a": limit, "target_w": target},
+            "valid": True,
+            "bus_v": 300,
+            "shaft_w": [watts] * 3,
+            "total_loss_w": loss,
+        }
+
+    rows = [
+        row(115, 30000, 16400, 2800),
+        row(127, 30000, 17900, 3100),
+        row(125, 17750, 17770, 2950),
+        row(123, 17750, 17730, 2700),
+        row(125, 17750, 17780, 2850),
+    ]
+    assert select(rows, "cut", 300, 30000, 127) is rows[1]
+    assert select(rows, "cut", 300, 17750, 127) is rows[4]
+    assert select(rows, "cut", 355, 17750, 127) is None
+    assert select(rows, "section-06", 300, 30000, 127) is None
+
+
+def test_true_last_flux_removes_periodic_closure_error_without_clipping_real_overvoltage():
+    import numpy as np
+
+    from examples.drive_lab.gate_check import voltages
+
+    # A tiny closure residual becomes an apparent 0.01 V overshoot at this step size.
+    flux = np.array([[0.0], [0.0030001]])
+    end = np.array([0.0000001])
+    actual, _ = voltages(flux, np.zeros_like(flux), 0.0, 1.0e-5, end)
+    np.testing.assert_allclose(actual[:, 0], [300.01, -300.0])
+
+
+def test_publish_only_complete_pairs_preserves_the_previous_study_and_detects_tampering(tmp_path):
+    import json
+
+    from examples.drive_lab.gate_view import attach
+    from examples.drive_lab.run_block_a import EVIDENCE
+
+    manifest = json.loads((EVIDENCE / "manifest.json").read_text())
+    dst = tmp_path / "study.json"
+    old = {"state": "finished", "sections": [], "drive_only": [], "samples": 24}
+    dst.write_text(json.dumps(old))
+    result = {"manifest_sha256": gate.MANIFEST, "attempts": []}
+    for bus in gate.BUSES:
+        for key in gate.KEYS:
+            spec = manifest["cases"][key]
+            for target, watts in [(30000, 17950), (17750, 17774)]:
+                dense = {"loop_w": watts + 102, "valid": True, "device_a": 169, "max_j_a_mm2": 13, "dc_w": 2700}
+                result["attempts"].append(
+                    {
+                        "key": key,
+                        "bus_v": bus,
+                        "rpm": 5304,
+                        "reference_hash": spec["reference_design_hash"],
+                        "control": {"target_w": target, "cap_a": spec["current_ceiling_a"]},
+                        "gate": "miss",
+                        "valid": True,
+                        "settled": True,
+                        "steps_360": dense,
+                        "steps_720": dense,
+                        "torque_nm": [(watts + 102) / gate.OMEGA] * 52,
+                        "shaft_w": [watts] * 3,
+                        "ripple": 0,
+                        "regions_w": {"stator_pole": 100},
+                        "mechanical_w": 2,
+                        "total_loss_w": 2802,
+                    }
+                )
+    attach(dst, result)
+    data = json.loads(dst.read_bytes())
+    assert [(r["bus_v"], r["target_w"]) for r in data["bike_gate"]] == [
+        (300, 30000),
+        (300, 17750),
+        (355, 30000),
+        (355, 17750),
+    ]
+    assert all(data[k] == v for k, v in old.items())
+    result["attempts"].pop()
+    attach(dst, result)
+    before = dst.read_bytes()
+    assert len(json.loads(before)["bike_gate"]) == 3
+    result["attempts"][-1]["torque_nm"][0] = 0
+    with pytest.raises(ValueError, match="balance"):
+        attach(dst, result)
+    assert dst.read_bytes() == before

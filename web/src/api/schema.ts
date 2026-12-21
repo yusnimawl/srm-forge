@@ -1270,6 +1270,46 @@ export interface components {
              */
             type: "deep_groove_ball" | "angular_contact_ball" | "self_aligning_ball" | "cylindrical_roller" | "needle_full_complement" | "needle_cage" | "tapered_roller" | "spherical_roller" | "thrust_ball" | "spherical_thrust_roller";
         };
+        /** BikeGatePair */
+        BikeGatePair: {
+            /**
+             * Bus V
+             * @enum {integer}
+             */
+            bus_v: 300 | 355;
+            field_cut: components["schemas"]["BikeGatePoint"];
+            open_slot: components["schemas"]["BikeGatePoint"];
+            /** Target W */
+            target_w: number;
+        };
+        /**
+         * BikeGatePoint
+         * @description One checked stroke at 5,304 r/min with its own winding and loss model.
+         */
+        BikeGatePoint: {
+            /** Dc W */
+            dc_w: number;
+            /** Iron W */
+            iron_w: number;
+            /** J Rms */
+            j_rms: number;
+            /** Mean Error Nm */
+            mean_error_nm: number;
+            /** Mechanical W */
+            mechanical_w: number;
+            /** Peak A */
+            peak_a: number;
+            /** Ripple */
+            ripple: number;
+            /** Rms Ac Nm */
+            rms_ac_nm: number;
+            /** Shaft W */
+            shaft_w: number;
+            /** Spread W */
+            spread_w: number;
+            /** Torque Nm */
+            torque_nm: number[];
+        };
         /** Body_dxf_import_api_cases__case_id__dxf_post */
         Body_dxf_import_api_cases__case_id__dxf_post: {
             /**
@@ -3777,6 +3817,8 @@ export interface components {
         };
         /** ShapeReport */
         ShapeReport: {
+            /** Bike Gate */
+            bike_gate?: components["schemas"]["BikeGatePair"][] | null;
             /** Drive Only */
             drive_only?: components["schemas"]["ShapeDriveSeries"][] | null;
             /**

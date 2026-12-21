@@ -49,6 +49,28 @@ class ShapeDriveSeries(Record):
     drive: list[ShapeDrivePoint]
 
 
+class BikeGatePoint(Record):
+    """One checked stroke at 5,304 r/min with its own winding and loss model."""
+    shaft_w: float
+    spread_w: float
+    dc_w: float
+    iron_w: float
+    mechanical_w: float
+    peak_a: float
+    j_rms: float
+    ripple: float
+    rms_ac_nm: float
+    mean_error_nm: float
+    torque_nm: list[float]
+
+
+class BikeGatePair(Record):
+    bus_v: Literal[300, 355]
+    target_w: float
+    open_slot: BikeGatePoint
+    field_cut: BikeGatePoint
+
+
 class ShapeSection(Record):
     key: str
     name: str
@@ -72,4 +94,5 @@ class ShapeReport(Record):
     updated: float = 0
     sections: list[ShapeSection] = []
     drive_only: list[ShapeDriveSeries] | None = None
+    bike_gate: list[BikeGatePair] | None = None
     rejected: list[str] = []

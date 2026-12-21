@@ -3,12 +3,12 @@ import type { components } from "@/api/schema"
 
 type Section = Pick<components["schemas"]["ShapeSection"], "key" | "name" | "drive">
 type Drive = components["schemas"]["ShapeDrivePoint"]
-type Row = { section: Section, point: Drive, color: string }
+type Row = { section: Pick<Section, 'key' | 'name'>, point: Pick<Drive, 'torque_nm'>, color: string }
 
 const colors = ["#e8b04a", "#9bd88a", "#eb917a", "#d5c3a1"]
 const speed = (rpm: number) => rpm.toLocaleString("en-US", {maximumFractionDigits: 1})
 
-function TorqueChart({rows}: {rows: Row[]}) {
+export function TorqueChart({rows}: {rows: Row[]}) {
   const values = rows.flatMap(r => r.point.torque_nm)
   if (!values.length) return null
   const bottom = Math.min(0, Math.floor(Math.min(...values) / 5) * 5)
