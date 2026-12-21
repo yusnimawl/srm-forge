@@ -5,7 +5,9 @@ type Point = components["schemas"]["ShapePoint"]
 /** At imposed current the 2D field is unchanged along the stack. Mass and DC loss include fixed end turns. */
 export function atTorque(options: Point[], torque: number, od: number): Point | undefined {
   const a = options[0], b = options.at(-1)
-  if (!a || !b || !(od>0) || !(b.torque_nm>a.torque_nm) || torque<a.torque_nm || torque>b.torque_nm) return
+  if (!a || !b || !(od>0)) return
+  if (options.length === 1 && torque === a.torque_nm) return a
+  if (!(b.torque_nm>a.torque_nm) || torque<a.torque_nm || torque>b.torque_nm) return
   const f = (torque-a.torque_nm)/(b.torque_nm-a.torque_nm)
   const interp = (x:number,y:number) => x+f*(y-x)
   const stack_mm = interp(a.stack_mm,b.stack_mm)

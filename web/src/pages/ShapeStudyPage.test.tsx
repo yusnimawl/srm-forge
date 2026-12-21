@@ -40,3 +40,8 @@ it("shows the objectives driving the search independently of the broader screeni
   expect(paretoAtTorque(options).map(o=>o.front)).toEqual([true,true,true])
   expect(searchFront([{...base,excluded:["stress"]},options[1]])).toEqual([false,true])
 })
+
+it("shows an exact match even when a custom sweep contains just one stack", () => {
+  expect(atTorque([base], base.torque_nm, 180)).toEqual(base)
+  expect(atTorque([base], base.torque_nm + 1, 180)).toBeUndefined()
+})

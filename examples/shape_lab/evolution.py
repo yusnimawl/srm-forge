@@ -4,10 +4,9 @@ import math
 import numpy as np
 
 from srmapp.pareto import pareto_mask
-from srmcore.model.design import RadialSRMParams
 from .geometry import Shape, baseline, section
 from .screen import options
-from .study import publish, store_section
+from .study import load_section, publish, store_section
 
 
 def rank_and_distance(values):
@@ -108,7 +107,7 @@ def evolve(report,path,generations,children,seed,diameter,workers,solve_pending)
     def evaluate_matches(items):
         for s in items:
             if s["status"] == "solved":
-                m = RadialSRMParams.model_validate_json((path.parent/(s["key"]+".json")).read_bytes())
+                m = load_section(path, s)
                 s["matched"] = match(m,s,target,report["stacks"],report["rms_cap"])
 
     evaluate_matches(sections)

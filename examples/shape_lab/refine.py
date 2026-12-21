@@ -4,10 +4,9 @@ import json
 from pathlib import Path
 import time
 
-from srmcore.model.design import RadialSRMParams
 from .evolution import match
 from .screen import evaluate
-from .study import publish
+from .study import load_section, publish
 
 
 def check(report, path, indices, samples, workers):
@@ -18,14 +17,18 @@ def check(report, path, indices, samples, workers):
         i < 0 or i >= len(sections) or sections[i]["status"] != "solved" for i in [0, *indices]
     ):
         raise ValueError("select solved sections, including the reference")
-    checks = []
+    models = {}
     for index in dict.fromkeys([0, *indices]):
         s = sections[index]
         key = s["key"]
         if key != f"section-{index:02}":
             raise ValueError("section file order changed")
+        models[index] = load_section(path, s)
+    checks = []
+    for index, m in models.items():
+        s = sections[index]
+        key = s["key"]
         print(s["name"], flush=True)
-        m = RadialSRMParams.model_validate_json((path.parent / f"{key}.json").read_bytes())
         start = time.monotonic()
         row = evaluate(m, samples, workers, None)
         target = checks[0]["torque_nm"] if checks else row["torque_nm"]

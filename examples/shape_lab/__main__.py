@@ -7,11 +7,10 @@ import time
 
 from scipy.stats import qmc
 
-from srmcore.model.design import RadialSRMParams
 from srmcore.model.errors import MeshRejected
 from .geometry import Shape, baseline
 from .screen import evaluate, mark_front, options
-from .study import REPORT, SEEDS, prepare, publish
+from .study import REPORT, SEEDS, load_section, prepare, publish
 
 
 def trials(count, seed, diameter):
@@ -51,47 +50,57 @@ def main():
     report = prepare(path, args.samples, trials(args.extra, args.seed, args.diameter))
     if not args.solve:
         return
-    stacks = sorted(set([*args.stacks, baseline().stack_length*1000]))
-    solve_pending(report, path, stacks, args.rms_cap, args.samples, args.workers)
-    if args.generations:
-        from .evolution import evolve
-        evolve(report,path,args.generations,args.children,args.seed,args.diameter,args.workers,solve_pending)
+    stacks = sorted(set(args.stacks))
+    original = baseline().stack_length * 1000
+    if stacks[0] <= original <= stacks[-1]:
+        stacks = sorted(set([*stacks, original]))
+    report["search"] = dict(seed=args.seed, diameter_mm=args.diameter, extra=args.extra,
+                            generations=args.generations, children=args.children)
+    try:
+        solve_pending(report, path, stacks, args.rms_cap, args.samples, args.workers)
+        if args.generations:
+            from .evolution import evolve
+            evolve(report, path, args.generations, args.children, args.seed, args.diameter,
+                   args.workers, solve_pending)
+    except BaseException:
+        report["state"] = "paused"
+        publish(report, path)
+        raise
+    report["state"] = "finished"
+    publish(report, path)
 
 
 def solve_pending(report, path, stacks, rms_cap, samples, workers):
+    """Solve a batch. The caller owns completion of the whole search."""
     report.update(state="running", rms_cap=rms_cap, stacks=stacks)
-    try:
-        for item in report["sections"]:
-            if item["status"] != "pending":
-                continue
-            if shutil.disk_usage(path.parent).free < 60e9:
-                raise OSError("less than 60 GB free")
-            m = RadialSRMParams.model_validate_json((path.parent/(item["key"]+".json")).read_bytes())
-            def progress(k, n):
-                item["status"] = f"Solving {k}/{n}"
-                publish(report,path)
-            start = time.perf_counter()
-            print(item["name"], flush=True)
-            item["status"] = "Meshing"
+    for item in report["sections"]:
+        if item["status"] != "pending":
+            continue
+        if shutil.disk_usage(path.parent).free < 60e9:
+            raise OSError("less than 60 GB free")
+        m = load_section(path, item)
+        def progress(k, n):
+            item["status"] = f"Solving {k}/{n}"
             publish(report,path)
-            try:
-                em = evaluate(m,samples,workers,progress)
-                rows = options(m,em,stacks,rms_cap)
-                item.update(em, status="solved", options=rows)
-                mark_front([p for s in report["sections"] for p in s["options"]])
-                print(em["torque_nm"],em["stress_factor"],em["iron_w"], flush=True)
-            except Exception as error:
-                # Gmsh raises plain Exception on a failed CAD primitive.
-                if not isinstance(error, (ValueError, MeshRejected)) and type(error) is not Exception:
-                    raise
-                item.update(status="rejected", notes=[str(error)[:300]], options=[])
-                print(item["notes"],flush=True)
-            item["elapsed_s"] = time.perf_counter()-start
-            publish(report,path)
-        report["state"] = "finished"
-    finally:
-        if report["state"] != "finished":
-            report["state"] = "paused"
+        start = time.perf_counter()
+        print(item["name"], flush=True)
+        item["status"] = "Meshing"
+        publish(report,path)
+        try:
+            em = evaluate(m,samples,workers,progress)
+            # Keep the reference point visible without extending a custom search range.
+            lengths = sorted(set([*stacks, m.stack_length * 1000])) if item["name"] == "Reference" else stacks
+            rows = options(m, em, lengths, rms_cap)
+            item.update(em, status="solved", options=rows)
+            mark_front([p for s in report["sections"] for p in s["options"]])
+            print(em["torque_nm"],em["stress_factor"],em["iron_w"], flush=True)
+        except Exception as error:
+            # Gmsh raises plain Exception on a failed CAD primitive.
+            if not isinstance(error, (ValueError, MeshRejected)) and type(error) is not Exception:
+                raise
+            item.update(status="rejected", notes=[str(error)[:300]], options=[])
+            print(item["notes"],flush=True)
+        item["elapsed_s"] = time.perf_counter()-start
         publish(report,path)
 
 
