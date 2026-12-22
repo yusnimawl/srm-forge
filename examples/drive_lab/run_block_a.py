@@ -6,6 +6,7 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -59,10 +60,16 @@ def audit(models, folder):
     row, arrays = evaluate(model, folder)
     if row["control"] != request["control"]:
         raise ValueError("request differs from recorded pulse")
-    if not (folder / "audit.json").exists():
-        with (folder / "dense.npz").open("xb") as dest:
-            np.savez_compressed(dest, **arrays)
-        write_record(folder / "audit.json", row)
+    # Stage both files before publishing. A retry after either rename repairs
+    # missing, truncated or stale outputs without relying on a completion flag.
+    with TemporaryDirectory(dir=folder) as staging:
+        staged = Path(staging)
+        np.savez_compressed(staged / "dense.npz", **arrays)
+        write_record(staged / "audit.json", row)
+        for name in ("dense.npz", "audit.json"):
+            source, dest = staged / name, folder / name
+            if not dest.exists() or dest.read_bytes() != source.read_bytes():
+                source.replace(dest)
     return {"attempt": folder.name, "key": request["key"], **row}
 
 

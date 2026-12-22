@@ -25,7 +25,7 @@ const losses: typeof metrics = [
 export function BikeGate({pairs}: {pairs: Gate}) {
   const [selection, select] = useState("")
   if (!pairs?.length) return null
-  const id = (p: typeof pairs[number]) => [p.bus_v, p.target_w].join("/")
+  const id = (p: typeof pairs[number]) => [p.bus_v, p.target_w, p.matched].join("/")
   const pair = pairs.find(p => id(p) === selection) ?? pairs[0]
   const rows = [
     {section:{key:"open",name:"Open slot"}, point:pair.open_slot, color:"#e8b04a"},
@@ -47,13 +47,13 @@ export function BikeGate({pairs}: {pairs: Gate}) {
     <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Loaded bus and shaft target">
       {pairs.map(p => <button type="button" key={id(p)} aria-pressed={p === pair} onClick={() => select(id(p))}
         className="rounded-md border px-3 py-2 font-mono text-xs hover:bg-accent aria-pressed:border-[#e8b04a] aria-pressed:bg-accent">
-        {p.bus_v} V · {p.target_w === 30000 ? "30 kW request" : (p.target_w/1000).toFixed(2)+" kW target"}
+        {p.bus_v} V · {p.matched ? (p.target_w/1000).toFixed(2)+" kW loss match" : "30 kW full current"}
       </button>)}
     </div>
     <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
       <div className="space-y-3">
         <p className="text-sm" aria-live="polite">
-          {pair.bus_v === 300 ? "Bike gate" : "Voltage reference"} · {misses.length
+          {pair.matched ? "Matched output" : pair.bus_v === 300 ? "Bike gate" : "Voltage reference"} · {misses.length
             ? misses.map(r => r.section.name+" short by "+kw(pair.target_w-r.point.shaft_w)+" kW").join(" · ")
             : "Both designs meet the target."}
           <span className="block text-xs text-muted-foreground">

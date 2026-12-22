@@ -127,3 +127,27 @@ it("withholds the loss comparison when both exceed 30 kW but differ by 180 W", a
   expect(container.textContent).toContain("1 of 1 solved")
   await act(async () => root.unmount())
 })
+
+it("switches between the full-current gate and a loss match at the same 30 kW target", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  const p = {shaft_w:30120, spread_w:17, dc_w:2968, iron_w:98, mechanical_w:2, peak_a:169.95,
+    j_rms:13.4, ripple:.32, rms_ac_nm:3.215, mean_error_nm:.216, torque_nm:[50,56,59,52]}
+  const gate = {bus_v:300 as const, target_w:30000, matched:false, open_slot:p, field_cut:{...p,shaft_w:30300}}
+  const match = {...gate,matched:true,open_slot:{...p,shaft_w:30020},field_cut:{...p,shaft_w:30040}}
+  try {
+    await act(async () => root.render(<ShapeView study={{...study,sections:[{...base,geometry}],bike_gate:[gate,match]}} />))
+    const panel = container.querySelector('[aria-label="Bike base speed"]')!
+    const [request, compare] = Array.from(panel.querySelectorAll("button"))
+    expect(request.textContent).not.toEqual(compare.textContent)
+    expect(panel.textContent).toContain("30.120")
+    expect(panel.textContent).not.toContain("Modeled loss")
+    await act(async () => compare.click())
+    expect(panel.textContent).toContain("30.020")
+    expect(panel.textContent).toContain("30.040")
+    expect(panel.textContent).toContain("Modeled loss")
+    await act(async () => request.click())
+    expect(panel.textContent).toContain("30.300")
+    expect(panel.textContent).not.toContain("Modeled loss")
+  } finally { await act(async () => root.unmount()) }
+})

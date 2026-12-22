@@ -17,19 +17,31 @@ from .refine import SAMPLES
 from .run_block_a import EVIDENCE
 
 
-def select(rows, key, bus, target, ceiling):
-    candidates = []
-    for row in rows:
-        control = row["control"]
-        if (row["key"], row["bus_v"], control["target_w"]) != (key, bus, target):
-            continue
-        if target == REQUEST_W:
-            if control["cap_a"] == ceiling and outcome(row["shaft_w"], row["valid"], target) != "unresolved":
-                candidates.append(row)
-        elif in_window(row["shaft_w"], row["valid"], target):
-            candidates.append(row)
-    metric = (lambda r: -min(r["shaft_w"])) if target == REQUEST_W else (lambda r: r["total_loss_w"])
-    return min(candidates, key=metric, default=None)
+def select_gate(rows, key, bus, ceiling):
+    """Use the highest supported full-current result, independently of losses."""
+    candidates = (
+        row
+        for row in rows
+        if row["key"] == key
+        and row["bus_v"] == bus
+        and row["control"]["target_w"] == REQUEST_W
+        and row["control"]["cap_a"] == ceiling
+        and outcome(row["shaft_w"], row["valid"], REQUEST_W) != "unresolved"
+    )
+    return max(candidates, key=lambda r: min(r["shaft_w"]), default=None)
+
+
+def select_match(rows, key, bus, target):
+    """A retuned stroke can qualify at any common target, including 30 kW."""
+    candidates = (
+        row
+        for row in rows
+        if row["key"] == key
+        and row["bus_v"] == bus
+        and row["control"]["target_w"] == target
+        and in_window(row["shaft_w"], row["valid"], target)
+    )
+    return min(candidates, key=lambda r: r["total_loss_w"], default=None)
 
 
 def point(row, spec):
@@ -69,24 +81,22 @@ def pairs(results):
     if results["manifest_sha256"] != MANIFEST:
         raise ValueError("wrong study")
     specs = json.loads(checked(EVIDENCE / "manifest.json", MANIFEST))["cases"]
+    attempts = results["attempts"]
+
+    def pair(bus, target, rows, *, matched):
+        a, b = [point(r, specs[k]) for r, k in zip(rows, KEYS, strict=True)]
+        return BikeGatePair(bus_v=bus, target_w=target, open_slot=a, field_cut=b, matched=matched).model_dump()
+
     data = []
     for bus in BUSES:
-
-        def fetch(target, bus=bus):
-            return [select(results["attempts"], key, bus, target, specs[key]["current_ceiling_a"]) for key in KEYS]
-
-        peaks = fetch(REQUEST_W)
+        peaks = [select_gate(attempts, key, bus, specs[key]["current_ceiling_a"]) for key in KEYS]
         if not all(peaks):
             raise ValueError(f"incomplete {bus} V check")
-        for target in dict.fromkeys([REQUEST_W, common_step(*peaks)]):
-            rows = fetch(target)
-            if all(rows):
-                a, b = [point(r, specs[k]) for r, k in zip(rows, KEYS, strict=True)]
-                data.append(
-                    BikeGatePair(
-                        bus_v=bus, target_w=target, open_slot=a, field_cut=b, matched=matched_pair(*rows, target)
-                    ).model_dump()
-                )
+        data.append(pair(bus, REQUEST_W, peaks, matched=False))
+        target = common_step(*peaks)
+        rows = [select_match(attempts, key, bus, target) for key in KEYS]
+        if all(rows) and matched_pair(*rows, target):
+            data.append(pair(bus, target, rows, matched=True))
     return data
 
 

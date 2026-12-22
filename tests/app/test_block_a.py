@@ -200,7 +200,7 @@ def test_guard_stops_on_sustained_heat(tmp_path):
 
 def test_the_entire_match_interval_must_fit_and_clipped_controls_cannot_replace_the_peak():
     from examples.drive_lab.gate_check import in_window, outcome
-    from examples.drive_lab.gate_view import select
+    from examples.drive_lab.gate_view import select_gate, select_match
 
     assert outcome([18049, 18051, 18042], True, 18000) == "met"
     assert not in_window([18049, 18051, 18042], True, 18000)
@@ -222,10 +222,10 @@ def test_the_entire_match_interval_must_fit_and_clipped_controls_cannot_replace_
         row(123, 17750, 17730, 2700),
         row(125, 17750, 17780, 2850),
     ]
-    assert select(rows, "cut", 300, 30000, 127) is rows[1]
-    assert select(rows, "cut", 300, 17750, 127) is rows[4]
-    assert select(rows, "cut", 355, 17750, 127) is None
-    assert select(rows, "section-06", 300, 30000, 127) is None
+    assert select_gate(rows, "cut", 300, 127) is rows[1]
+    assert select_match(rows, "cut", 300, 17750) is rows[4]
+    assert select_match(rows, "cut", 355, 17750) is None
+    assert select_gate(rows, "section-06", 300, 127) is None
 
 
 def test_true_last_flux_removes_periodic_closure_error_without_clipping_real_overvoltage():
@@ -377,3 +377,111 @@ def test_two_successful_30kw_requests_do_not_establish_equal_output():
     assert not matched_pair(point(30000), point(30050.01), 30000)
     assert not matched_pair(point(29999), point(30001), 30000)
     assert not matched_pair(point(30000), {"shaft_w": [30010, 29999, 30008], "valid": True}, 30000)
+
+
+@pytest.mark.parametrize("partial", [None, b'{"gate":', b"{}"])
+def test_restart_audit_after_dense_was_written(tmp_path, monkeypatch, partial):
+    import json
+
+    import numpy as np
+
+    from examples.drive_lab import run_block_a as runner
+
+    # Use the first saved request and its checked row. Only the two derived files may change.
+    request = json.loads((runner.EVIDENCE / "controls.json").read_bytes())[0]
+    saved = json.loads((runner.EVIDENCE / "results.json").read_bytes())["attempts"][0]
+    folder = tmp_path / saved["attempt"]
+    folder.mkdir()
+    gate.write_record(folder / "request.json", request)
+    raw = {"field.json": b"field", "field.npz": b"raw", "loss.json": b"loss"}
+    for name, data in raw.items():
+        (folder / name).write_bytes(data)
+    dense, audit = folder / "dense.npz", folder / "audit.json"
+    np.savez_compressed(dense, stale=[0])
+    if partial is not None:
+        audit.write_bytes(partial)
+    expected = {k: v for k, v in saved.items() if k not in ("key", "attempt")}
+    arrays = {"torque": np.array(saved["torque_nm"])}
+    monkeypatch.setattr(runner, "evaluate", lambda model, path: (expected, arrays))
+    monkeypatch.setattr(runner, "run_point", lambda *args, **kwargs: pytest.fail("unexpected field solve"))
+    models = {(request["key"], request["bus"]): object()}
+    assert runner.audit(models, folder) == saved
+    assert json.loads(audit.read_bytes()) == expected
+    with np.load(dense, allow_pickle=False) as data:
+        assert data.files == ["torque"]
+        np.testing.assert_array_equal(data["torque"], arrays["torque"])
+    before = {p.name: p.stat().st_mtime_ns for p in folder.iterdir()}
+    assert runner.audit(models, folder) == saved
+    assert before == {p.name: p.stat().st_mtime_ns for p in folder.iterdir()}
+    assert all((folder / k).read_bytes() == v for k, v in raw.items())
+
+
+def test_publish_full_current_and_separate_30kw_loss_pair():
+    import json
+    from copy import deepcopy
+
+    from examples.drive_lab.gate_view import pairs
+    from examples.drive_lab.run_block_a import EVIDENCE
+
+    saved = json.loads((EVIDENCE / "results.json").read_bytes())
+    baseline = pairs(saved)
+    assert [(p["target_w"], p["matched"]) for p in baseline] == [
+        (30000, False),
+        (17750, True),
+        (30000, False),
+        (18000, True),
+    ]
+    # Synthetic passing fixtures. Shift the torque and both loop estimates together.
+    for bus in gate.BUSES:
+        simulated = deepcopy(saved)
+        for row in list(simulated["attempts"]):
+            if row["bus_v"] != bus or row["gate"] != "miss" or row["control"]["target_w"] != 30000:
+                continue
+            watts = 30120 if row["key"] == "section-06" else 30300
+            row["gate"] = "met"
+            for stroke, power in [(row, watts), (deepcopy(row), 30020 if watts == 30120 else 30040)]:
+                if stroke is not row:
+                    stroke["control"]["cap_a"] -= 2
+                    simulated["attempts"].append(stroke)
+                em = power + stroke["iron_w"] + stroke["mechanical_w"]
+                stroke["shaft_w"] = [power] * 3
+                stroke["torque_nm"] = [em / gate.OMEGA] * 52
+                for n in (360, 720):
+                    stroke[f"steps_{n}"]["loop_w"] = em
+        published = pairs(simulated)
+        a, b = [p for p in published if p["bus_v"] == bus]
+        assert a["target_w"] == b["target_w"] == 30000
+        assert not a["matched"] and b["matched"]
+        assert [a[k]["shaft_w"] for k in ("open_slot", "field_cut")] == pytest.approx([30120, 30300])
+        assert [b[k]["shaft_w"] for k in ("open_slot", "field_cut")] == pytest.approx([30020, 30040])
+        assert [r for r in published if r["bus_v"] != bus] == [r for r in baseline if r["bus_v"] != bus]
+
+
+def test_retry_between_derived_file_replacements(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    import numpy as np
+
+    from examples.drive_lab import run_block_a as runner
+
+    request = {"key": "cut", "bus": 300, "control": {"target_w": 17750}}
+    gate.write_record(tmp_path / "request.json", request)
+    row = {"control": request["control"], "valid": True}
+    monkeypatch.setattr(runner, "evaluate", lambda *args: (row, {"a": np.arange(3)}))
+    models = {("cut", 300): object()}
+    replace = Path.replace
+
+    def interrupt(source, dest):
+        if dest.name == "audit.json":
+            raise OSError("interrupted publication")
+        return replace(source, dest)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="interrupted publication"):
+            runner.audit(models, tmp_path)
+    assert (tmp_path / "dense.npz").exists()
+    assert not (tmp_path / "audit.json").exists()
+    runner.audit(models, tmp_path)
+    assert json.loads((tmp_path / "audit.json").read_bytes()) == row

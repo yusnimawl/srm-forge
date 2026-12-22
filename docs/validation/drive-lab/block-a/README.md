@@ -58,6 +58,11 @@ the same inclusive window from the selected target to 50 W above it, with at mos
 50 W between field outputs. A pair at 30,120 and 30,121 W would need a different
 comparison target too. This numerical check does not resolve physical uncertainty.
 
+Shapes uses the full-current strokes to decide the 30 kW gate. It independently
+chooses the lowest modeled loss per design inside the comparison window.
+If the common target is 30 kW, the full-current request and the loss match
+have separate controls in the viewer. A tuned stroke cannot replace a gate stroke.
+
 ## What the voltage check found
 
 For Open slot at 355 V and 360 steps, substituting the first flux for the final
@@ -69,7 +74,10 @@ Averaging step currents instead of using the explicit update produces an apparen
 
 From the repository root, activate the [Linux environment](../../../../README.md#development).
 The two original HDF5 maps and raw attempt directories stay on the runner.
-The audit writes a new comparison file. It lists recorded interruptions separately. No field solve occurs in this step.
+The audit stages both derived files, then replaces changed files one at a time.
+Retrying repairs missing or incomplete `dense.npz` and `audit.json` without a field solve.
+The request, field and loss records remain unchanged. Use a disposable copy of the
+run to preserve earlier derived files too. Choose a new path for the aggregate report.
 
 ```bash
 work=runs/drive-lab/block-a-aa93e75
