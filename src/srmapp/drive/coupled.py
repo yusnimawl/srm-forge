@@ -22,7 +22,12 @@ import numpy as np
 
 from srmcore.maps.end_winding import end_winding_inductance, with_end_winding
 from srmcore.maps.run import MapResult
-from srmcore.maps.stroke import DEFAULT_STROKE_ANGLES, StrokeValues, stroke_angles, stroke_values
+from srmcore.maps.stroke import (
+    DEFAULT_STROKE_ANGLES,
+    StrokeValues,
+    stroke_angles,
+    stroke_values,
+)
 from srmcore.model.design import Design, RadialSRMParams
 
 from ..sizing.winding import Winding
@@ -205,6 +210,20 @@ def coupled_on_map(result: MapResult, machine: RadialSRMParams, bus_voltage: flo
                             allowance=allowance, n_theta=n_theta, continuous=continuous)
     if base is None:
         return None
+    return settle_stroke(base, machine, bus_voltage, resistance, rpm, required_nm, solve,
+                         tol=tol, max_passes=max_passes, uncoupled_fe=uncoupled_fe)
+
+
+def settle_stroke(base: UncoupledStroke, machine: RadialSRMParams, bus_voltage: float, resistance: float,
+                  rpm: float, required_nm: float, solve: PhaseSolve, *, tol: float = COUPLING_TOL,
+                  max_passes: int = MAX_PASSES, uncoupled_fe: bool = False) -> CoupledStroke:
+    """Settle fixed firing angles and a current limit on the coupled drive model.
+
+    The caller supplies a periodic map stroke at these operating conditions. A specified control can
+    miss the requested torque. Convergence only tests the coupling, not the achieved output.
+    """
+    if max_passes < 1 or not base.first.valid:
+        raise ValueError("need a valid initial stroke and at least one coupling pass")
     angles = base.angles
     q, tau = machine.n_phases, 2 * math.pi / machine.n_rotor_poles
     loss, em, first, t = base.loss_torque_nm, base.em_nm, base.first, base.tables

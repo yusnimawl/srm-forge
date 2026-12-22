@@ -3,26 +3,32 @@ import type { components } from "@/api/schema"
 
 type Section = Pick<components["schemas"]["ShapeSection"], "key" | "name" | "drive">
 type Drive = components["schemas"]["ShapeDrivePoint"]
-type Row = { section: Section, point: Drive, color: string }
+type Row = { section: Pick<Section, 'key' | 'name'>, point: Pick<Drive, 'torque_nm'>, color: string }
 
 const colors = ["#e8b04a", "#9bd88a", "#eb917a", "#d5c3a1"]
 const speed = (rpm: number) => rpm.toLocaleString("en-US", {maximumFractionDigits: 1})
 
-function TorqueChart({rows}: {rows: Row[]}) {
+export function TorqueChart({rows, target}: {rows: Row[], target?: number}) {
   const values = rows.flatMap(r => r.point.torque_nm)
   if (!values.length) return null
+  if (target !== undefined) values.push(target)
   const bottom = Math.min(0, Math.floor(Math.min(...values) / 5) * 5)
   const top = Math.max(5, Math.ceil(Math.max(...values) / 5) * 5)
   const y = (v: number) => 150 - 132 * (v - bottom) / (top - bottom)
   const ticks = [bottom, (bottom + top)/2, top]
   return <figure className="min-w-0">
-    <figcaption className="text-xs text-muted-foreground">Electromagnetic torque · N·m</figcaption>
+    <figcaption className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+      Electromagnetic torque · N·m
+      {target !== undefined && <span className="text-foreground">Target ≈ {target.toFixed(1)} N·m</span>}
+    </figcaption>
     <svg className="w-full" viewBox="0 0 440 180" role="img" aria-label="Torque over one rotor pitch on a shared scale">
       {ticks.map(v => <g key={v}>
         <line x1="36" x2="424" y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".2"/>
         <text x="29" y={y(v)+4} fill="currentColor" textAnchor="end" fontSize="11">{v}</text>
       </g>)}
       {[0, 15, 30, 45, 60].map(v => <text key={v} x={36 + 388*v/60} y="171" fill="currentColor" fontSize="11" textAnchor="middle">{v}°</text>)}
+      {target !== undefined && <line x1="36" x2="424" y1={y(target)} y2={y(target)}
+        stroke="currentColor" strokeDasharray="2 3"><title>Required electromagnetic torque</title></line>}
       {rows.map(({point,section,color},i) => {
         const t = point.torque_nm
         if (!t.length) return null

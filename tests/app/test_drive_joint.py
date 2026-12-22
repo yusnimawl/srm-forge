@@ -362,3 +362,20 @@ def test_real_overlap_point_is_valid_at_half_strength_only():
     half = jt.joint_stroke(t, z["angles"], z["psi"], z["current"], z["l_inc"], strength=0.5, **kw)
     assert full.converged and full.beyond and not full.valid
     assert half.valid and half.converged and not half.beyond
+
+
+def test_terminal_flux_is_the_recorded_last_step_even_when_not_exactly_periodic(monkeypatch):
+    first, t = _stroke(6000., 0.7)
+    run = jt._Model.run_period
+    seen = []
+
+    def capture(self, x, record=False):
+        result = run(self, x, record)
+        if record:
+            seen.append(result[0].copy())
+        return result
+
+    monkeypatch.setattr(jt._Model, "run_period", capture)
+    trace = _no_coupling(t, first, 6000.)
+    np.testing.assert_array_equal(trace.end_psi, seen[0])
+    assert not np.shares_memory(trace.end_psi, trace.psi)

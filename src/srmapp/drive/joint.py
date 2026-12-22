@@ -128,7 +128,8 @@ class JointTrace:
     that starts there (`VOLTAGE`, `LIMIT`, `ZERO`). `valid` is true when the periodic state converged and either no
     step was `beyond` the current limit or every phase is a single pulse (see the module). `periods` counts the
     simulated periods. `torque_loop` is Σ_j ∮ i_j dψ_j / τ, the mean torque (N·m) the energy balance of the flux
-    model gives for the stroke."""
+    model gives for the stroke. `end_psi` is the actual terminal flux after the last integration step. It may
+    differ from the first sample within the periodic convergence tolerance."""
     theta: np.ndarray
     psi: np.ndarray
     current: np.ndarray
@@ -138,6 +139,7 @@ class JointTrace:
     converged: bool
     beyond: bool
     periods: int
+    end_psi: np.ndarray
 
     def currents_at(self, angles: np.ndarray) -> np.ndarray:
         """Phase currents (len(angles), q) at the rotor `angles`, linear between grid angles, periodic."""
@@ -386,4 +388,4 @@ def joint_stroke(t, angles: np.ndarray, psi: np.ndarray, current: np.ndarray, l_
     count += 1
     theta = np.arange(n) * period / n
     valid = converged and (not beyond or m.single_pulse(us))
-    return JointTrace(theta, ps, cs, ms, period, valid, converged, beyond, count)
+    return JointTrace(theta, ps, cs, ms, period, valid, converged, beyond, count, end)

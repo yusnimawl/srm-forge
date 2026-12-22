@@ -397,3 +397,19 @@ def test_strengths_tried_after_full_and_after_a_reduced_pass():
     assert cp._strengths(0.8125) == (1.0, 0.90625, 0.859375, 0.8125, 0.734375, 0.65625, 0.5, 0.25)
     assert cp._strengths(0.5) == (1.0, 0.75, 0.625, 0.5, 0.25)
     assert cp._strengths(0.25) == (1.0, 0.625, 0.4375, 0.25)
+
+
+def test_settling_fixed_controls_does_not_repeat_the_minimum_copper_search(monkeypatch):
+    rpm = 3000.0
+    target = _required(rpm)
+    base = cp.uncoupled_on_map(RESULT, MACHINE, VOLTS, R, LIMIT, rpm, target, ANGLES)
+    solve = _fake(rpm, target)
+    monkeypatch.setattr(cp, "min_copper_stroke", lambda *a, **kw: pytest.fail("unexpected search"))
+    point = cp.settle_stroke(base, MACHINE, VOLTS, R, rpm, target, solve)
+    assert point.required_nm == pytest.approx(target)
+    assert point.theta_on == base.first.theta_on and point.theta_off == base.first.theta_off
+    assert point.current_limit == base.first.current_limit
+    assert point.strength == 1 and not point.unsettled
+    assert point.torque_coupled_nm == pytest.approx(base.torque_nm)
+    with pytest.raises(ValueError):
+        cp.settle_stroke(base, MACHINE, VOLTS, R, rpm, target, solve, max_passes=0)
