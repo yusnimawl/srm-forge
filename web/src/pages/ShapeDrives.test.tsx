@@ -86,9 +86,9 @@ it("keeps the low-speed gate and equal-output checks separate from stack and spe
     j_rms:13.4, ripple:.32, rms_ac_nm:3.215, mean_error_nm:-21.39, torque_nm:[28,35,32,33]}
   const m = {...p, shaft_w:17766, mean_error_nm:.03}
   const pairs = [
-    {bus_v:300 as const, target_w:30000, open_slot:p, field_cut:{...p,shaft_w:17916}},
-    {bus_v:300 as const, target_w:17750, open_slot:m, field_cut:{...m,shaft_w:17787}},
-    {bus_v:355 as const, target_w:30000, open_slot:{...p,shaft_w:18312}, field_cut:p},
+    {bus_v:300 as const, target_w:30000, matched:false, open_slot:p, field_cut:{...p,shaft_w:17916}},
+    {bus_v:300 as const, target_w:17750, matched:true, open_slot:m, field_cut:{...m,shaft_w:17787}},
+    {bus_v:355 as const, target_w:30000, matched:false, open_slot:{...p,shaft_w:18312}, field_cut:p},
   ]
   await act(async () => root.render(<ShapeView study={{...study, sections:[{...base,geometry}], bike_gate:pairs}} />))
   const panel = container.querySelector('[aria-label="Bike base speed"]')!
@@ -102,9 +102,28 @@ it("keeps the low-speed gate and equal-output checks separate from stack and spe
   expect(panel.textContent).toContain("17.766")
   expect(panel.textContent).toContain("Target ≈ 32.1 N·m")
   expect(panel.textContent).toContain("17.787")
+  expect(panel.textContent).toContain("Modeled loss")
   expect(panel.textContent).not.toContain("18.117")
   await act(async () => buttons[2].click())
   expect(panel.textContent).toContain("18.312")
+  expect(panel.textContent).not.toContain("Modeled loss")
+  expect(container.textContent).toContain("1 of 1 solved")
+  await act(async () => root.unmount())
+})
+
+it("withholds the loss comparison when both exceed 30 kW but differ by 180 W", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  const p = {shaft_w:30120, spread_w:17, dc_w:2968, iron_w:98, mechanical_w:2, peak_a:169.95,
+    j_rms:13.4, ripple:.32, rms_ac_nm:3.215, mean_error_nm:.216, torque_nm:[50,56,59,52]}
+  const pair = {bus_v:300 as const, target_w:30000, matched:false, open_slot:p, field_cut:{...p,shaft_w:30300}}
+  await act(async () => root.render(<ShapeView study={{...study,sections:[{...base,geometry}],bike_gate:[pair]}} />))
+  const panel = container.querySelector('[aria-label="Bike base speed"]')!
+  expect(panel.textContent).toContain("Both designs meet the target")
+  expect(panel.textContent).toContain("180 W apart")
+  expect(panel.textContent).not.toContain("within 50 W")
+  expect(panel.textContent).not.toContain("Modeled loss")
+  expect(panel.textContent).not.toContain("DC winding loss")
   expect(container.textContent).toContain("1 of 1 solved")
   await act(async () => root.unmount())
 })

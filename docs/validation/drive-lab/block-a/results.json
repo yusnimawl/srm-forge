@@ -181,7 +181,8 @@
       "spread_w": 17.20390428522296,
       "valid": true,
       "gate": "miss",
-      "match": "miss"
+      "target_outcome": "miss",
+      "within_window": false
     },
     {
       "attempt": "attempt-02",
@@ -363,7 +364,8 @@
       "spread_w": 19.439299802172172,
       "valid": true,
       "gate": "miss",
-      "match": "miss"
+      "target_outcome": "miss",
+      "within_window": false
     },
     {
       "attempt": "attempt-03",
@@ -545,7 +547,8 @@
       "spread_w": 33.723706340148055,
       "valid": true,
       "gate": "miss",
-      "match": "miss"
+      "target_outcome": "miss",
+      "within_window": false
     },
     {
       "attempt": "attempt-04",
@@ -727,7 +730,8 @@
       "spread_w": 35.86844371146435,
       "valid": true,
       "gate": "miss",
-      "match": "miss"
+      "target_outcome": "miss",
+      "within_window": false
     },
     {
       "attempt": "attempt-06",
@@ -909,7 +913,8 @@
       "spread_w": 21.156690452789917,
       "valid": true,
       "gate": "miss",
-      "match": "matched"
+      "target_outcome": "met",
+      "within_window": true
     },
     {
       "attempt": "attempt-07",
@@ -1091,7 +1096,8 @@
       "spread_w": 22.033309774604277,
       "valid": true,
       "gate": "miss",
-      "match": "matched"
+      "target_outcome": "met",
+      "within_window": true
     },
     {
       "attempt": "attempt-08",
@@ -1273,7 +1279,8 @@
       "spread_w": 29.501973353537323,
       "valid": true,
       "gate": "miss",
-      "match": "unresolved"
+      "target_outcome": "unresolved",
+      "within_window": false
     },
     {
       "attempt": "attempt-09",
@@ -1455,7 +1462,8 @@
       "spread_w": 29.121921255060442,
       "valid": true,
       "gate": "miss",
-      "match": "matched"
+      "target_outcome": "met",
+      "within_window": true
     },
     {
       "attempt": "attempt-10",
@@ -1637,7 +1645,8 @@
       "spread_w": 29.38514392982688,
       "valid": true,
       "gate": "miss",
-      "match": "matched"
+      "target_outcome": "met",
+      "within_window": true
     }
   ],
   "incomplete": [

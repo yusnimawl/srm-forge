@@ -45,6 +45,7 @@ def voltages(psi, current, resistance, seconds, end_psi):
 
 
 def outcome(powers, valid, target):
+    """A single stroke can meet a request even if it overshoots the matching window."""
     if (
         not valid
         or len(powers) != 3
@@ -55,7 +56,18 @@ def outcome(powers, valid, target):
         return "unresolved"
     if max(powers) < target:
         return "miss"
-    return "matched" if max(powers) <= target + TOL_W else "above"
+    return "met"
+
+
+def in_window(powers, valid, target):
+    return outcome(powers, valid, target) == "met" and max(powers) <= target + TOL_W
+
+
+def matched_pair(first, second, target):
+    """Qualify both full estimate ranges before comparing losses at a common output."""
+    if not all(in_window(r["shaft_w"], r["valid"], target) for r in (first, second)):
+        return False
+    return abs(first["shaft_w"][0] - second["shaft_w"][0]) <= TOL_W
 
 
 def balance(powers, iron, mechanical, dc):
@@ -231,6 +243,7 @@ def evaluate(model, folder):
         spread_w=max(shaft) - min(shaft),
         valid=valid,
         gate=outcome(shaft, valid, REQUEST_W),
-        match=outcome(shaft, valid, control["target_w"]),
+        target_outcome=outcome(shaft, valid, control["target_w"]),
+        within_window=in_window(shaft, valid, control["target_w"]),
     )
     return summary, {f"{key}_{n}": v for n, trace in [(360, first), (720, second)] for key, v in trace.items()}

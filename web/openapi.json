@@ -267,6 +267,11 @@
           "field_cut": {
             "$ref": "#/components/schemas/BikeGatePoint"
           },
+          "matched": {
+            "default": false,
+            "title": "Matched",
+            "type": "boolean"
+          },
           "open_slot": {
             "$ref": "#/components/schemas/BikeGatePoint"
           },

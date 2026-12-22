@@ -11,7 +11,7 @@ from examples.shape_lab.study import publish
 from srmweb.shape_report import BikeGatePair, BikeGatePoint, ShapeReport
 
 from .block_a import BUSES, KEYS, MANIFEST, OMEGA, REQUEST_W, RPM, checked
-from .gate_check import balance, outcome, profile
+from .gate_check import balance, in_window, matched_pair, outcome, profile
 from .match import common_step
 from .refine import SAMPLES
 from .run_block_a import EVIDENCE
@@ -23,11 +23,10 @@ def select(rows, key, bus, target, ceiling):
         control = row["control"]
         if (row["key"], row["bus_v"], control["target_w"]) != (key, bus, target):
             continue
-        verdict = outcome(row["shaft_w"], row["valid"], target)
         if target == REQUEST_W:
-            if control["cap_a"] == ceiling and verdict != "unresolved":
+            if control["cap_a"] == ceiling and outcome(row["shaft_w"], row["valid"], target) != "unresolved":
                 candidates.append(row)
-        elif verdict == "matched":
+        elif in_window(row["shaft_w"], row["valid"], target):
             candidates.append(row)
     metric = (lambda r: -min(r["shaft_w"])) if target == REQUEST_W else (lambda r: r["total_loss_w"])
     return min(candidates, key=metric, default=None)
@@ -83,7 +82,11 @@ def pairs(results):
             rows = fetch(target)
             if all(rows):
                 a, b = [point(r, specs[k]) for r, k in zip(rows, KEYS, strict=True)]
-                data.append(BikeGatePair(bus_v=bus, target_w=target, open_slot=a, field_cut=b).model_dump())
+                data.append(
+                    BikeGatePair(
+                        bus_v=bus, target_w=target, open_slot=a, field_cut=b, matched=matched_pair(*rows, target)
+                    ).model_dump()
+                )
     return data
 
 

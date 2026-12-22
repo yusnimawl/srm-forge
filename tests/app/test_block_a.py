@@ -62,12 +62,12 @@ def test_voltage_uses_integrator_current_and_wraps_period():
 def test_drive_gate_uses_shaft_and_both_flux_loops():
     from examples.drive_lab.gate_check import outcome
 
-    assert outcome([30018, 30017, 30022], True, 30000) == "matched"
+    assert outcome([30018, 30017, 30022], True, 30000) == "met"
     assert outcome([30018, 30017, 29999], True, 30000) == "unresolved"
     assert outcome([29990, 29970, 29950], True, 30000) == "miss"
     assert outcome([29990, 29970, 29930], True, 30000) == "unresolved"
     assert outcome([30001] * 3, False, 30000) == "unresolved"
-    assert outcome([30060] * 3, True, 30000) == "above"
+    assert outcome([30060] * 3, True, 30000) == "met"
     assert outcome([30000, 30000, float("nan")], True, 30000) == "unresolved"
 
 
@@ -199,10 +199,11 @@ def test_guard_stops_on_sustained_heat(tmp_path):
 
 
 def test_the_entire_match_interval_must_fit_and_clipped_controls_cannot_replace_the_peak():
-    from examples.drive_lab.gate_check import outcome
+    from examples.drive_lab.gate_check import in_window, outcome
     from examples.drive_lab.gate_view import select
 
-    assert outcome([18049, 18051, 18042], True, 18000) == "above"
+    assert outcome([18049, 18051, 18042], True, 18000) == "met"
+    assert not in_window([18049, 18051, 18042], True, 18000)
 
     def row(limit, target, watts, loss):
         return {
@@ -283,6 +284,7 @@ def test_publish_only_complete_pairs_preserves_the_previous_study_and_detects_ta
         (355, 30000),
         (355, 17750),
     ]
+    assert [pair["matched"] for pair in data["bike_gate"]] == [False, True, False, True]
     assert all(data[k] == v for k, v in old.items())
     result["attempts"].pop()
     attach(dst, result)
@@ -359,3 +361,19 @@ def test_published_strokes_reconcile_with_their_own_samples_and_commands():
             assert dense["dc_w"] == pytest.approx(sum(a * a for a in dense["rms_a"]) * case["resistance_ohm"])
         assert row["total_loss_w"] == pytest.approx(drag + row["steps_720"]["dc_w"])
     assert {p["bus_v"] for p in pairs(report) if p["target_w"] == 30000} == {300, 355}
+
+
+def test_two_successful_30kw_requests_do_not_establish_equal_output():
+    from examples.drive_lab.gate_check import matched_pair, outcome
+
+    def point(watts):
+        return {"shaft_w": [watts] * 3, "valid": True}
+
+    assert outcome([30120] * 3, True, 30000) == "met"
+    assert outcome([30300] * 3, True, 30000) == "met"
+    assert not matched_pair(point(30120), point(30300), 30000)
+    assert not matched_pair(point(30120), point(30121), 30000)
+    assert matched_pair(point(30000), point(30050), 30000)
+    assert not matched_pair(point(30000), point(30050.01), 30000)
+    assert not matched_pair(point(29999), point(30001), 30000)
+    assert not matched_pair(point(30000), {"shaft_w": [30010, 29999, 30008], "valid": True}, 30000)

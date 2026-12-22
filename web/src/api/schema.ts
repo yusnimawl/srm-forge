@@ -1278,6 +1278,11 @@ export interface components {
              */
             bus_v: 300 | 355;
             field_cut: components["schemas"]["BikeGatePoint"];
+            /**
+             * Matched
+             * @default false
+             */
+            matched: boolean;
             open_slot: components["schemas"]["BikeGatePoint"];
             /** Target W */
             target_w: number;

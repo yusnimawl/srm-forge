@@ -14,6 +14,8 @@ const metrics: [string, (p: Point) => string][] = [
   ["Peak-to-peak ripple", p => (100 * p.ripple).toFixed(1) + "%"],
   ["Device peak · A", p => p.peak_a.toFixed(2)],
   ["Phase RMS · A/mm²", p => p.j_rms.toFixed(2)],
+]
+const losses: typeof metrics = [
   ["DC winding loss · W", p => p.dc_w.toFixed(1)],
   ["Iron loss · W", p => p.iron_w.toFixed(1)],
   ["Drag · W", p => p.mechanical_w.toFixed(1)],
@@ -30,6 +32,10 @@ export function BikeGate({pairs}: {pairs: Gate}) {
     {section:{key:"cut",name:"Field cut"}, point:pair.field_cut, color:"#9bd88a"},
   ]
   const misses = rows.filter(r => r.point.shaft_w < pair.target_w)
+  const gap = Math.abs(pair.open_slot.shaft_w - pair.field_cut.shaft_w)
+  const matched = pair.matched && gap <= 50 && rows.every(({point}) =>
+    point.shaft_w >= pair.target_w && point.shaft_w <= pair.target_w + 50)
+  const shown = matched ? [...metrics, ...losses] : metrics
   const omega = 5304 * Math.PI / 30
   const targets = rows.map(({point:p}) => (pair.target_w + p.iron_w + p.mechanical_w) / omega)
   // Share a guide only when both independently calculated targets agree at display precision.
@@ -41,7 +47,7 @@ export function BikeGate({pairs}: {pairs: Gate}) {
     <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Loaded bus and shaft target">
       {pairs.map(p => <button type="button" key={id(p)} aria-pressed={p === pair} onClick={() => select(id(p))}
         className="rounded-md border px-3 py-2 font-mono text-xs hover:bg-accent aria-pressed:border-[#e8b04a] aria-pressed:bg-accent">
-        {p.bus_v} V · {p.target_w === 30000 ? "30 kW request" : (p.target_w/1000).toFixed(2)+" kW match"}
+        {p.bus_v} V · {p.target_w === 30000 ? "30 kW request" : (p.target_w/1000).toFixed(2)+" kW target"}
       </button>)}
     </div>
     <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
@@ -49,7 +55,11 @@ export function BikeGate({pairs}: {pairs: Gate}) {
         <p className="text-sm" aria-live="polite">
           {pair.bus_v === 300 ? "Bike gate" : "Voltage reference"} · {misses.length
             ? misses.map(r => r.section.name+" short by "+kw(pair.target_w-r.point.shaft_w)+" kW").join(" · ")
-            : "Both designs reach the selected output within 50 W."}
+            : "Both designs meet the target."}
+          <span className="block text-xs text-muted-foreground">
+            Outputs are {gap.toLocaleString("en-US", {maximumFractionDigits:2})} W apart.
+            {matched ? " Matched for loss comparison." : " Loss comparison withheld."}
+          </span>
         </p>
         <TorqueChart rows={rows} target={guide}/>
         <p className="text-xs text-muted-foreground">Solid gold shows Open slot. Dashed green shows Field cut.
@@ -59,13 +69,14 @@ export function BikeGate({pairs}: {pairs: Gate}) {
         <thead><tr><th className="pb-2 text-left">Four-phase drive</th>
           {rows.map(r => <th key={r.section.key} style={{color:r.color}}>{r.section.name}</th>)}
         </tr></thead>
-        <tbody>{metrics.map(([name, format]) => <tr key={name} className="border-t">
+        <tbody>{shown.map(([name, format]) => <tr key={name} className="border-t">
           <th scope="row" className="py-1 text-left font-normal">{name}</th>
           {rows.map(r => <td className="font-mono" key={r.section.key}>{format(r.point)}</td>)}
         </tr>)}</tbody>
       </table>
     </div>
     <p className="mt-3 text-xs text-muted-foreground">Power spread compares field torque with two flux-loop estimates.
-      Compare losses only at matched power. Iron loss is extrapolated. AC winding and inverter losses are excluded. No thermal rating.</p>
+      Loss comparisons require both designs’ estimates to fall from the target to 50 W above it.
+      Iron loss is extrapolated. AC winding and inverter losses are excluded. No thermal rating.</p>
   </section>
 }

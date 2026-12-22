@@ -47,10 +47,16 @@ two flux-loop integrals from the same field linearization. Subtract iron and dra
 once from each estimate. Add DC winding loss to converted power for modeled input.
 Report the [torque profile](../../../reviews/2026-12-22-torque-profile.md) separately.
 
-Require the three shaft estimates to agree within 50 W and stay on one side of
-the target. For a match all three must be between the target and 50 W above it.
-This also limits the difference between the two machines to 50 W. A close numerical
-agreement does not resolve material, interpolation or measurement uncertainty.
+## Meeting a request and matching output
+
+Each valid stroke meets the request when all three shaft estimates reach it.
+A spread over 50 W or estimates on both sides of the request leave it unresolved.
+For example, 30,120 W and 30,300 W both clear 30 kW, but they differ by 180 W.
+
+Shapes shows comparative losses only when all estimates for both machines fall in
+the same inclusive window from the selected target to 50 W above it, with at most
+50 W between field outputs. A pair at 30,120 and 30,121 W would need a different
+comparison target too. This numerical check does not resolve physical uncertainty.
 
 ## What the voltage check found
 

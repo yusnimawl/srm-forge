@@ -69,6 +69,8 @@ class BikeGatePair(Record):
     target_w: float
     open_slot: BikeGatePoint
     field_cut: BikeGatePoint
+    # Older snapshots have no evidence of an explicit pair check.
+    matched: bool = False
 
 
 class ShapeSection(Record):
