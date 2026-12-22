@@ -1,5 +1,8 @@
 """Local runner tests. Archive integration needs the private LattePanda caches."""
 
+import csv
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -94,7 +97,10 @@ def test_shift():
         )
 
 
-@pytest.mark.skipif(not (ARCH / "attempt-01").exists(), reason="runner archives required")
+@pytest.mark.skipif(
+    not (ARCH / "attempt-01").exists() or not (OUT / "motors.json").is_file(),
+    reason="runner archives and study inputs required",
+)
 def test_archive_replay_and_unbounded_search(tmp_path):
     import shutil
 
@@ -149,3 +155,54 @@ def test_no_extrapolation_at_the_ceiling():
     assert np.isnan(force(curve(), 15, 150, road))
     assert elapsed(table(curve(), road), [15], [], road, 50, 150) is None
     assert np.isfinite(force(curve(), 14, 150, road))
+
+
+REPORT = Path(__file__).resolve().parents[2] / "docs/validation/drive-lab/feasibility"
+
+
+def published_rows(name):
+    with (REPORT / name).open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_published_screen_curves():
+    curves = {}
+    for bus in ("295", "300", "355"):
+        for row in published_rows(f"samples-{bus}.csv"):
+            assert row["bus"] == bus
+            curve = curves.setdefault((row["id"], bus), {})
+            rpm = float(row["rpm"])
+            assert rpm not in curve
+            curve[rpm] = float(row["shaft_w"])
+    summary = published_rows("summary.csv")
+    assert len(curves) == len(summary) == 28 * 3
+    assert sum(map(len, curves.values())) == 3810
+    for row in summary:
+        curve = curves.pop((row["id"], row["bus"]))
+        assert curve[float(row["rpm_peak"])] == max(curve.values()) == float(row["peak_w"])
+    assert len(published_rows("refined.csv")) == 243
+
+
+def test_published_coupled_cases():
+    cases = {case["cache"]: case for case in read(REPORT / "coverage.json")["coupled"]}
+    rows = published_rows("coupled.csv")
+    checks = published_rows("verification.csv")
+    assert len(rows) == len(cases) == 14
+    assert len(checks) == 28
+    assert sum(case["valid"] for case in cases.values()) == 12
+    for row in rows:
+        case = cases.pop(row["cache"])
+        key = (row["id"], int(row["bus"]), float(row["rpm"]), int(row["count"]))
+        assert key == (case["id"], case["bus"], case["rpm"], case["count"])
+        traces = [t for t in checks if (t["id"], int(t["bus"]), float(t["rpm"]), int(t["samples"])) == key]
+        assert sorted(int(t["steps"]) for t in traces) == [360, 720]
+        powers = [float(row[k]) for k in ("field_shaft_w", "loop360_shaft_w", "loop720_shaft_w")]
+        assert powers == pytest.approx(case["shaft_w"])
+        for trace in traces:
+            assert float(trace["field_w"]) - float(row["iron"]) - float(row["drag"]) == pytest.approx(
+                powers[0]
+            )
+        assert float(row["spread"]) == pytest.approx(max(powers) - min(powers))
+        assert row["valid"] == str(case["valid"])
+        assert row["gate"] == verdict(powers, case["valid"])
+        assert row["stretch"] == verdict(powers, case["valid"], 32000)
