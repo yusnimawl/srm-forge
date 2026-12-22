@@ -66,8 +66,33 @@ def audit(models, folder):
     return {"attempt": folder.name, "key": request["key"], **row}
 
 
+def attempts(root):
+    folders = sorted(f for f in root.glob("attempt-[0-9][0-9]") if f.is_dir())
+    if any(f.name != f"attempt-{index:02}" for index, f in enumerate(folders, 1)):
+        raise ValueError("missing attempt directory")
+    return folders
+
+
+def collect(models, root):
+    """Keep documented interruptions separate. Missing evidence alone never excuses a skipped run."""
+    rows, incomplete = [], []
+    for folder in attempts(root):
+        note = folder / "interrupted.json"
+        if not note.exists():
+            if not (folder / "loss.json").is_file():
+                raise FileNotFoundError(folder / "loss.json")
+            rows.append(audit(models, folder))
+            continue
+        status = json.loads(note.read_bytes())
+        if status["finished"] is not False or (folder / "loss.json").exists():
+            raise ValueError("conflicting attempt records")
+        request = json.loads((folder / "request.json").read_bytes())
+        incomplete.append({"attempt": folder.name, "request": request, "reason": status["reason"]})
+    return {"manifest_sha256": MANIFEST, "attempts": rows, "incomplete": incomplete}
+
+
 def next_folder(root):
-    index = len(list(root.glob("attempt-*"))) + 1
+    index = len(attempts(root)) + 1
     path = root / f"attempt-{index:02}"
     if index > MAX_ATTEMPTS or path.exists():
         raise ValueError("attempt limit reached or missing records")
@@ -149,8 +174,7 @@ def main():
     if args.screen:
         screen_all(models, path)
     elif args.audit:
-        rows = [audit(models, f) for f in sorted(root.glob("attempt-*"))]
-        write_record(args.audit, {"manifest_sha256": MANIFEST, "attempts": rows})
+        write_record(args.audit, collect(models, root))
     else:
         import fcntl
 

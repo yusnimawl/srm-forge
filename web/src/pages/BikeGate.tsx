@@ -30,6 +30,10 @@ export function BikeGate({pairs}: {pairs: Gate}) {
     {section:{key:"cut",name:"Field cut"}, point:pair.field_cut, color:"#9bd88a"},
   ]
   const misses = rows.filter(r => r.point.shaft_w < pair.target_w)
+  const omega = 5304 * Math.PI / 30
+  const targets = rows.map(({point:p}) => (pair.target_w + p.iron_w + p.mechanical_w) / omega)
+  // Share a guide only when both independently calculated targets agree at display precision.
+  const guide = targets[0].toFixed(1) === targets[1].toFixed(1) ? targets[0] : undefined
   return <section aria-label="Bike base speed" className="rounded-xl border bg-card p-4">
     <h2 className="text-sm font-semibold">Bike base speed · 5,304 r/min
       <span className="ml-2 text-xs font-normal text-muted-foreground">85.22 mm stack · 12:1 gearing</span>
@@ -47,7 +51,7 @@ export function BikeGate({pairs}: {pairs: Gate}) {
             ? misses.map(r => r.section.name+" short by "+kw(pair.target_w-r.point.shaft_w)+" kW").join(" · ")
             : "Both designs reach the selected output within 50 W."}
         </p>
-        <TorqueChart rows={rows}/>
+        <TorqueChart rows={rows} target={guide}/>
         <p className="text-xs text-muted-foreground">Solid gold shows Open slot. Dashed green shows Field cut.
           Mean error measures the gap to required torque. RMS variation measures how uneven the torque is over 52 angles.</p>
       </div>

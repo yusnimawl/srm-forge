@@ -292,3 +292,70 @@ def test_publish_only_complete_pairs_preserves_the_previous_study_and_detects_ta
     with pytest.raises(ValueError, match="balance"):
         attach(dst, result)
     assert dst.read_bytes() == before
+
+
+def test_interrupted_attempt_consumes_budget_but_never_fabricates_power(tmp_path):
+    from examples.drive_lab.run_block_a import collect, next_folder
+
+    (tmp_path / "attempt-01-checked.npz").touch()
+    assert next_folder(tmp_path).name == "attempt-01"
+    f = next_folder(tmp_path)
+    f.mkdir()
+    request = {"key": "cut", "bus": 300, "control": {"target_w": 17750}}
+    gate.write_record(f / "request.json", request)
+    with pytest.raises(FileNotFoundError):
+        collect({}, tmp_path)
+    gate.write_record(f / "interrupted.json", {"reason": "interrupted", "finished": False})
+    result = collect({}, tmp_path)
+    assert result["attempts"] == []
+    assert result["incomplete"] == [{"attempt": "attempt-01", "request": request, "reason": "interrupted"}]
+    assert next_folder(tmp_path).name == "attempt-02"
+    gate.write_record(f / "loss.json", {})
+    with pytest.raises(ValueError):
+        collect({}, tmp_path)
+
+
+def test_published_strokes_reconcile_with_their_own_samples_and_commands():
+    import csv
+    import json
+    from collections import defaultdict
+
+    import numpy as np
+
+    from examples.drive_lab.gate_view import pairs
+    from examples.drive_lab.run_block_a import EVIDENCE, MAX_ATTEMPTS
+
+    report = json.loads((EVIDENCE / "results.json").read_bytes())
+    controls = json.loads((EVIDENCE / "controls.json").read_bytes())
+    spec = json.loads(gate.checked(EVIDENCE / "manifest.json", gate.MANIFEST))
+    samples = defaultdict(list)
+    with (EVIDENCE / "samples.csv").open() as stream:
+        for record in csv.DictReader(stream):
+            samples[record["attempt"]].append(record)
+
+    assert len(controls) + len(report["incomplete"]) <= MAX_ATTEMPTS
+    assert set(samples) == {r["attempt"] for r in report["attempts"]}
+    for request, row in zip(controls, report["attempts"], strict=True):
+        assert request == {"bus": row["bus_v"], "key": row["key"], "control": row["control"]}
+        case = spec["cases"][row["key"]]
+        raw = samples[row["attempt"]]
+        assert len(raw) == 52
+        assert row["reference_hash"] == case["reference_design_hash"]
+        torque = np.array([float(r["torque_nm"]) for r in raw])
+        angles = np.array([float(r["angle_rad"]) for r in raw])
+        amps = np.array([[float(r[f"i_{p}_a"]) for p in "ABCD"] for r in raw])
+        np.testing.assert_allclose(angles, np.arange(52) * math.pi / 156, atol=1e-12)
+        np.testing.assert_array_equal(torque, row["torque_nm"])
+        np.testing.assert_allclose(np.sqrt(np.mean(amps**2, axis=0)), row["sampled"]["rms_a"])
+        assert amps.max() <= row["control"]["cap_a"] + 1e-7
+        drag = sum(row["regions_w"].values()) + row["mechanical_w"]
+        assert row["shaft_w"][0] == pytest.approx(torque.mean() * 5304 * math.pi / 30 - drag)
+        for j, steps in enumerate((360, 720), 1):
+            dense = row[f"steps_{steps}"]
+            assert dense["valid"] and dense["periodic"] and not dense["beyond"]
+            assert dense["max_applied_v"] <= row["bus_v"] + 1e-5
+            assert dense["device_a"] <= 170 and dense["max_j_a_mm2"] <= 20
+            assert row["shaft_w"][j] == pytest.approx(dense["loop_w"] - drag)
+            assert dense["dc_w"] == pytest.approx(sum(a * a for a in dense["rms_a"]) * case["resistance_ohm"])
+        assert row["total_loss_w"] == pytest.approx(drag + row["steps_720"]["dc_w"])
+    assert {p["bus_v"] for p in pairs(report) if p["target_w"] == 30000} == {300, 355}
