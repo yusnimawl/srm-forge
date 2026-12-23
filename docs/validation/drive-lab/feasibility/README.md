@@ -1,6 +1,6 @@
 # Bike motor capability and transmission choice
 
-**[M01-r3 saved checks](m01-r3/README.md)** passed. The four frozen predictions await independent static field checks. Keep energized replay on hold.
+**[M01-r4 static comparisons](m01-r4/README.md)** passed all four reserved states from [r3](m01-r3/README.md). Angular interpolation still blocks energized replay.
 
 **[M01-r2 static review](m01-r2/README.md)** removed the uncommanded current at zero excitation. The low-current fit failed before blind validation. Switched power is still open.
 

@@ -1,0 +1,26 @@
+{
+  "reviewed": "126ad75dea196bf245d16f93e5d96000df175f8e",
+  "registration_commit": "3cbc1f3946b71d65fc3ff63dc3ba3a63cc5908a6",
+  "predictions": "454ee922524e5754a01d918f699a97a06cab56c75f303ecced06f5be343cbf44",
+  "pass": 4,
+  "miss": 0,
+  "unresolved": 0,
+  "unopened": 0,
+  "hold": "Angular interpolation blocks replay. Await owner review.",
+  "artifacts": {
+    "README.md": "ffee35176587a0b9fc1bcc312b8715cd42ffdc475f1db33446527b1d32afa8ed",
+    "angular.json": "b9388145299b563ad6f3243084c980f346e3276e47a41c872afb573f217b5d90",
+    "comparison.png": "47a1a1e0d5a519cb308e9d10c40153b4f66adaa941ef99d84c19bb259793eff5",
+    "critical-check.json": "8dddc0eee270debbf9a48797b03039c095b14b447a2ad44afe5aeb2ec7cbb0fd",
+    "critical.json": "709fcd288235b0eed32c617fc14e8eed39796380ccbdaf97660a236208888b18",
+    "extinction-check.json": "ba1c1efe43a1247559f76003bf4ce87c28464ae8a58620b74fb8765a7800aa43",
+    "extinction.json": "621e292225decabea32b3d4a0a3b667491e2abcc86be5816dea4aea88b729f57",
+    "ledger.json": "dd842c37e12324a5c4ee97973861b9c69dfd3c20cfd578e5762a9a12b1dde1c0",
+    "overlap-check.json": "a272742ced11c5326da9124d396fe49dc5818f7a51dd39ce7da02ccac56ee12d",
+    "overlap.json": "2d2d9b58a90c10986ab9e710094d8850e6d04af3f685abd0ff07e60747bc567e",
+    "results.csv": "27c675d6bb6b837fa121d4a34ff0f6e71941ae3890ba803a0840cded90038e15",
+    "status.json": "7e5e19ec04c86d3dcf048982bb61962343105a33b4b6608f6482a8d857493adf",
+    "turn_on-check.json": "1a200ff093baf291d0e226863d72b739e575cdc50349264ee5c31459ef768f80",
+    "turn_on.json": "0927ae5616a7a25cbba0471f69dd9be40c6a74c715ad518d2450d9fdcf71b253"
+  }
+}
