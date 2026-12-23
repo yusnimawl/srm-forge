@@ -115,9 +115,12 @@ For 18 → 14.3 the nominal 118.680 km/h setpoint comes from reversing 0.25 s of
 Both curves use linear interpolation of torque at 295 V. The [refined screen](../refined.csv)
 uses 77 speeds. The [sparse check](../coupled.csv) uses seven accepted speeds including the
 104-position repeat at 14,000 rpm. The new point stays separate to preserve the comparison.
-No coupled sample fills the 14,851–19,890 rpm interval. The two estimates share modeling assumptions.
+The original curves had no coupled point between 14,851 and 19,890 rpm. The two estimates share modeling assumptions.
 
-## Next experiment for review
+## Top-speed follow-up
+
+**[Completed at 18,961.8 rpm](../high-speed-phase/README.md).** The lowest adjusted estimate
+was 34.858 kW. The original test plan follows for reference.
 
 **Check H once at 18,961.8 rpm, 295 V.** This is 150 km/h in 14.3 high. It also tests the
 large unsampled interval above 14,851 rpm. Keep this winding, 52 positions, rank zero,

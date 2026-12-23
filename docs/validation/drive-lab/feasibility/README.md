@@ -1,5 +1,10 @@
 # Bike motor capability and transmission choice
 
+**[150 km/h and phase currents](high-speed-phase/README.md).** At 18,961.8 rpm and 295 V,
+Study H in 14.3 high cleared 30 kW by 4.858 kW after the upper cutting adjustment.
+Phase D carried 77.6 W more DC winding loss than the four-phase mean. Keep per-phase heat inputs.
+The steady point leaves the ten-second and continuous ratings open.
+
 **Latest recommendation · [Read the shift check](shift-check/README.md).** Prioritize 18 → 14.3.
 The 20 → 15 receiving point clears the adjusted power test, but 15 high exceeds 20,000 rpm
 at 150 km/h with 1% more wheel rpm. The [new results](shift-check/power.csv) and
