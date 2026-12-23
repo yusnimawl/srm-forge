@@ -1,11 +1,18 @@
 # Bike motor capability and transmission choice
 
-**Test the two-speed option next.** Study H at 6.9999 kg cleared 30 kW in the coupled
+**Latest recommendation · [Read the shift check](shift-check/README.md).** Prioritize 18 → 14.3.
+The 20 → 15 receiving point clears the adjusted power test, but 15 high exceeds 20,000 rpm
+at 150 km/h with 1% more wheel rpm. The [new results](shift-check/power.csv) and
+[gear comparison](shift-check/shifts.csv) supplement the original 14 attempts below.
+
+## Original screen and coupled checks
+
+Study H at 6.9999 kg cleared 30 kW in the coupled
 model at all three voltages at 14,851.2 rpm. At 295 V it cleared 32 kW at 19,890 rpm.
 No motor has demonstrated a ten-second rating. The lightest tested mass has only 0.1 g of nominal
 margin to 7 kg. Allow for real material, fill and stack tolerances before selecting hardware.
 
-**For the next design review, use 20∶1 low, 15∶1 high and a 112 km/h shift.**
+**The integer-ratio study proposed 20∶1 low, 15∶1 high and a 112 km/h shift.**
 It takes 0.06 s longer than the fastest two-speed screen and lands at a higher motor speed.
 Keep 18 → 14 as the alternative with more overspeed margin. The 15∶1 high gear has only 110 rpm
 of nominal headroom at 150 km/h. No ratio set is released for manufacture.
@@ -104,7 +111,7 @@ curve separate. Neither hardware ranking is secure from these two points.
 ## How many gears?
 
 The force graph compares the fastest screened ratios for each gear count. The [20 → 15 proposal](handover.csv)
-uses a smaller step to improve pull after shifting. Its receiving speed of 14,708 rpm still needs a coupled check.
+uses a smaller step to improve pull after shifting. The [follow-up](shift-check/README.md) checks the receiving speed of 14,708 rpm.
 
 The table uses the finer H map at 6.9999 kg. Every gearbox keeps its hardware across voltages.
 The objective is the shortest worst-case 50–150 time, including 0.25 s without drive per shift.
@@ -140,7 +147,7 @@ The three-speed optimum also comes within 4 rpm of the ceiling at its first shif
 The fastest two-speed screen loses 15% of pull across its 102 km/h shift before counting the
 zero-drive interval. The coupled H result at the receiving speed falls below 30 kW.
 **20 → 15 at 112 km/h** gives up about 0.06 s and predicts a 10% drop, from 1,130 to 1,013 N.
-It receives at 14,708 rpm. No coupled waveform was solved at exactly that speed.
+It receives at 14,708 rpm. The follow-up reports the coupled waveform checks at that speed.
 
 The proposed 20 → 15 combination in the refined H screen gives the following results.
 The 50 km/h coupled result above is 7% lower than the screen. All sprint times remain estimates.
@@ -163,10 +170,9 @@ speeds and 13.38 s for three. With 91% efficiency on the two-speed and 93% on th
 the two-speed takes 13.31 s against 13.69 s. At CdA 0.65 m² the two-speed needs 15.56 s.
 The [sensitivity table](fine-sensitivity.csv) includes 0.10 s shifts, lighter drag and heavier boxes.
 
-**Proposed next experiment.** Check the 20 → 15 receiving speed on H at 295 V and 14,708 rpm.
-Use the same winding, 170 A with ripple and 20 A/mm² RMS. Require all three accepted shaft
-estimates to exceed 30 kW, including the upper cutting-loss case. Stop after this point.
-A miss would favor a later shift with 19 → 15, or a different motor if top speed needs more margin.
+**Follow-up completed.** The [shift report](shift-check/README.md) checks H at 14,708 rpm and 295 V,
+including the upper cutting-loss case. It adds a fractional high gear and tests sensitivity to
+shift time and wheel speed. The original curves and the 14-attempt table stay unchanged.
 
 ## Touring and peak duty are separate
 
