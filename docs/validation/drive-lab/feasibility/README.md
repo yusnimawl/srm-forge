@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01 converter review](m01/README.md) · Switched power remains unresolved.** The local magnetic model failed during startup. The 34.858 kW below belongs to the archived ideal limiter.
+
 **[150 km/h and phase currents](high-speed-phase/README.md).** At 18,961.8 rpm and 295 V,
 Study H in 14.3 high cleared 30 kW by 4.858 kW after the upper cutting adjustment.
 Phase D carried 77.6 W more DC winding loss than the four-phase mean. Keep per-phase heat inputs.
