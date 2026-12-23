@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r2 static review](m01-r2/README.md)** removed the uncommanded current at zero excitation. The low-current fit failed before blind validation. Switched power is still open.
+
 **[M01 converter review](m01/README.md) · Switched power remains unresolved.** The local magnetic model failed during startup. The 34.858 kW below belongs to the archived ideal limiter.
 
 **[150 km/h and phase currents](high-speed-phase/README.md).** At 18,961.8 rpm and 295 V,
