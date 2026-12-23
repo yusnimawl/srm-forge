@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r3 saved checks](m01-r3/README.md)** passed. The four frozen predictions await independent static field checks. Keep energized replay on hold.
+
 **[M01-r2 static review](m01-r2/README.md)** removed the uncommanded current at zero excitation. The low-current fit failed before blind validation. Switched power is still open.
 
 **[M01 converter review](m01/README.md) · Switched power remains unresolved.** The local magnetic model failed during startup. The 34.858 kW below belongs to the archived ideal limiter.
