@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r6](m01-r6/README.md)** removed the spike on one matched current segment. Wider coverage remains open.
+
 **[M01-r5 matched currents](m01-r5/README.md)** confirm the angular torque spike and a separate current-response error. Both controls passed and four new comparisons missed.
 
 **[M01-r4 static comparisons](m01-r4/README.md)** passed all four reserved states from [r3](m01-r3/README.md). Angular interpolation still blocks energized replay.
