@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r19](m01-r19/README.md)** locates extinction within the step and finds a magnetic timing uncertainty larger than the numerical spread.
+
 **[M01-r18](m01-r18/README.md)** brackets the first phase B extinction and measures 21.65 mJ returned in the pilot.
 
 **[M01-r17](m01-r17/README.md)** finds that both angular spacings miss the same three displaced linkage checks.
