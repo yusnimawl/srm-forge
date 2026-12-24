@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r23](m01-r23/README.md)** reaches 225 µs on three grids with a 1.320 µs correction to first extinction.
+
 **[M01-r22](m01-r22/README.md)** passes thirteen new nonlinear checks from startup to the next duty update.
 
 **[M01-r21](m01-r21/README.md)** reduces the estimated late current correction to 0.177 A with two new calibration fields.
