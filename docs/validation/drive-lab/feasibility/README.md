@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r17](m01-r17/README.md)** finds that both angular spacings miss the same three displaced linkage checks.
+
 **[M01-r16](m01-r16/README.md)** rejects two fast nonlinear corrections on all 52 loaded states.
 
 **[M01-r15](m01-r15/README.md)** reports 11 passing static probes and a narrow linkage margin near 51 A.
