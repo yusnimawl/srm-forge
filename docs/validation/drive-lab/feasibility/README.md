@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r14](m01-r14/README.md)** checks the first 45 µs of conduction at three resolutions. Settled operation remains open.
+
 **[M01-r13](m01-r13/README.md)** passes twelve independent startup probes. Only the bounded first-pulse pilot is supported.
 
 **[M01-r12](m01-r12/README.md)** passes three turn-on checks with a zero-centered tangent model. New angles remain to test.
