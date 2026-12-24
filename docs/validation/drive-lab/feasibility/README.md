@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r15](m01-r15/README.md)** reports 11 passing static probes and a narrow linkage margin near 51 A.
+
 **[M01-r14](m01-r14/README.md)** checks the first 45 µs of conduction at three resolutions. Settled operation remains open.
 
 **[M01-r13](m01-r13/README.md)** passes twelve independent startup probes. Only the bounded first-pulse pilot is supported.
