@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r8](m01-r8/README.md)** rejects two sparse fits and independently reproduces the ideal-limiter baseline.
+
 **[M01-r7](m01-r7/README.md)** retains the full mesh after eight spatial comparisons.
 
 **[M01-r6](m01-r6/README.md)** removed the spike on one matched current segment. Wider coverage remains open.

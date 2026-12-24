@@ -1,0 +1,33 @@
+{
+  "id": "M01-r8",
+  "registration": {
+    "archived_outputs_checked": 11,
+    "fields": 0,
+    "parent": "73fbf8a7c27044d8f0a8dd8c43ee4b8956914ff4",
+    "peak_kib": 84296,
+    "private_files_checked": 6,
+    "python": "3.14.4",
+    "seconds": 1.26,
+    "versions": {
+      "gmsh": "4.15.2",
+      "ngsolve": "6.2.2608",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1"
+    }
+  },
+  "inputs": {
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf",
+    "m01-r2/registration.json": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52"
+  },
+  "artifacts": {
+    "README.md": "512b17fd36f58682d4009fe8937510f07583c954305611d97793afc18308cdca",
+    "coverage.csv": "ea4579759352c8feb2135601966dae9b570e4715e83bf039307bd6f153eb1cc1",
+    "receipt.json": "28a908a374f93d7d072732f16a217925da44ff8abb484322405c532a6bc95c1a",
+    "reference.json": "3a46020832825b42f8f3781fbfce3daf76cced0eb0b875d8ba96e6091b5555a5"
+  },
+  "code": {
+    "__init__.py": "f14b629a726bd51b59d20850c25fd790b556d23c039c21a3921ff4026f10857e",
+    "audit.py": "e2eede8415f61645f5589e5877de14dc3c86714b4924866d70c7d720cb631bce",
+    "plan.json": "dd0cfa76f97ff9b0b970c8e453a808baf790a5ffe143d0f5286c6b9061ff4752"
+  }
+}
