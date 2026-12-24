@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r18](m01-r18/README.md)** brackets the first phase B extinction and measures 21.65 mJ returned in the pilot.
+
 **[M01-r17](m01-r17/README.md)** finds that both angular spacings miss the same three displaced linkage checks.
 
 **[M01-r16](m01-r16/README.md)** rejects two fast nonlinear corrections on all 52 loaded states.
