@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r10](m01-r10/README.md)** found three misses in seven fresh comparisons. The local model cannot yet support switching.
+
 **[M01-r9](m01-r9/README.md)** passes four local regressions with 30 field modes. Angular reach and cost remain open.
 
 **[M01-r8](m01-r8/README.md)** rejects two sparse fits and independently reproduces the ideal-limiter baseline.
