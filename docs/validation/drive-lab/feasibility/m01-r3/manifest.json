@@ -1,0 +1,65 @@
+{
+  "id": "M01-r3",
+  "date": "2026-12-23 +07:00",
+  "status": "Awaiting owner review",
+  "saved_verdict": "pass",
+  "independent_validation": "unresolved",
+  "reviewed": "3277e9335ac9f846d32133a516f872eed4d6a0e2",
+  "candidate_commit": "2413fe07c8578a8ee6c1a32fd159b3d8ef21b170",
+  "reference": {
+    "code": {
+      "__init__.py": "11cd34a710534e9ebc7a1dbe06f8176e485699fcae3e4747fd5b1aaf5485b12c",
+      "model.py": "d3ef042dc6cf66494e33971eefc229cb97e180837792378b7e3c878661513909",
+      "plan.json": "3e09314e5392d46ee9daeb1e493c71b3849ee5799db93fa8af1f0e787e0c902c",
+      "reproduce.py": "7a871ed7a7cc17dc974fb7740918b21ad5293f53a5a76a1124475110c7a29780",
+      "run.py": "7b4f521953c67232f8f2df606432424b64e2c4dfbb5bb19d6b5b6e5ed78b2b91",
+      "validate.py": "ff81913d64d92207817f0d820e6f44c57fee72e49b169e5a9c8fce04fbfcbb3c"
+    },
+    "executable": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+    "manifest": "fc3f9f682c08e810a449631fa3fb7a1c64603869db2e9dfcecf620a58de404c2",
+    "numpy": "2.5.4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "reference": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "resources": {
+    "elapsed_s": 18.5602240950102,
+    "max_rss_kib": 49908,
+    "status": "pass",
+    "stop": "saved checks only"
+  },
+  "commands": [
+    "taskset -c 8-15 python -m examples.converter.r3.run register --root runs/m01-r3",
+    "taskset -c 8-15 python -m examples.converter.r3.run score --root runs/m01-r3",
+    "python -m examples.converter.saved_report"
+  ],
+  "environment": "Project virtual environment, service checkout in BASE, protected r3 checkpoint in HOLD. PYTHONPATH includes checkout and src. OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS all 1.",
+  "inputs": {
+    "m01-r2/README.md": "490224572466172d764b6ab741dfc640430bc1d8370057c689c2ea248aaff06f",
+    "m01-r2/calibration.csv": "85c572aed1cd5bedbdc8cda5ececbee750e7deafbbd3fab752125910209ddc95",
+    "m01-r2/checks.csv": "404fa28946ea3b74a0ed7ee81ce301e1d23554a72bfcee608c753896c6bbd75a",
+    "m01-r2/checks.png": "86137ac7aae105a336e7f4c6152a78dcbef4ca93643699ea5a761de5851d6174",
+    "m01-r2/identity.json": "7a4adabbdff370827ed44a4c4e0e2e061e6ad8a0f59b99a960432413c98e6d30",
+    "m01-r2/ledger.json": "ac401c206a82af73cd8bcd83b25e0aedf6ed94fcce84114739b7aa4797734f5e",
+    "m01-r2/r1-diagnosis.json": "5c189277d8ea535e6b5898eb85c2c12eb357407ab22f050cb36eb6855a881f7a",
+    "m01-r2/registration.json": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52",
+    "m01-r2/result.json": "171e28f492eb2738a007dd99d146978183983e70c1e9fb571832f87e69be7605",
+    "m01-r2/zero-r1.csv": "01e213ed05428620e1eec092e9028f6c601a6e1c2fca6f88c329c2b5b17faad0"
+  },
+  "test_sha256": "0da8b0c39a314bfbfe16170ecfe779343852c3f0a002880e7dfa7c5ab7eb411d",
+  "reporter_sha256": "7faab33f9be0bec0db5b2c608803ac6c6994c580207fc48459c6e57d24bc65ac",
+  "artifacts": {
+    "README.md": "5fd788703438bf03ed0aa85efe763a39723dec0c3deeee820e039dcc796f8aa7",
+    "boundaries.csv": "d951c72d51b605b629afa21b8565fd7985466d311eb3d183c169c6ba40134183",
+    "coefficients.json": "a6fd39a36b02ffe970db01903a504f008daaba4eb1a749d0b47bac047181f0cd",
+    "continuity.png": "4b0371402ae2e7bd008f81e604e6b11cd7a1c924f0d1143dd82af436391cf1f7",
+    "errors.csv": "787b4ceaa87e77a313fd4d68b873127a9e98fa1005a2e6dc95b7eef63eefc11e",
+    "freeze.json": "e88fd1daa40a674e463e000fc5d4de0ae547c4044201ce12213964c13e2f5371",
+    "limits.csv": "0d8a5297d525fd73cc44bb41c3f874d321f725da216242de22021aca294451d9",
+    "predictions.json": "454ee922524e5754a01d918f699a97a06cab56c75f303ecced06f5be343cbf44",
+    "register-status.json": "63528686961d77a609c12ac3926da91c9c63492c4880033f6aec0b89317025a8",
+    "reproduction.json": "29b6468e45bcf9314f8e35ff055fa55ee83658fbf368d5277236558ef6e98220",
+    "result.json": "73a5cab4417ab7c8da6bf23180d709c3bfed256c66f9928e83baf464b2896ec7",
+    "score-status.json": "3871343e72c781e82b3fa3ac36f03d0128cdc5acd92f97a1ab3c9e9c3f037f9b",
+    "segments.csv": "0a5f3a96282d61a46e427cbe56a88b5dc52c82cbb8dba682453b290e5c6ad04a"
+  }
+}

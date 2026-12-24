@@ -1,0 +1,48 @@
+{
+  "id": "M01-r14",
+  "registration": {
+    "attempts": [
+      200,
+      100,
+      50
+    ],
+    "commit": "0eb903600321ee7fff033ee100cee1fe5c0110f5",
+    "off": {
+      "100": {
+        "gate_edges": 0,
+        "steps": 5274,
+        "zero_equilibrium": "no forward path at zero"
+      },
+      "50": {
+        "gate_edges": 0,
+        "steps": 10548,
+        "zero_equilibrium": "no forward path at zero"
+      }
+    },
+    "peak_kib": 203032,
+    "plan": "4cc87645218fee3ae50e431214d38c2184fb45c90dbd91e07cf1d2924e81f37e",
+    "seconds": 2.473463124013506,
+    "stop": "first pulse limit"
+  },
+  "inputs": {
+    "m01-r12/manifest.json": "0055aa0dc272228cc0f23ee659d619dd10bb7bf2b0b61aa5f8905a823b397d36",
+    "m01-r13/manifest.json": "ab0334c4dee924a6c052e3926ae7020c1835ba05595fe9f87f4211bb36e73e82",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "README.md": "3f94cc15d036c6e336e40a2b2f052a97a6df8bbf0082cc1e05a1b73040c603bf",
+    "pulse.csv": "9910544cdff15a1600d312e5e6e73d762a575c419034e29a678236c61b4b264a",
+    "receipt.json": "b9b6f4e295a0c452ef575b6a4300072aec455d06a357fe32aff9ad711b5d5fd9",
+    "result-100.json": "1c1e25c5c3b1c66e27bf9626a4336cca9c0a5dd24bc9c1d9da6585b1a5475198",
+    "result-200.json": "3ba524325f4f6bf38bcd37e771efe138a0cc79210a37dcf9cfe0cdfbc4547e90",
+    "result-50.json": "e9975196e85e5d555f22b5dc0b2ee1c7a7396e6e794f77be6547cfd221b969c8"
+  },
+  "code": {
+    "__init__.py": "7754808335059533295d9cab0747b91eae541a340f4afd8da11b0a36e61f7f53",
+    "bridge.py": "9f4de65a9b428f58afe73a1d4a5e4918e869bb3ba7251cd81acc0dbab3bcfc03",
+    "gates.c": "9c0d0b1cb56c2b9b328e137892da962b44b19e298c2e283d6e0dffd5688ff7b8",
+    "plan.json": "4cc87645218fee3ae50e431214d38c2184fb45c90dbd91e07cf1d2924e81f37e",
+    "rebuild.py": "0da5d4eba1bc46ce4eb30c891e7c4c11bd03ba93c6e61f11894aeef4fe3212b6",
+    "run.py": "cb2b7f9a94a073531c7e59aa25c4fd03d329a80fd9a218d70e7ac6e7f3b5664c"
+  }
+}

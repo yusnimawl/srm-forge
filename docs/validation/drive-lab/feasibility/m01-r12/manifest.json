@@ -1,0 +1,44 @@
+{
+  "id": "M01-r12",
+  "registration": {
+    "attempts": 11,
+    "commit": "f6b8da746a3c53e618059de5db949b38e302a549",
+    "field_s": 41.25820969301276,
+    "peak_kib": 709980,
+    "plan": "5fe0e43d8f5f42c14dcc762cc7116a6a0268bde2f7e62732d7c0af1016ff40a9",
+    "stop": "completed"
+  },
+  "inputs": {
+    "m01-r2/registration.json": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52",
+    "m01-r4/turn_on.json": "0927ae5616a7a25cbba0471f69dd9be40c6a74c715ad518d2450d9fdcf71b253",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "README.md": "6c1ed2856602200a49a3c8cc32ec2f07524da269dfb24917c2088b9dd372417f",
+    "bounds.csv": "a65519eea8e411a7e939e7c9a0e626f3d38198521e9324ace83e302ab8a1d546",
+    "ledger.json": "fa902ca3f5cf74f0d7d436661be3a7f3201ccb32d53d0fc6221ebdd48a2f84c0",
+    "receipt.json": "3485774b965da7c8feac76458c9375705c2193dd415e35f82c7e5f48224782c1",
+    "status.json": "3485774b965da7c8feac76458c9375705c2193dd415e35f82c7e5f48224782c1",
+    "turn-on.csv": "d3ed3e1d89aa604d9ce08a4a38c8e838af921f89adc3ff0a11af752aba793a8b",
+    "zero-20.json": "e8036da59948625ff1291b070b43c49887da666a93ee342876ecd1b03e4f9a5d",
+    "zero-23.json": "70ee95492034f6df4ed82be461b07672555189d4ceee38512946da649661084e",
+    "zero-26.json": "5ebf345137344f1efd7834708bfbb41434ff9863dbb852b7173fda331000a527",
+    "zero-29.json": "71c88e6064e83e70a7c746d0612cd0af0c3759bd7abc5eb64359000159bd629a",
+    "zero-32.json": "65a01999273eb7e80a744f7cda467dd72964a9bf3c1321985768ad4853785e73",
+    "zero-35.json": "3e6e8bac7e43c9b44004362b4aa38b8bd046ad0921157c3fcc65f8fc2e0caed2",
+    "zero-38.json": "edbb5bcb22f2704a6e5ed52b5b8fca71eb4ab2abe9ae868cf1ca199c963e76dc",
+    "zero-42.json": "c0fc6f1514863dfea6a10fb0dee17d40246d75ce9341fdf99aeb423680eaca62",
+    "zero-46.json": "7971c134b28e9c0444f6384d7871cf62a35482c3bc49ef15cfe6cab921545f86",
+    "zero-50.json": "54f2f3d7fd55114c940875dd76ba0b3bf4ff3c3bdd26bd4160c4262ca9d51613",
+    "zero-54.json": "a59664b9dfd2296126f8abe56e6b0e12d6c439aed4fc1b667878476dc8f29994"
+  },
+  "code": {
+    "README.md": "aced7e53e344ebee1279e81ea49493759fde839388de7739ed84a7ee027600d0",
+    "__init__.py": "87dfc95cc453f94868a589b054238eebf8d71978642734b08882c2124a125edd",
+    "patch.py": "ed92fc7dd963ee5a7ba5329e0131f658b0217b8d04d21a2e6274c71b4a1102ba",
+    "plan.json": "5fe0e43d8f5f42c14dcc762cc7116a6a0268bde2f7e62732d7c0af1016ff40a9",
+    "plan.py": "1118513bf6fb0c0ae00fac1c51a73bd61c7394c8bbd7ff0cde8c295910285e4a",
+    "rebuild.py": "15971904a4d30e45bcd3a5c7d7bb2def2bca9598b8552c9f95252452b00ede06",
+    "run.py": "71b0fcae725def9fcc5d198086d07052daf8970846f4cf3dde8b47e4ef7fec23"
+  }
+}

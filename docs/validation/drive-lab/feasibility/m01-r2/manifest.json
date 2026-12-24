@@ -1,0 +1,41 @@
+{
+  "id": "M01-r2",
+  "date": "2026-12-23 +07:00",
+  "reviewed": "dfcebbc4ba7a19a848669ce612a205816ef2ff21",
+  "registration_and_evaluator": "a5520e8df6692dc65f6e66b035de0cb2f5ae7902",
+  "status": "Awaiting owner review",
+  "technical_verdict": "miss",
+  "failure": "ValueError: nonpositive saturation energy",
+  "failed_input": "turn_on-0",
+  "blind_fe": 0,
+  "blind_verdict": "unresolved",
+  "control_replay": false,
+  "code_sha256": {
+    "static_report.py": "368e6d0968f0838cff5ac329c3824a12729b61499f8b255867f16ead5d8e3d89",
+    "test_m01_static_r2.py": "281318e7088a4ab2e67aa55701da3b347ee6d85bd69e856bdace94a1a4bca13f"
+  },
+  "command": "taskset -c 8-15 python -m examples.converter.r2.run --archive runs/m01-r1 --root runs/m01-r2",
+  "environment": "Project virtual environment. BASE points to original checkout. OUT points to runs/h-18961p8-phase. HOLD is the protected r2 checkpoint. OMP, OpenBLAS and MKL thread counts 1. Python executable and module hashes in identity.json.",
+  "resources": {
+    "states": 8,
+    "attempt_limit": 12,
+    "field_s": 105.49259704002179,
+    "field_limit_s": 900,
+    "wall_s": 111.11,
+    "max_process_kib": 615756,
+    "exit": 1
+  },
+  "origin": "The campaign stopped during freeze. The saved-data reporter reproduced the first three predictions with unchanged code and stopped at the same exception. No blind fields were requested.",
+  "artifacts": {
+    "README.md": "490224572466172d764b6ab741dfc640430bc1d8370057c689c2ea248aaff06f",
+    "calibration.csv": "85c572aed1cd5bedbdc8cda5ececbee750e7deafbbd3fab752125910209ddc95",
+    "checks.csv": "404fa28946ea3b74a0ed7ee81ce301e1d23554a72bfcee608c753896c6bbd75a",
+    "checks.png": "86137ac7aae105a336e7f4c6152a78dcbef4ca93643699ea5a761de5851d6174",
+    "identity.json": "7a4adabbdff370827ed44a4c4e0e2e061e6ad8a0f59b99a960432413c98e6d30",
+    "ledger.json": "ac401c206a82af73cd8bcd83b25e0aedf6ed94fcce84114739b7aa4797734f5e",
+    "r1-diagnosis.json": "5c189277d8ea535e6b5898eb85c2c12eb357407ab22f050cb36eb6855a881f7a",
+    "registration.json": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52",
+    "result.json": "171e28f492eb2738a007dd99d146978183983e70c1e9fb571832f87e69be7605",
+    "zero-r1.csv": "01e213ed05428620e1eec092e9028f6c601a6e1c2fca6f88c329c2b5b17faad0"
+  }
+}

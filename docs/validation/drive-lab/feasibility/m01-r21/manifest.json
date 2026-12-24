@@ -1,0 +1,32 @@
+{
+  "id": "M01-r21",
+  "registration": {
+    "commit": "759789769b4153a2e63891804e0040a1bcc966f6",
+    "peak_kib": 661220,
+    "plan": "04fcb122f2ff28251b92af4c67189e26323c8c5ff34546a2265e153bd7b9c8b6"
+  },
+  "inputs": {
+    "m01-r19/manifest.json": "c38628694c8d1a81671c7d3d81fddcd3d230b40bc163ddcb860334ac47544b25",
+    "m01-r20/manifest.json": "377b92fa336e10ccb5b98edcb84e7dd43afd93cff136c19e531c222a9af917e3",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "README.md": "8a0eefba1243e2a56ce439a9c43d0cc85eb5f99e2a655df0b3fc3331efba3109",
+    "ledger.json": "c0a28c50f30080cb5799546777149cc32296525def3a37b5bc466db78b79fda5",
+    "placement.csv": "523f6169b1fbf261f2ed885fbf9d94b45e01d7654d56771af9c87230eb42f3ea",
+    "receipt.json": "514e6a3966fc4cc614246051402f6f222b63fdcc475afe165ea4d90ef57dcecb",
+    "shift-216-check.json": "469279f6c10a812614a456df44413fa28c4be4fc9ce47749523a2e2da9bfdcaa",
+    "shift-216.json": "b2333ebafe1cd8673ad4f46d0ecc2dbe1b3edd5f2fd5c66ec93b9bf0e550b6af",
+    "shift-225-check.json": "146f6bd07931b69cb1d81aaab3a55443bd13a2831dda0789e8e9ffd429f5d305",
+    "shift-225.json": "25e7f93fbaade933f1324e5d537ce98c59951957e5b028a0832b1dd5d212725e",
+    "status.json": "c1abcb2e09fd09edded20674a30e843b3345ddab7f8d3e2036db3e4c1f950843"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "plan.json": "04fcb122f2ff28251b92af4c67189e26323c8c5ff34546a2265e153bd7b9c8b6",
+    "plan.py": "5ab81f74fc52181ba3619cc22f48b0804b77d3d2e23dc655f871b53e561cfe71",
+    "rebuild.py": "7397f02d3b3bcfce0ab44cc3993b06e000503bef542846e85cddefc59cd62371",
+    "run.py": "7fd44430059603c5b5d19b8b569f58e6f84761fd75762943186e9457d9292d35",
+    "static_batch.py": "66c988eb867f3865cb511ecf17ad14d29c08455b2720002df2e81e631b8e5e7c"
+  }
+}

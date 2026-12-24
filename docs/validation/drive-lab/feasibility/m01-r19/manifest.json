@@ -1,0 +1,49 @@
+{
+  "id": "M01-r19",
+  "registration": {
+    "commit": "2955f7e6da2e823eb5adcce7c568e7a10b6cd377",
+    "peak_kib": 708112,
+    "plan": "442a5ca07799f03675b474011d26d026bff1abece4da6251afb33f05f9c5bdb5"
+  },
+  "inputs": {
+    "m01-r15/manifest.json": "39cbcbb00ffc056feb8c563d3c4970436ba6415c0722f948813cc308f7272f41",
+    "m01-r16/manifest.json": "305584db1a3da140b35abb64e6f181ad68414e24ddc76e6dafe2afe5187bcf99",
+    "m01-r18/manifest.json": "45a27ecbb9d642028f444c43c9d119d745f282ea646d7bfffc0f501533fa5ecd",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "README.md": "7d94fb29e08750d818d7cb73e58bd8d2bb18298771565002705f41fc720c4cb7",
+    "checks.csv": "0b900e2e537fb34e0997aec1316a32f92941e6e9d8bed9a663f2b083cf304d99",
+    "events.csv": "438df9ce0d8bcce17ef4882d9e0c6a8331352a5e3c02bf40803f63542c6547e1",
+    "future-189-check.json": "a42b793beaac9bfe4136fa9391952b553d657728a8c7b6966103a3a4e8167c98",
+    "future-189.json": "3fdd302a5b53582f380e08d380203977e98983366e76b89fc43a1210397c9608",
+    "future-198-check.json": "2d727ed1ec772e930f6244a789431e0869066842c12dfaeedbff2e3f1921d07c",
+    "future-198.json": "ad1257693b0581f9d67fab3f56a6c91b35a13ad53ed3a121e09c4cf5a75f4f7f",
+    "future-207-check.json": "25d01b3d5a978c109142018dbef352b12c0793c055111c69c746c957f79d8994",
+    "future-207.json": "edbe6f060accf3b9cdeec5726a9d0fef6e0c9eb02ab887a34dd004aaddb23aec",
+    "future-216-check.json": "ab0862cd935b74bf2cc268d3da4e8bfbd7e02ae584ec474e15ba015564fa40cf",
+    "future-216.json": "81b8b0ef62f6d51d67deb8c115f6b2be620d85f5d2f7f87fd65597a32483e98c",
+    "future-225-check.json": "5867fb9edb06b1aabcb199cb9b2ca2b9a487e351d1b7cbefba36e12b283ab319",
+    "future-225.json": "881131eab078d2fd15a2349a8c96dd615f38b2af0be1da331b62e2bb494e0974",
+    "ledger.json": "3f1c046da3a30bc1efc73d88f4fe45907f774eefbe15fe6437ba244015b414ee",
+    "pilot-125200-check.json": "9cab855c7a16594107ca1c71618c52b95de4ee4aea47338f4cba7cc3964c8154",
+    "pilot-125200.json": "1ae7ea837315afe2a4555bbd759fb4f7eaf01eae1e967c8c1ec180c35a8c1ebd",
+    "pilot-170400-check.json": "3260a9fd9bdbd8ba396e56b4fb3ddc8dcfdda671db3f811497f34b55eeefc820",
+    "pilot-170400.json": "7dcd9a0e96e2b9c9fe26ce46d1d5d4ef4ccff307a08be80a355898f38ff7cd3b",
+    "pilot-170450-check.json": "95c084248598749adb326ca55ab46cf036f68d02f9755666bcc3e45b693d76a3",
+    "pilot-170450.json": "a997553ad195db368551758a2e72967fe4b951060130b04033bb9c9e76d95d10",
+    "pilot-180600-check.json": "b0c48992cc65d3dcfa25690a794b17278b0b158cd102994a5fc8aeec64b36da6",
+    "pilot-180600.json": "f31d66a36273fe629555c0934963549a053fd8600aa086ded1f76c86e191ee7f",
+    "receipt.json": "36f09a88708317df5be514cdaf92db155f60975ca8d1a03da9c926b966d1f838",
+    "status.json": "a8c8905be632152ae8a112ab9eda6dbe0611db87289afdd6f035721c8bde0aa3"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "event.py": "97981bdad66420b9f2e07b646d56008847b500ead625bd119eccb6d53e6bd82f",
+    "plan.json": "442a5ca07799f03675b474011d26d026bff1abece4da6251afb33f05f9c5bdb5",
+    "plan.py": "10a60032edbf027cc4c61f5b9971b8835bd93ef19b8f52d7e319b78b0da4f3f5",
+    "rebuild.py": "f38601cf3a89d47d2bab20427851029f13dc83525e8bf837c077ce4babbd6f37",
+    "run.py": "1ef9a4661a961ab843cfbc4bc0bb558b26015b44e3e212c39c787d5c4c34f580",
+    "static_batch.py": "66c988eb867f3865cb511ecf17ad14d29c08455b2720002df2e81e631b8e5e7c"
+  }
+}

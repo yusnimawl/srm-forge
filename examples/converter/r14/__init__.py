@@ -1,0 +1,1 @@
+"""First-pulse pilot only."""

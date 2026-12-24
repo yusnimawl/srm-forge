@@ -1,0 +1,15 @@
+{
+  "min_uh": 538.5980390680221,
+  "100": {
+    "steps": 5274,
+    "min_blocked_residual_wb": 2.9700000000000004e-05,
+    "max_abs_flux_wb": 0.0,
+    "max_abs_nm": 0.0
+  },
+  "50": {
+    "steps": 10548,
+    "min_blocked_residual_wb": 1.4850000000000002e-05,
+    "max_abs_flux_wb": 0.0,
+    "max_abs_nm": 0.0
+  }
+}

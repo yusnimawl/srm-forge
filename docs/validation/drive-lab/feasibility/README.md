@@ -1,5 +1,49 @@
 # Bike motor capability and transmission choice
 
+**[M01-r23](m01-r23/README.md)** reaches 225 µs on three grids with a 1.320 µs correction to first extinction.
+
+**[M01-r22](m01-r22/README.md)** passes thirteen new nonlinear checks from startup to the next duty update.
+
+**[M01-r21](m01-r21/README.md)** reduces the estimated late current correction to 0.177 A with two new calibration fields.
+
+**[M01-r20](m01-r20/README.md)** passes 12 coupled interpolation checks but finds two later forecasts outside the current radius.
+
+**[M01-r19](m01-r19/README.md)** locates extinction within the step and finds a magnetic timing uncertainty larger than the numerical spread.
+
+**[M01-r18](m01-r18/README.md)** brackets the first phase B extinction and measures 21.65 mJ returned in the pilot.
+
+**[M01-r17](m01-r17/README.md)** finds that both angular spacings miss the same three displaced linkage checks.
+
+**[M01-r16](m01-r16/README.md)** rejects two fast nonlinear corrections on all 52 loaded states.
+
+**[M01-r15](m01-r15/README.md)** reports 11 passing static probes and a narrow linkage margin near 51 A.
+
+**[M01-r14](m01-r14/README.md)** checks the first 45 µs of conduction at three resolutions. Settled operation remains open.
+
+**[M01-r13](m01-r13/README.md)** passes twelve independent startup probes. Only the bounded first-pulse pilot is supported.
+
+**[M01-r12](m01-r12/README.md)** passes three turn-on checks with a zero-centered tangent model. New angles remain to test.
+
+**[M01-r11](m01-r11/README.md)** finds a fast local fit with two current misses. Startup coverage remains open.
+
+**[M01-r10](m01-r10/README.md)** found three misses in seven fresh comparisons. The local model cannot yet support switching.
+
+**[M01-r9](m01-r9/README.md)** passes four local regressions with 30 field modes. Angular reach and cost remain open.
+
+**[M01-r8](m01-r8/README.md)** rejects two sparse fits and independently reproduces the ideal-limiter baseline.
+
+**[M01-r7](m01-r7/README.md)** retains the full mesh after eight spatial comparisons.
+
+**[M01-r6](m01-r6/README.md)** removed the spike on one matched current segment. Wider coverage remains open.
+
+**[M01-r5 matched currents](m01-r5/README.md)** confirm the angular torque spike and a separate current-response error. Both controls passed and four new comparisons missed.
+
+**[M01-r4 static comparisons](m01-r4/README.md)** passed all four reserved states from [r3](m01-r3/README.md). Angular interpolation still blocks energized replay.
+
+**[M01-r2 static review](m01-r2/README.md)** removed the uncommanded current at zero excitation. The low-current fit failed before blind validation. Switched power is still open.
+
+**[M01 converter review](m01/README.md) · Switched power remains unresolved.** The local magnetic model failed during startup. The 34.858 kW below belongs to the archived ideal limiter.
+
 **[150 km/h and phase currents](high-speed-phase/README.md).** At 18,961.8 rpm and 295 V,
 Study H in 14.3 high cleared 30 kW by 4.858 kW after the upper cutting adjustment.
 Phase D carried 77.6 W more DC winding loss than the four-phase mean. Keep per-phase heat inputs.

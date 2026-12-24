@@ -1,0 +1,147 @@
+{
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "python_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+  "source": {
+    "field.py": "171b74cd2376a52117b39efeed6ad1ffb17c8ebc2d3af5b12a682d8acec212bb",
+    "m01.py": "9bf6b7878078efc7d2a1c8c000a1a7b772eb36586f0a3e76c6e57ac4a10b0f9d",
+    "r2/__init__.py": "852ff1de9584c12e82a682fdab3500d8f83e3aee1ba13069aa6e025fe9c7e743",
+    "r2/checks.py": "da722e33e568346b04f1d2a2c9703498a46cf5afbddb5a46bacd468b8cb571be",
+    "r2/diagnose.py": "131dd58427c69598aeab1305977da0639fe275ef3feadd9189752305cf397a95",
+    "r2/model.py": "a68cc4b6f4389f16b018fd53a53cea0b757245f74a4572e480d96d5f432b8bc5",
+    "r2/plan.json": "4161e80ff9b005d7f2f2620bb4efa2305793bd2612400b10199b348ed9c3a1c1",
+    "r2/run.py": "6cd1658fb3694778f66327c5ddef6a53f79d3634efdb21354b6970b8a7106b01"
+  },
+  "versions": {
+    "numpy": "2.5.4",
+    "ngsolve": "6.2.2608",
+    "gmsh": "4.15.2",
+    "scipy": "1.18.1"
+  },
+  "plan": {
+    "id": "M01-r2",
+    "reviewed": "dfcebbc4ba7a19a848669ce612a205816ef2ff21",
+    "model": "convex-saturation-local-v1",
+    "motor": "7a2c586a1c28c54a",
+    "rpm": 18961.8,
+    "loaded_v": 295,
+    "reference_hz": 20000,
+    "pitch_ticks": 208,
+    "budget_s": 900,
+    "max_states": 12,
+    "limits": {
+      "flux_wb_turn": 0.001,
+      "torque_equivalent_w": 250,
+      "min_eigen_uh": 1,
+      "symmetry_h": 1e-11,
+      "gradient_wb_turn": 1e-07,
+      "jacobian_error_h": 1e-07,
+      "derivative_nm": 1e-05,
+      "off_flux_wb_turn": 1e-12,
+      "off_nm": 1e-10,
+      "off_current_a": 1e-09,
+      "off_return_j": 1e-10
+    },
+    "reuse": "All 52 loaded r1 archive angles and currents are calibration. The three r1 FE probes are regression only.",
+    "columns": [
+      "family",
+      "tick",
+      "calibration A",
+      "calibration B",
+      "blind test"
+    ],
+    "samples": [
+      [
+        "turn_on",
+        42,
+        [
+          0,
+          0.6,
+          6,
+          11
+        ],
+        [
+          0,
+          1,
+          9,
+          17
+        ],
+        [
+          0,
+          0.8,
+          7.5,
+          14
+        ]
+      ],
+      [
+        "overlap",
+        35,
+        [
+          29,
+          50,
+          65,
+          0
+        ],
+        [
+          32,
+          53,
+          65.5,
+          0
+        ],
+        [
+          31,
+          52,
+          65.25,
+          0.25
+        ]
+      ],
+      [
+        "extinction",
+        131,
+        [
+          12.4,
+          0,
+          81,
+          17
+        ],
+        [
+          12.4,
+          0,
+          85,
+          17
+        ],
+        [
+          12.4,
+          0.25,
+          83.5,
+          17
+        ]
+      ],
+      [
+        "critical",
+        36,
+        [
+          38.8,
+          55,
+          67.2,
+          0
+        ],
+        [
+          38.8,
+          63,
+          67.2,
+          0
+        ],
+        [
+          38.8,
+          56.13841807909604,
+          67.2,
+          0
+        ]
+      ]
+    ],
+    "sequence": "Verify off-state and loaded anchors. Calibrate four same-angle pairs. Freeze predictions. Check r1 regressions as a group, then test each blind state in listed order. Stop on first failed gate or exhausted budget. No automatic retries.",
+    "scope": "Static samples and all-off invariance only. No energized replay. Angles in ticks from alignment, currents in phase A through D order, amperes."
+  },
+  "r1_manifest": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf",
+  "engine_base": "dfcebbc4ba7a19a848669ce612a205816ef2ff21"
+}

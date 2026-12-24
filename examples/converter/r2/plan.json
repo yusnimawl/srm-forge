@@ -1,0 +1,23 @@
+{
+  "id": "M01-r2",
+  "reviewed": "dfcebbc4ba7a19a848669ce612a205816ef2ff21",
+  "model": "convex-saturation-local-v1",
+  "motor": "7a2c586a1c28c54a",
+  "rpm": 18961.8, "loaded_v": 295, "reference_hz": 20000,
+  "pitch_ticks": 208, "budget_s": 900, "max_states": 12,
+  "limits": {
+    "flux_wb_turn": 0.001, "torque_equivalent_w": 250, "min_eigen_uh": 1,
+    "symmetry_h": 1e-11, "gradient_wb_turn": 1e-7, "jacobian_error_h": 1e-7, "derivative_nm": 1e-5,
+    "off_flux_wb_turn": 1e-12, "off_nm": 1e-10, "off_current_a": 1e-9, "off_return_j": 1e-10
+  },
+  "reuse": "All 52 loaded r1 archive angles and currents are calibration. The three r1 FE probes are regression only.",
+  "columns": ["family", "tick", "calibration A", "calibration B", "blind test"],
+  "samples": [
+    ["turn_on",42,[0,0.6,6,11],[0,1,9,17],[0,0.8,7.5,14]],
+    ["overlap",35,[29,50,65,0],[32,53,65.5,0],[31,52,65.25,0.25]],
+    ["extinction",131,[12.4,0,81,17],[12.4,0,85,17],[12.4,0.25,83.5,17]],
+    ["critical",36,[38.8,55,67.2,0],[38.8,63,67.2,0],[38.8,56.13841807909604,67.2,0]]
+  ],
+  "sequence": "Verify off-state and loaded anchors. Calibrate four same-angle pairs. Freeze predictions. Check r1 regressions as a group, then test each blind state in listed order. Stop on first failed gate or exhausted budget. No automatic retries.",
+  "scope": "Static samples and all-off invariance only. No energized replay. Angles in ticks from alignment, currents in phase A through D order, amperes."
+}
