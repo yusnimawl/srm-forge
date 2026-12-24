@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r16](m01-r16/README.md)** rejects two fast nonlinear corrections on all 52 loaded states.
+
 **[M01-r15](m01-r15/README.md)** reports 11 passing static probes and a narrow linkage margin near 51 A.
 
 **[M01-r14](m01-r14/README.md)** checks the first 45 µs of conduction at three resolutions. Settled operation remains open.
