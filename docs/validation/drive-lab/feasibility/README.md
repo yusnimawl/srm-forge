@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r21](m01-r21/README.md)** reduces the estimated late current correction to 0.177 A with two new calibration fields.
+
 **[M01-r20](m01-r20/README.md)** passes 12 coupled interpolation checks but finds two later forecasts outside the current radius.
 
 **[M01-r19](m01-r19/README.md)** locates extinction within the step and finds a magnetic timing uncertainty larger than the numerical spread.
