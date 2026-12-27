@@ -65,6 +65,17 @@ def worker(module, pipe, hold, commit):
 
     ctx = setup(PLAN)
     solver = ctx[2]
+    if "cholesky" in PLAN:
+        from importlib.metadata import version
+
+        from .r26 import cholesky
+
+        require(
+            PLAN["cholesky"]
+            == {"cvxopt": version("cvxopt"), "source": sha(Path(cholesky.__file__))},
+            "alternate factorization",
+        )
+        solver = cholesky.adapter()
 
     class Capture:
         def solve(self, *args, **kwargs):
