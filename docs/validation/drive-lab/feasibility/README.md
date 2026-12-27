@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r31](m01-r31/README.md)** adds 74 direct fields across eleven more carrier periods. Sampled torque was −0.58 to 10.17 N·m during startup.
+
 **[M01-r30](m01-r30/README.md)** finds 108.10 ns delay on the coarse grid. The 100 and 50 ns grids pass timing through 275 µs.
 
 **[M01-r29](m01-r29/README.md)** passes nine displaced field checks through D freewheeling. Next check the dense time steps.
