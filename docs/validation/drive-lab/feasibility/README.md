@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r29](m01-r29/README.md)** passes nine displaced field checks through D freewheeling. Next check the dense time steps.
+
 **[M01-r28](m01-r28/README.md)** places nine coupled fields through D freewheeling. Interpolation and settled output remain open.
 
 **[M01-r27](m01-r27/README.md)** recovers all five known conduction states from prescribed flux. The first fractional duty remains open.
