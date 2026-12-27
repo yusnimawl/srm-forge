@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r38](m01-r38/README.md)** finds no direct or nearest symmetry pass on 72 states. Retain separate path support.
+
 **[M01-r37](m01-r37/README.md)** crosses 1,144.1 µs in direct fields. None of 72 comparable states fits the preceding pitch’s current guard.
 
 **[M01-r36](m01-r36/README.md)** reaches 825 µs on three grids. The 50 ns run matches all 44 coarse ADC codes.
