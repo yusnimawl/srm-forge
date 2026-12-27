@@ -33,3 +33,13 @@ def test_new_center():
     assert len(list(plan.vectors(m, j))) == 8
     with pytest.raises(ValueError, match="no test dispatch"):
         authorize(plan, {}, None)
+
+
+def test_two_probes_per_corrected_cell():
+    from examples.converter.r35.rebuild import checks
+
+    data = list(checks())
+    assert len(data) == 8
+    for left, right in zip(data[::2], data[1::2], strict=True):
+        for key in ("chord_low_nm", "chord_high_nm"):
+            assert left[key] == right[key]

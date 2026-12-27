@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r35](m01-r35/README.md)** passes eight independent checks after a local D turn-on correction. The replay guard remains 1.27 A.
+
 **[M01-r34](m01-r34/README.md)** checks the rejected D turn-on and six coarse extrema against direct fields. All nine samples passed.
 
 **[M01-r33](m01-r33/README.md)** rejects the 100 ns proposal at 628.1 µs. The coarse replay also misses timing.
