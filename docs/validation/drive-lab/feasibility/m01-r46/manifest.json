@@ -1,0 +1,30 @@
+{
+  "id": "M01-r46",
+  "parent": "758583521ed298ecc338d16e61f61bcb56d51adf",
+  "mode": "saved data only",
+  "inputs": {
+    "m01-r8/manifest.json": "4acbcaefecf1198520bf5b6dee4c6863e2c6383d53ba8447db4dcf790a76b700",
+    "m01-r31/manifest.json": "a0e0ac5c6c4b618b542acf75d34ecb804747791926210a879c80b261bb417201",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480",
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r41/manifest.json": "61f53841a2d49d144795e29243cd0b36eb90e5c124d6fb1a67ad725936feb9a5",
+    "m01-r44/manifest.json": "2fef65fd01695045925dcecd2a6256f34a5b252744eae1d058a25d49ccbdb2e5",
+    "m01-r45/manifest.json": "f42480cd0f3273bd350d3e23fccd2bff67e839acd52c3b40cd83a297baffa94b"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rebuild.py": "58e7e2d9053a4a643b6f74b87c16360ff9b7eabe1e0a59fb51b069c69b454dfd",
+    "kernel.py": "6589a04d01b08be6754cb113d6a5db2af1af734a9da31408a66d0e6e61775669",
+    "cost.py": "638031e8e4f64f280c6e32b109bc37719f85bb01b19897052aa33165a0b0454a"
+  },
+  "artifacts": {
+    "smooth-scores.csv": "e860ae71bca44b94ad7140baba7000535fcb2ec5f02c078309398e3b669a0f6e",
+    "fields.csv": "2356ba2d0c9c699da2d594b77693619479c23706e1814419a9448b3e8fc4d75d",
+    "scores.csv": "c84e3cc2b1f24f1447eb6fc6a8f1131abb10ab82e8c8c65af3ceaa674eaa96d5",
+    "README.md": "46c6e2b17e5ace79d1f7dc3b2b4d03c54cfaa16b0cb3b5ebed49c2282460934e",
+    "smooth-fit.png": "ac7f2d8ac794ba30dca72535cae4b3238627160f5ecdf4bcd2e682d2a81a2797",
+    "cost.csv": "e971b67ea09e2f0a7583a6ca10f879558e7e614abe6250e7010cc2bc8edcde00",
+    "smooth-fields.csv": "ec1efffdc462676b35fb75dfd0629938ab66e017f10b93b31998a4ed490ab6c0",
+    "fit.png": "d501bc27ae3257c41c00035f38dc8232fc06311455cf01cc5afc17d790919ed5"
+  }
+}
