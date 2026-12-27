@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r39](m01-r39/README.md)** passes both predictions on all 75 fresh fields. The straight current segments reduced the worst errors.
+
 **[M01-r38](m01-r38/README.md)** finds no direct or nearest symmetry pass on 72 states. Retain separate path support.
 
 **[M01-r37](m01-r37/README.md)** crosses 1,144.1 µs in direct fields. None of 72 comparable states fits the preceding pitch’s current guard.
