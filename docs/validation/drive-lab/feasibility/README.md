@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r36](m01-r36/README.md)** reaches 825 µs on three grids. The 50 ns run matches all 44 coarse ADC codes.
+
 **[M01-r35](m01-r35/README.md)** passes eight independent checks after a local D turn-on correction. The replay guard remains 1.27 A.
 
 **[M01-r34](m01-r34/README.md)** checks the rejected D turn-on and six coarse extrema against direct fields. All nine samples passed.
