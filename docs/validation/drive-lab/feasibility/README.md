@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r40](m01-r40/README.md)** crosses the original failure on three grids. The 50 ns startup converted average is 8.285 kW over 1.375 ms.
+
 **[M01-r39](m01-r39/README.md)** passes both predictions on all 75 fresh fields. The straight current segments reduced the worst errors.
 
 **[M01-r38](m01-r38/README.md)** finds no direct or nearest symmetry pass on 72 states. Retain separate path support.
