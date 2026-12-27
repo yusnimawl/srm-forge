@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r30](m01-r30/README.md)** finds 108.10 ns delay on the coarse grid. The 100 and 50 ns grids pass timing through 275 µs.
+
 **[M01-r29](m01-r29/README.md)** passes nine displaced field checks through D freewheeling. Next check the dense time steps.
 
 **[M01-r28](m01-r28/README.md)** places nine coupled fields through D freewheeling. Interpolation and settled output remain open.
