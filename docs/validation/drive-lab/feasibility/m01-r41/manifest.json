@@ -1,0 +1,26 @@
+{
+  "id": "M01-r41",
+  "parent": "95da0a2a6c023daff93e24b10c2a57bf7b17feb1",
+  "mode": "saved data only",
+  "inputs": {
+    "m01-r31/manifest.json": "a0e0ac5c6c4b618b542acf75d34ecb804747791926210a879c80b261bb417201",
+    "m01-r32/manifest.json": "3c184ef69c04093beb7aad07f05debee7bde20575c101c47cc3f7ef6a228731f",
+    "m01-r35/manifest.json": "5b5e2aacef09b033584d5e6f4b3bc418612c7c15ea3540c6269f23c2188b326f",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480",
+    "m01-r39/manifest.json": "83625a00869e9063d6183303478f3371e5a235aaada5db4421a349b9803a5993",
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "coverage.py": "38604b9672d492cad3cecf2c0e6e0342a41561fae4bf1c343912e7b74ca9682d",
+    "sections.py": "03374e89e3a8794178df9de51b734625472c03adfef22214e5bb682d11482254",
+    "cost.py": "e51122b11503a4f63017a9e6db3a22dc454bb173458b041f0941e4c4e08ec0c5"
+  },
+  "artifacts": {
+    "coverage.png": "96e8abbc78b0ad97638903dd48de1f17d41fa9f6bfc2d2485a6a659870a87afb",
+    "translation.csv": "48bf37ae213111421edbf6c9fd7b0e026e1a213f70c5bf337feec424d5a7144e",
+    "README.md": "40c78c395f282da4e1b1c0bcf3a9ab86a3a2571818f8c3fde9bd06478308713a",
+    "sections.csv": "23ebd89ba9bbd32f183c5152545a61d69fe6a1230b377ae9631a7921b6972c47",
+    "cost.csv": "b96d4438776362ecdc50c7a842f0793543a9e830add87427bb0b0d21597ccc1e"
+  }
+}
