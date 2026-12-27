@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r45](m01-r45/README.md)** Three paths improve stored-energy estimates to 60 of 73, with no continuous trajectory support.
+
 **[M01-r44](m01-r44/README.md)** Two previously validated paths cover only a minority of 152 new startup fields.
 
 **[M01-r43](m01-r43/README.md)** passes 12 fresh points between two paths in both energy formulations. Transverse coverage is open.

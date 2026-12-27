@@ -1,0 +1,28 @@
+{
+  "id": "M01-r45",
+  "parent": "b6573c24abb6759e39dd295f421df2d610b38853",
+  "mode": "saved data only",
+  "inputs": {
+    "m01-r31/manifest.json": "a0e0ac5c6c4b618b542acf75d34ecb804747791926210a879c80b261bb417201",
+    "m01-r35/manifest.json": "5b5e2aacef09b033584d5e6f4b3bc418612c7c15ea3540c6269f23c2188b326f",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480",
+    "m01-r39/manifest.json": "83625a00869e9063d6183303478f3371e5a235aaada5db4421a349b9803a5993",
+    "m01-r41/manifest.json": "61f53841a2d49d144795e29243cd0b36eb90e5c124d6fb1a67ad725936feb9a5",
+    "m01-r42/manifest.json": "b757426c68389cb7ed51d3016ec0834d7b1ca161aef469c0a53c675dc1c43486",
+    "m01-r43/manifest.json": "7f0f25f2b1094d837f196bfa45ceab6134e29c2d38f4d9ef80e85e84e4502c8f",
+    "m01-r44/manifest.json": "2fef65fd01695045925dcecd2a6256f34a5b252744eae1d058a25d49ccbdb2e5"
+  },
+  "code": {
+    "transfer.py": "4dcaedf6f9e0f8c4a95ae1515bcd3cf96682d1dbb024028c761b8515de4b6a28",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rebuild.py": "b4f8ebd6ab59abd5a0a960005af87b9f3f782cce5a66cee4b9c839c9c4d3d1a0"
+  },
+  "artifacts": {
+    "history.csv": "f26e8a52f6e0b67ee5e17ffdb5b839fd47d113335452242c4206fd640b75698d",
+    "transfer.png": "57fc590323b025ee1e6e7d2a07b563759b4104881c0cbf330b0e0640317e73bc",
+    "scores.csv": "8e2428d08403cb65a7d00ba950766627bc9e2169cddee3f0d9539a60eb9ae8a7",
+    "groups.csv": "0681ecb75ca99fcd7ff69ddd08a91860240e87bfabed0ac912c1026d1cb74c50",
+    "README.md": "107260c312c7b155fc1f2590a38f5cafc4852c1f4b0dc2c3616c9a8000a75b3c",
+    "transfer.csv": "5d30e15f774b06121731f60bbe770d7cc75053b697f273e119a97d086c3ab663"
+  }
+}
