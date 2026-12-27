@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r43](m01-r43/README.md)** passes 12 fresh points between two paths in both energy formulations. Transverse coverage is open.
+
 **[M01-r42](m01-r42/README.md)** groups the 574 exclusions by sample age and firing history. Magnetic compatibility remains open.
 
 **[M01-r41](m01-r41/README.md)** rules out both saved paths for 210 of 256 test windows. New field coverage is needed.
