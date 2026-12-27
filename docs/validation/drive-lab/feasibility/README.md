@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r42](m01-r42/README.md)** groups the 574 exclusions by sample age and firing history. Magnetic compatibility remains open.
+
 **[M01-r41](m01-r41/README.md)** rules out both saved paths for 210 of 256 test windows. New field coverage is needed.
 
 **[M01-r40](m01-r40/README.md)** crosses the original failure on three grids. The 50 ns startup converted average is 8.285 kW over 1.375 ms.
