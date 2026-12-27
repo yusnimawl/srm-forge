@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r26](m01-r26/README.md)** matches five controls with 3.21× median speedup across four timed comparisons after setup.
+
 **[M01-r25](m01-r25/README.md)** passes eleven static transfer checks across carrier-scale current displacements.
 
 **[M01-r24](m01-r24/README.md)** verifies six actual startup states and estimates field cost under different levels of reuse.
