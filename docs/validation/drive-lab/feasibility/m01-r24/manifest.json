@@ -1,0 +1,45 @@
+{
+  "id": "M01-r24",
+  "registration": {
+    "commit": "896513e5356fa3dd30bf41b7f673fa01dd8c83f8",
+    "peak_kib": 701880,
+    "plan": "11ed2c392a369770531f94a8a2775017e5352e6f6a97da10cd7fb957aa6ee6af"
+  },
+  "inputs": {
+    "m01-r17/manifest.json": "8c12df51eafa5020f1cfb325420c9b6536fe74dc440000bdcb05b0623205d368",
+    "m01-r19/manifest.json": "c38628694c8d1a81671c7d3d81fddcd3d230b40bc163ddcb860334ac47544b25",
+    "m01-r20/manifest.json": "377b92fa336e10ccb5b98edcb84e7dd43afd93cff136c19e531c222a9af917e3",
+    "m01-r21/manifest.json": "b4f98cb977c6e31acc702e492027bf141a21b3d4f68a46e5ee090e033c7a8895",
+    "m01-r22/manifest.json": "71253e18ad2779856b0d7b9c3330867c57231e1bf7ff4ba7b239ec88233fa5df",
+    "m01-r23/manifest.json": "ccdd4b309add50e9c8f84fc80aed6d0a63c2432282fbdf8b508fdd3112a1be04"
+  },
+  "artifacts": {
+    "README.md": "11c7fa61dcae2a8fdf5286a78338ead59a0a3d45e01ea3d58776680c66bed12e",
+    "b-peak-check.json": "9519579369bd37ce0fd92bd08c7957ac085ababa124f4e0d0a6f2c98eaaefded",
+    "b-peak.json": "44be2fcf0931a640c4f0de2fc3133500928c2d77c224cdd7e2d5d17ab75b3b50",
+    "blocked-check.json": "ec454c3f8f763e3736d22bf16e89c06cf20c8cc98924c0a9aac7044bb260886b",
+    "blocked.json": "039a229299ed6d583c02bfed3bc4108da630a40c0ce0149ec75e07b5a4036298",
+    "cost.json": "3fddf808095c9aacea46fe511b312c0228f5023635f58ba6e2e1bcd4f09e6c87",
+    "d-peak-check.json": "4c9d5589edd998b7526ebe580755a2059ea08ecda83a46f2916f81c3ec17ea11",
+    "d-peak.json": "2a49c5d7deefdaae48fcac1ceaa41846c34f3e4baa8ece0de3d93726b18f2b10",
+    "end-check.json": "1cd271f2cf5bdef49f2e67efe93405375f7fd069281b7f3d1796d85bd9975ce5",
+    "end.json": "d4c1c3c9bba31a7e8c3b29664a8a3f077456bf4e51a854114c746fa98f00893e",
+    "furthest-check.json": "a555dc96567063f7d4ec617b741803b0b4743705088a5e46bf34ade0d136d868",
+    "furthest.json": "aaae755bfbb4ee7170f30be7936cf6373725e0abb9cd6d8a81fb3d7dde64ab24",
+    "ledger.json": "18f2bf643637dd73d5704e7dc7f02304f5e481fb8ac2d4737cfc88c6334d33a3",
+    "occupied.csv": "ddcf4b69be9b52e2acc7182fbf8aedad2edc7033ffa99d33065fa3908b1fc78f",
+    "receipt.json": "a9611d62217ec0d0deccf4a0ff764384a2961299a14db2286bea65f04f725d69",
+    "return-check.json": "1a8b7fd1a807d1d9b8bd74424c08d5caecb03c3dac268320a110dfa735eae4bb",
+    "return.json": "f3b29f1e359e0cce9cac9cfe6ec17e9144ab79e1b15c655f220e4d728543ac1d",
+    "status.json": "88e21573f630f7eba80dd9efecabed54a3bd6371e101c07b199f41d65d6ddb3c"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cost.py": "e6d3768f6dc60caa7a3208f235c637db48c4a8cf6e8f92ef1a8d950be268bc59",
+    "plan.json": "11ed2c392a369770531f94a8a2775017e5352e6f6a97da10cd7fb957aa6ee6af",
+    "plan.py": "b1ab6c3c51789c0c1cedd2145ef9b90d515c0e07e072cefcf2d81ff94a9367b7",
+    "rebuild.py": "41686b9ee987248caed96544971717aa1240541fc6b02d603b9e1bf6f88afc68",
+    "run.py": "2a023f02af00fa84231a876192e3eb074abf9582651b8655c521f83f8f87e6fd",
+    "static_batch.py": "66c988eb867f3865cb511ecf17ad14d29c08455b2720002df2e81e631b8e5e7c"
+  }
+}
