@@ -79,6 +79,18 @@ def worker(module, pipe, hold, commit):
 
     class Capture:
         def solve(self, *args, **kwargs):
+            if "inverse_control" in PLAN:
+                from .r27.flux import invert
+
+                seed, self.recovered = invert(args[0], q["target"], q["extra_h"])
+                require(
+                    np.max(abs(self.recovered["amps"] - q["amps"]))
+                    <= PLAN["inverse_control"]["a"]
+                    and np.max(abs(self.recovered["psi"] - q["control"]["psi"]))
+                    <= PLAN["inverse_control"]["wb"],
+                    "inverse control",
+                )
+                kwargs["initial"] = seed
             return solver.solve(*args, **kwargs)
 
         def sensitivity(self, problem, a):
@@ -108,6 +120,8 @@ def worker(module, pipe, hold, commit):
         )
         authorize(mod, read(hold), commit)
         r = point(ctx, q)
+        if "inverse_control" in PLAN:
+            r["recovered"] = ctx[2].recovered
         f = OUT / (q["label"] + ".npz")
         with f.open("xb") as file:
             np.savez(file, V=ctx[2].V)
