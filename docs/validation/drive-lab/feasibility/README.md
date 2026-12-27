@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r25](m01-r25/README.md)** passes eleven static transfer checks across carrier-scale current displacements.
+
 **[M01-r24](m01-r24/README.md)** verifies six actual startup states and estimates field cost under different levels of reuse.
 
 **[M01-r23](m01-r23/README.md)** reaches 225 µs on three grids with a 1.320 µs correction to first extinction.
