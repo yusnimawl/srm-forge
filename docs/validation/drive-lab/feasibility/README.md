@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r33](m01-r33/README.md)** rejects the 100 ns proposal at 628.1 µs. The coarse replay also misses timing.
+
 **[M01-r32](m01-r32/README.md)** passes 74 new field checks. Straight current chords bound fitted torque only along those chords.
 
 **[M01-r31](m01-r31/README.md)** adds 74 direct fields across eleven more carrier periods. Sampled torque was −0.58 to 10.17 N·m during startup.
