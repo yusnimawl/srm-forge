@@ -121,3 +121,35 @@ def test_monitor_closes_connections_and_keeps_queue_stop(tmp_path, monkeypatch):
                 connection.execute("SELECT 1")
     finally:
         writer.close()
+
+
+def test_split_at_direct_field_knot_preserves_neighbors():
+    from examples.converter.r48.refine import anchor, patch
+
+    rows = [r for r, _ in run.placed()]
+    prior = run.read(run.BASE / "m01-r40/result-50.json")
+    m = run.chart(run.startup(), np.array(prior["snapshots"][-1]["amps"]), rows)
+    k = 5
+    a, b = m.x[k : k + 2]
+    key = anchor(m, k, rows)
+    assert key["start"] == rows[k]["start"] and a < key["theta"] < b
+    t = key["theta"]
+    v = m.u(t)
+    u = m.u(t, 1)
+    r = {
+        "theta": t,
+        "amps": v,
+        "mixed": m.p(t, 1) - m.H(t) @ u,
+        "physical": {
+            "h": m.H(t),
+            "psi": m.p(t),
+            "coenergy": m.w(t),
+            "vw": m.w(t, 1) - m.p(t) @ u,
+        },
+    }
+    outside = [f.c.copy() for f in (m.u, m.H, m.w, m.p)]
+    patch(m, k, r)
+    for c, f in zip(outside, (m.u, m.H, m.w, m.p), strict=True):
+        np.testing.assert_array_equal(c[:, :k], f.c[:, :k])
+        np.testing.assert_array_equal(c[:, k + 1 :], f.c[:, k + 2 :])
+    assert len(run.freeze(m)) == 153

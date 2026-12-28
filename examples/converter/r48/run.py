@@ -45,6 +45,7 @@ from .plan import (
     require,
     sha,
 )
+from .refine import anchor, patch, segment
 from .replay import prefix, pulse
 
 
@@ -259,7 +260,8 @@ def validate(ctx, folder, probes, check):
             persist(target, c)
         if c["verdict"] != "pass":
             failed.append(q["label"])
-    require(not failed and sha(path) == frozen, "failed comparisons " + str(failed))
+    require(sha(path) == frozen, "changed freeze")
+    return [q["tick"] * np.pi / 624 for q in probes if q["label"] in failed]
 
 
 def worker(hold, commit, session):
@@ -305,45 +307,111 @@ def worker(hold, commit, session):
             len(probes) == len(rows) and 2 * len(rows) <= PLAN["max_attempts"],
             "pair count",
         )
-        validate(ctx, folder, probes, check)
-        for ns in PLAN["eligible_grids"]:
-            check()
-            f = folder / f"result-{ns}.json"
-            b = folder / f"trace-{ns}.npz"
-            prior = records[ns]
-            key = {
-                "previous": digest(prior),
-                "grid": ns,
-                "frozen": sha(folder / "frozen.json"),
-            }
+        failed = validate(ctx, folder, probes, check)
+        active = folder
+        for turn in range(13):
+            if turn == 0 and failed:
+                continue
+            if failed:
+                require(turn and len(failed) <= 5, "invalid initial probes")
+                active = folder / f"refine-{turn:02}"
+                active.mkdir(exist_ok=True)
+                touched = []
+                for slot, theta in enumerate(sorted(failed, reverse=True)):
+                    check()
+                    j = segment(m, theta)
+                    key = anchor(m, j, rows)
 
-            def solve(ns=ns, b=b, prior=prior, folder=folder, m=m, stop=stop):
-                result, trace = pulse(
-                    ns,
-                    lib,
-                    m,
-                    PLAN,
-                    check,
-                    lambda diag: persist(folder / f"rejected-clock-{ns}.json", diag),
-                    prior,
-                    stop,
-                )
-                with b.open("xb") as file:
-                    np.savez(file, **dense(trace))
-                return {**result, "basis_sha": sha(b)}
+                    def midpoint(key=key):
+                        diag = key.copy()
+                        sample(ctx, q=diag, initial=None, diag=diag)
+                        verify(diag)
+                        return diag
 
-            name = f.stem
-            if index == 2 and ns == 50:
-                require(
-                    read(folder / "result-50.spent")["id"]
-                    == digest(key)
-                    == "a4448677265c47bab645075e53b6dba3ae8fab7b37d74403a5f8ae3b02b59bd9"
-                    and not f.exists(),
-                    "interrupted grid",
-                )
-                name = "result-50-resumed"
-            records[ns] = cell(folder, name, key, solve)
-            require(sha(b) == records[ns]["basis_sha"], "trace")
+                    require(
+                        len(list(folder.rglob("*.spent"))) + 3 <= PLAN["max_attempts"],
+                        "repair budget",
+                    )
+                    r = cell(active, f"mid-{slot}", key, midpoint)
+                    verify(r)
+                    touched.extend(m.x[j : j + 2])
+                    patch(m, j, r)
+                updated = freeze(m)
+                probes = [
+                    q
+                    for j, q in enumerate(updated)
+                    if any(
+                        a <= m.x[j] and m.x[j + 1] <= b
+                        for a, b in zip(touched[::2], touched[1::2], strict=True)
+                    )
+                ]
+                require(len(probes) == len(touched), "refined probes")
+                failed = validate(ctx, active, probes, check)
+                if failed:
+                    continue
+            next_records = {}
+            for ns in PLAN["eligible_grids"]:
+                check()
+                f = active / f"result-{ns}.json"
+                b = active / f"trace-{ns}.npz"
+                prior = records[ns]
+                key = {
+                    "previous": digest(prior),
+                    "grid": ns,
+                    "frozen": sha(active / "frozen.json"),
+                }
+
+                def solve(ns=ns, b=b, prior=prior, folder=active, m=m, stop=stop):
+                    result, trace = pulse(
+                        ns,
+                        lib,
+                        m,
+                        PLAN,
+                        check,
+                        lambda rejected: persist(
+                            folder / f"rejected-clock-{ns}.json", rejected
+                        ),
+                        prior,
+                        stop,
+                    )
+                    with b.open("xb") as file:
+                        np.savez(file, **dense(trace))
+                    return {**result, "basis_sha": sha(b)}
+
+                name = f.stem
+                if turn == 0 and index == 2 and ns == 50:
+                    require(
+                        read(folder / "result-50.spent")["id"]
+                        == digest(key)
+                        == "a4448677265c47bab645075e53b6dba3ae8fab7b37d74403a5f8ae3b02b59bd9"
+                        and not f.exists(),
+                        "interrupted grid",
+                    )
+                    name = "result-50-resumed"
+                failure = active / f"rejected-clock-{ns}.json"
+                if not failure.exists():
+                    try:
+                        next_records[ns] = cell(active, name, key, solve)
+                    except ValueError as exc:
+                        if str(exc) != "support" or not failure.exists():
+                            raise
+                if failure.exists():
+                    diag = read(failure)
+                    require(
+                        read(active / (name + ".spent"))["id"] == digest(key)
+                        and diag.get("distance_a", 0) > PLAN["radius_a"]
+                        and 0 < max(diag["amps"]) <= PLAN["guard_a"]
+                        and min(diag["pivots"]) > 1e-6,
+                        "not a distance rejection",
+                    )
+                    failed = [diag["theta"]]
+                    break
+                require(sha(b) == next_records[ns]["basis_sha"], "trace")
+            if not failed:
+                records = next_records
+                break
+        else:
+            raise ValueError("repair cap")
         check()
         last = m
         record = {
@@ -353,6 +421,7 @@ def worker(hold, commit, session):
             "probes": len(probes),
             "hashes": {ns: digest(r) for ns, r in records.items()},
             "visit_s": time.monotonic() - visit,
+            "repairs": turn,
         }
         done = folder / "complete.json"
         if not done.exists():
