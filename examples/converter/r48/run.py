@@ -149,20 +149,62 @@ def place(ctx, folder, lib, record, stop, check):
                 seed = None
 
             def solve(label=label, diag=diag, seed=seed):
-                V = sample(ctx, q=diag, initial=seed, diag=diag)
-                verify(diag)
+                try:
+                    V = sample(ctx, q=diag, initial=seed, diag=diag)
+                    verify(diag)
+                except ValueError as e:
+                    persist(
+                        folder / (label + "-error.json"),
+                        {"request": diag, "reason": str(e), "warm": seed is not None},
+                    )
+                    raise
                 b = folder / (label + ".npz")
                 with b.open("xb") as f:
                     np.savez(f, V=V)
                 diag["basis_sha"] = sha(b)
                 return diag
 
-            try:
-                prev = cell(folder, label, key, solve)
-                verify(prev)
-            except Exception:
-                persist(folder / "placement-rejection.json", diag)
-                raise
+            failed = folder / (label + "-error.json")
+            if folder.name == "block-03" and label == "n4975200":
+                require(
+                    digest(key)
+                    == read(folder / (label + ".spent"))["id"]
+                    == "97a03ecda3e32e6e0b103e2db7bd4752d2296528b741f837f3ef24f00840ede3"
+                    and digest(read(folder / "placement-rejection.json"))
+                    == digest(key),
+                    "failed field",
+                )
+                if not failed.exists():
+                    persist(
+                        failed, {"request": key, "reason": "flux solve", "warm": True}
+                    )
+            if not failed.exists():
+                try:
+                    prev = cell(folder, label, key, solve)
+                except ValueError as exc:
+                    if str(exc) != "flux solve" or seed is None:
+                        raise
+            if failed.exists():
+                failure = read(failed)
+                require(
+                    failure["warm"]
+                    and failure["reason"] == "flux solve"
+                    and seed is not None
+                    and digest(key) == read(folder / (label + ".spent"))["id"],
+                    "no alternate seed",
+                )
+                label += "-cold"
+                require(
+                    len(list(folder.glob("*.spent"))) + 1 <= PLAN["max_attempts"],
+                    "retry count",
+                )
+                check()
+
+                def retry(label=label, solve=solve, key=key):
+                    return solve(label, key.copy(), None)
+
+                prev = cell(folder, label, key, retry)
+            verify(prev)
             rows.append(prev)
             b = folder / (label + ".npz")
             require(sha(b) == prev["basis_sha"], "basis")
@@ -203,6 +245,11 @@ def validate(ctx, folder, probes, check):
             )
             return point(independent, q)
 
+        require(
+            len(list(folder.glob("*.spent"))) < PLAN["max_attempts"]
+            or (folder / (q["label"] + ".json")).exists(),
+            "attempt cap",
+        )
         r = cell(folder, q["label"], q, solve)
         c = score({**PLAN, "mesh": [1248, 94231, 188247, 2496]}, q, r, r["mesh"])
         target = folder / (q["label"] + "-check.json")
