@@ -42,3 +42,27 @@ def test_frozen_coverage_and_recovery(tmp_path):
         run.cell(tmp_path, "failed", {}, lambda: (_ for _ in ()).throw(RuntimeError()))
     with pytest.raises(ValueError, match="reservation"):
         run.cell(tmp_path, "failed", {}, lambda: None)
+
+
+@pytest.mark.parametrize("ns", [50, 100, 200])
+def test_three_grid_crest_check_against_compiled_converter(tmp_path, ns):
+    from examples.converter.r48.replay import compare, expected, step
+
+    lib = run.bridge(tmp_path)
+    lib.init(ns * 1e-9, 0)
+    u = np.array([-1.0, -1.0, 0.6996762835835412, 1.0])
+    prior = np.array([0, 0, 3, 3])
+    t0 = 1725000
+    for t in range(t0 - 5000, t0, ns):
+        g, _ = step(lib, t * 1e-9, u)
+    np.testing.assert_array_equal(g, prior)
+    ideal, _ = expected(u, t0, prior)
+    events = []
+    for t in range(t0, t0 + 50000, ns):
+        g, _ = step(lib, t * 1e-9, u)
+        for j in np.flatnonzero(g != prior):
+            events.append((t, int(j), int(g[j])))
+        prior = g
+    assert len(ideal) == 2 and max(compare(events, ideal, ns)) <= ns
+    with pytest.raises(ValueError, match="insufficient"):
+        expected(np.full(4, 0.1), t0, prior)

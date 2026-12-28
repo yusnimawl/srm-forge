@@ -261,7 +261,7 @@ def worker(hold, commit, session):
                     m,
                     PLAN,
                     check,
-                    lambda diag: persist(folder / f"rejected-{ns}.json", diag),
+                    lambda diag: persist(folder / f"rejected-clock-{ns}.json", diag),
                     prior,
                     stop,
                 )
@@ -269,7 +269,23 @@ def worker(hold, commit, session):
                     np.savez(file, **dense(trace))
                 return {**result, "basis_sha": sha(b)}
 
-            records[ns] = cell(folder, f.stem, key, solve)
+            # The first grid of the saved block stopped before solving at the
+            # historical duty restriction. Keep that spent reservation intact.
+            name = f.stem
+            if index == 0 and ns == 200:
+                require(
+                    read(folder / "rejected-200.json")
+                    == {
+                        "duty": [-1.0, -1.0, 0.6996762835835412, 1.0],
+                        "ns": 1725000,
+                        "prior_gates": [0, 0, 3, 3],
+                        "step_ns": 200,
+                    }
+                    and read(folder / "result-200.spent")["id"] == digest(key),
+                    "prior stop",
+                )
+                name = "result-200-timing"
+            records[ns] = cell(folder, name, key, solve)
             require(sha(b) == records[ns]["basis_sha"], "trace")
         check()
         last = m

@@ -4,7 +4,42 @@ import numpy as np
 
 from ..r30.run import CFG, RATE, STEP, R, command, currents, require, step
 from ..r31.plan import CARRIER
-from ..r33.replay import compare, expected
+from ..r33.replay import compare
+from ..r33.replay import expected as high_duty
+
+
+def expected(duty, start, prior):
+    """Check both effective edges against the uninterrupted triangular carrier."""
+    require(
+        set(prior) <= {0, 3} and np.all((duty == -1) | ((duty > 0) & (duty <= 1))),
+        "gate request",
+    )
+    edges = []
+    skipped = []
+    for j, d in enumerate(duty):
+        if d < 0:
+            if prior[j] == 3:
+                edges.append((start + 200, j, 0))
+            continue
+        # A crest-to-crossing segment must span the restart history plus the
+        # worst propagation and sample rounding. Short segments are unsupported.
+        first = d * CARRIER / 2
+        require(first > 5000 + 600 + 200, "insufficient steady crest")
+        if prior[j] == 0:
+            edges.append((start + 600, j, 3))
+        if d == 1:
+            continue
+        gap = (1 - d) * CARRIER
+        if gap <= 200:
+            skipped.append([start, j, gap])
+        else:
+            edges.extend(
+                [(start + first + 200, j, 1), (start + CARRIER - first + 600, j, 3)]
+            )
+    answer = sorted(edges), skipped
+    if np.all((duty < 0) | (duty > 0.75)):
+        require(answer == high_duty(duty, start, prior), "historical timing")
+    return answer
 
 
 def prefix(record, ns, lib):
@@ -15,7 +50,7 @@ def prefix(record, ns, lib):
     require(record["ns"] == ns and last["ns"] + CARRIER == first["ns"], "carrier")
     lib.init(ns * 1e-9, 0)
     duty = np.array(last["duty"])
-    require(np.all((duty < 0) | (duty > 0.75)), "previous duty")
+    expected(duty, last["ns"], first["gates"])
     require(
         not any(t >= first["ns"] - 5000 for t, _, _ in record["effective"]),
         "latch history",
