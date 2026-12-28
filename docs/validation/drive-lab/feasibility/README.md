@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r49](m01-r49/README.md)** The first 32-pitch window gives 9.798 kW converted. Await the next window for settling.
+
 **[M01-r48](m01-r48/README.md)** Both finer grids cross the phase A error cluster after 152 new independent field checks.
 
 **[M01-r47](m01-r47/README.md)** Half-carrier block passes 69 independent checks. Hold broad execution for settling cost uncertainty.

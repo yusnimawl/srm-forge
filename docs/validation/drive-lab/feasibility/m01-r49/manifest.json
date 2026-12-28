@@ -1,0 +1,25 @@
+{
+  "id": "M01-r49",
+  "parent": "b779e31a104d015895fea63630ed641be3de6272",
+  "mode": "zero-offset trial, first window",
+  "inputs": {
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r44/manifest.json": "2fef65fd01695045925dcecd2a6256f34a5b252744eae1d058a25d49ccbdb2e5",
+    "m01-r47/manifest.json": "49dc64266124df2d081dd29c35ddece045dd1f6d9957785857c9c848d0037e33",
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22"
+  },
+  "code": {
+    "report.py": "0f4eeb954ce51a982d2c86c206bd40e469bdf1d43deec208854ccbce02211337",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "plan.json": "2de2bdf37ce3e48b24c5a2cdf58fae7e91a0fc9bfd0802d52ce60666d2bfb1ba",
+    "run.py": "017dc85b5cf8ae2f0358a236006ee5be6df1d07cae5ad17a77695914be7671d2",
+    "windows.py": "41a68e9efddfd302801897fb7f37adfd3d41708c26e97c124539212a9dfcabc5",
+    "refine.py": "954449e78fe411bac2394d4126484985db994368aa557495477faf2eb5292106"
+  },
+  "artifacts": {
+    "window-1.json": "38db17e343e701ad1bd6d9b0a723a03a31e3231d76cebd512424a44448115445",
+    "power.csv": "d9430548e1b9f76c7e8823947206e1072a604e2de4efd5a6f492c3dd5c36f5ed",
+    "devices.csv": "772423e61f49c1c20f9d0bcbac1fd10072a059e8fd745549a3fa35a5972bb7ac",
+    "README.md": "c1f2d7a2163e4cdf730c15802d3c1d5ada066d0bf318f52e6a727016bc5e8f6d"
+  }
+}
