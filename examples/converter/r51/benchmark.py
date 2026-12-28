@@ -19,9 +19,9 @@ PIN = Path(__file__).with_name("controls.json")
 MODES = ("baseline", "reuse", "fused")
 
 
-def register():
+def register(blocks=(1, 6, 11, 16, 21, 32), modes=MODES):
     pairs = []
-    for j in (1, 6, 11, 16, 21, 32):
+    for j in blocks:
         folder = OUT / f"block-{j:02}"
         first = read(folder / "complete.json")["start"]
         f = next(
@@ -43,7 +43,7 @@ def register():
     return {
         "case": PLAN["case"],
         "pairs": pairs,
-        "modes": MODES,
+        "modes": modes,
         "limits": {
             "nm": 1e-7,
             "vw": 1e-7,
@@ -52,15 +52,19 @@ def register():
             "energy": 1e-8,
             "coenergy": 1e-8,
         },
-        "max_static_attempts": 36,
+        "max_static_attempts": 2 * len(pairs) * len(modes),
         "cap_s": 600,
     }
 
 
 def run(session):
-    plan = read(PIN)
+    measure(session, read(PIN), register(), variant)
+
+
+def measure(session, plan, expected, compare):
+    modes = plan["modes"]
     require(
-        digest(plan) == digest(register())
+        digest(plan) == digest(expected)
         and version("cvxopt") == "1.3.3"
         and digest(generate()) == digest(PLAN),
         "pin",
@@ -81,7 +85,7 @@ def run(session):
             "inputs",
         )
         # Balance order effects. No reuse across modes or separate reference solves.
-        for mode in MODES[j % 3 :] + MODES[: j % 3]:
+        for mode in modes[j % len(modes) :] + modes[: j % len(modes)]:
             for kind in ["placement", "validation"]:
                 idx = len(rows)
                 require(idx < plan["max_static_attempts"], "cap")
@@ -90,7 +94,7 @@ def run(session):
                     {"block": pair["block"], "mode": mode, "kind": kind},
                 )
                 ctx = mesh, ref, cholesky.adapter()
-                with variant(mode, kernel) as profile:
+                with compare(mode, kernel) as profile:
                     start = perf_counter()
                     if kind == "placement":
                         diag = {}
