@@ -40,3 +40,16 @@ def test_cell_freeze_and_radius():
     assert len(freeze(m)) == 3
     with pytest.raises(ValueError, match="radius"):
         m.state(22, m.u(22 * STEP) + np.array([1.271, 0, 0, 0]))
+
+
+def test_pack_variable_conduction():
+    from examples.converter.r47_retry import dense
+
+    rows = [
+        {"amps": [0, 1, 1, 0], "conducting": np.eye(2), "pivots": [1, 2]},
+        {"amps": [0, 0, 0, 2], "conducting": np.eye(1), "pivots": [3]},
+    ]
+    d = dense(rows)
+    np.testing.assert_array_equal(d["pivots"], [[0, 1, 2, 0], [0, 0, 0, 3]])
+    np.testing.assert_array_equal(d["conducting"][0], np.diag([0, 1, 1, 0]))
+    assert all(x.dtype != object for x in d.values())
