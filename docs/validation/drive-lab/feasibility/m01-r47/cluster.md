@@ -1,9 +1,12 @@
 # Failure cluster at 2,018–2,082.733 µs
 
 **Phase A linkage exceeds the 1 mWb·turn limit at both target states.**
-The three-path stored-energy segment passes its guards and overpredicts
+The saved segment comparison accepts both projections and overpredicts
 phase A by 1.1990 and 1.1885 mWb·turn. Its torque errors are 99.14 and
 73.69 W equivalent. [State checks](cluster-fields.csv) · [Model errors](cluster-comparisons.csv)
+
+Neither state lies within the 1.27 A local guard. The published
+comparison diagnoses error only. Neither estimate enters replay.
 
 ## Current, angle and field
 
@@ -12,8 +15,10 @@ phase A by 1.1990 and 1.1885 mWb·turn. Its torque errors are 99.14 and
 | 2,018 | 4.007092 | 31.575 / 47.769 / 25.848 / 10.306 | 3300 → 3300 | 1.420624 / 1.420280 |
 | 2,025 | 4.020992 | 30.886 / 50.178 / 26.369 / 10.282 | 3300 → 3300 | 2.267391 / 2.267290 |
 
-The controller samples at 2,025 µs and changes phase A duty from 0.86468
-to 0.98394. The effective gate mask stays at 3300. All 12 saved fields pass
+At 2,025 µs the 1,975 µs sample changes applied duty A from 0.86468
+to 0.98394. The new off request waits 50 µs. Gates stay at 3300.
+
+All 12 saved fields pass
 the r44 ledger and field checks. The Arkkio and virtual-work comparators
 differ by at most 0.93 W equivalent. The smallest incremental eigenvalue
 is 411.37 µH. [Direct fields and gates](../m01-r44/README.md)

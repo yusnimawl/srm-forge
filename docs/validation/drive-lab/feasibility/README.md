@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r47](m01-r47/README.md)** Half-carrier block passes 69 independent checks. Hold broad execution for settling cost uncertainty.
+
 **[M01-r46](m01-r46/README.md)** Blocked for owner review. Continuous fits fail across paths and the validated local method exceeds the case allowance.
 
 **[M01-r45](m01-r45/README.md)** Three paths improve stored-energy estimates to 60 of 73, with no continuous trajectory support.

@@ -53,3 +53,40 @@ def test_pack_variable_conduction():
     np.testing.assert_array_equal(d["pivots"], [[0, 1, 2, 0], [0, 0, 0, 3]])
     np.testing.assert_array_equal(d["conducting"][0], np.diag([0, 1, 1, 0]))
     assert all(x.dtype != object for x in d.values())
+
+
+def test_clock_and_measured_cost_gate():
+    from examples.converter.r47_report import (
+        CHARGED,
+        clock_risk,
+        forecast,
+        grid,
+        timings,
+        windows,
+    )
+
+    assert CHARGED == pytest.approx(4176.862673436098)
+    cases = list(clock_risk(32))
+    assert all(x["first_bins"] == x["second_bins"] == 20 for x in cases)
+    assert [x["net_change_enabled_samples"] for x in cases] == [-3, -4, 6, 3]
+    replay = list(grid())
+    assert [x["within_100ns"] for x in replay] == [False, True, True]
+    assert max(x["distance_A"] for x in replay) < 1.27
+    t = list(timings())
+    assert (
+        len(t) == 69
+        and max(x["max_mWb"] for x in t) < 1
+        and max(x["torque_W"] for x in t) < 250
+    )
+    costs = list(forecast(t, replay))
+    rows = {(r["window"], r["rates"]): r for r in windows(costs)}
+    assert rows[32, "loaded"]["total_s"] < 180000
+    assert rows[32, "stress"]["with_repairs_s"] > 180000
+    assert rows[42, "loaded"]["without_reserve_s"] > 180000
+
+
+def test_replay_only_isolation():
+    from examples.converter.r47_retry import authorize
+
+    with pytest.raises(ValueError, match="no test dispatch"):
+        authorize({}, None)
