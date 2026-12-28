@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r50](m01-r50/README.md)** Both windows miss 30 kW. Phase B and phase D diodes fail settling. Hold for owner review.
+
 **[M01-r49](m01-r49/README.md)** The first 32-pitch window gives 9.798 kW converted. Await the next window for settling.
 
 **[M01-r48](m01-r48/README.md)** Both finer grids cross the phase A error cluster after 152 new independent field checks.
