@@ -1,0 +1,25 @@
+{
+  "id": "M01-r51",
+  "parent": "553006cb61b5a618f38de8db7d2c8eaf6b984b4a",
+  "mode": "saved timing and static benchmark registration",
+  "inputs": {
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22",
+    "m01-r49/manifest.json": "9d65ca444b4fbdc158196ec7b9f92611fd82618e2ef683656842179f80e2dbd9",
+    "m01-r50/manifest.json": "79883a24901b15ec2d51d780c4e3ed65a316238179b47a5fedbfc71ad971debc"
+  },
+  "code": {
+    "fast.py": "f6aba58618699c3a56aa3b69797d8fce74c80d4b12ecf26fa2a29e41cca3fd4e",
+    "assemble.c": "49c7d16646d36b912b5191e8f707887dc2dab3f7b5840d4b0d51385f6f458642",
+    "timing.py": "9243b8a556c79b1bb3154b234503633d6069de1de89da9760829b6816efa007f",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "controls.json": "4f52fac37f70dc2621995d35a16a1641fbaeae177e6bb6a9717f2b500b093e66",
+    "benchmark.py": "90ded6cabdf734c1a107f969f0781323d9aba4370323383eba506e05ef48d0b9",
+    "guard.py": "f5162886111b7c4b9f832e30d3652df116117c03ad7722691f803cb83d3becb4"
+  },
+  "artifacts": {
+    "timing.json": "e256bcdd6c3a0f17f4d5fff65677fa5b3bea144fd92505994879c5c8eee52f36",
+    "README.md": "9d375d21cfab13b239b2824e3d7388d1c2efbec03bd363a1bb4fbac98083220f",
+    "timing.csv": "88df0c70f961bc3ad9c76ba493c7e334b524371eb65f3badfd6aed89ace82bf6"
+  }
+}

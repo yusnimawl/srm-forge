@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r51](m01-r51/README.md)** 512 paired edges confirm 8.545° of mean mechanical latch delay. Diagnostics only.
+
 **[M01-r50](m01-r50/README.md)** Both windows miss 30 kW. Phase B and phase D diodes fail settling. Hold for owner review.
 
 **[M01-r49](m01-r49/README.md)** The first 32-pitch window gives 9.798 kW converted. Await the next window for settling.
