@@ -1,0 +1,64 @@
+{
+  "id": "M01-r48",
+  "registration": {
+    "base_s": 4757.772673436098,
+    "elapsed_s": 34.00033028796315,
+    "peak_kib": 423004,
+    "permit": {
+      "commit": "015293441dfdb585b7ed48f0a04eae9598bbd2f0",
+      "plan": "d7b497bc506ff98abfe11c1858dfb7dc51a64549178719c5db99823d9c0fd644",
+      "revision": "M01-r48",
+      "seconds": 110,
+      "sequence": 3,
+      "through": 0
+    },
+    "stop": "completed"
+  },
+  "inputs": {
+    "m01-r12/manifest.json": "0055aa0dc272228cc0f23ee659d619dd10bb7bf2b0b61aa5f8905a823b397d36",
+    "m01-r15/manifest.json": "39cbcbb00ffc056feb8c563d3c4970436ba6415c0722f948813cc308f7272f41",
+    "m01-r23/result-50.json": "22be77cf6c1cba690081851f5141cc9ee14bd4ae4db73ffa77c796e83bd3de14",
+    "m01-r30/manifest.json": "e194b8a01b75156495a25f64e7a39e080a2a50610a376c52fb80aa725f4b071a",
+    "m01-r30/result-50.json": "0f729be2c7c320bae573577472a7657e47fcb9f6810b91c0e98b9751515e7793",
+    "m01-r35/manifest.json": "5b5e2aacef09b033584d5e6f4b3bc418612c7c15ea3540c6269f23c2188b326f",
+    "m01-r36/manifest.json": "65a7f0271ed24720d41b85fb6fab98dd02dddb7283b278cf00ece6f60aa2e4a3",
+    "m01-r36/result-50.json": "c5b0d74694ceb593e75d84dbe4c00122ef0eb13e53e7f059e8f61152a5652ead",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480",
+    "m01-r39/manifest.json": "83625a00869e9063d6183303478f3371e5a235aaada5db4421a349b9803a5993",
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r40/result-100.json": "81adb0e23bd791e5a2e6cc5dacca9fc98f16531fb1c25dc3e2f041bfcba7fe94",
+    "m01-r40/result-200.json": "68db1f4f63e2db8c73624b5c8f2f48f2fa7309a92d46cd3eaeaa82f3035b481f",
+    "m01-r40/result-50.json": "535fc99b6fbfc999aac70917639f7996cc7459439c5b54ff0262ae0f49185989",
+    "m01-r43/manifest.json": "7f0f25f2b1094d837f196bfa45ceab6134e29c2d38f4d9ef80e85e84e4502c8f",
+    "m01-r44/manifest.json": "2fef65fd01695045925dcecd2a6256f34a5b252744eae1d058a25d49ccbdb2e5",
+    "m01-r45/manifest.json": "f42480cd0f3273bd350d3e23fccd2bff67e839acd52c3b40cd83a297baffa94b",
+    "m01-r46/manifest.json": "138f7693239f4ee1b07526f10b50c4e617c43c67e92018dff1917c57d7db3000",
+    "m01-r47/manifest.json": "49dc64266124df2d081dd29c35ddece045dd1f6d9957785857c9c848d0037e33",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf",
+    "m01/result.json": "45aac9a7f3e70c6b57c06ed0079553b490a9809a25061582a4e3b7ce0cf5df05"
+  },
+  "artifacts": {
+    "README.md": "56cacc0d8bb0d77a0c3e246c23e077c7f2042db57933fcefefcb53d8e3fd66cf",
+    "attempt-1.json": "7769c3f5252758995437d53bffd0d584a10e42e357afe5498a4cf3563bbb26b5",
+    "attempt-2.json": "18b40f28e2be2e8d2223b08bdbfff11cd24eac60e676937a52bd4a146a99440c",
+    "attempt-3.json": "9bfe286f8ff90e1ebe3d7471de4064c97529fd16c3025ec3e2234768ecd0dca4",
+    "checks.csv": "891b55b5bd592f3ecbc2aa17d2afb63a3d45ad7dc1a59feed1ff4f33170d4f8a",
+    "cluster.json": "0490d9b9acc7f99c95a20bcad3f9c7b9283453ccf66b5b18e2181ba61d680e2b",
+    "frozen.json": "ff8b5c20b815e749846e1097ee604b1b3a8aa38dcb2dd14b014ccda03171d2b2",
+    "rejected-200.json": "91c095bf0cf9700f753d87b23a652db15edb7036aedf82319c236bfa5237bfd2",
+    "rejected-clock-200.json": "dc984b0491ba3a8ac19f431be089b2b59ae34a06c0d1ce667ccb9f199d7bb2dd",
+    "result-100.json": "ce65a75ddc2d76197d5c6673dfb4ca2d977914292a12a5a458755cfa41c4b4bc",
+    "result-50.json": "6bb695d5299888091c1841cd401a686ffba84fee1c6fda649ce572179022f535",
+    "validation.json": "a45ed7658ac69ab0cc76f23e35bb4f1c90b87cfe56237a1cf9fd4b4000a9f9a1"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "model.py": "b118320c559b6f64fa313e2155541ce69bee74f0c186932405be46e2d41e2b24",
+    "plan.json": "d7b497bc506ff98abfe11c1858dfb7dc51a64549178719c5db99823d9c0fd644",
+    "plan.py": "4447072cb8a93cc3be43e80c77fce165b8d55df9dda8fb8c2058f8fd93d45641",
+    "replay.py": "69117380ef4dfd8277208a5394b02a487c481d48a61dbf0a382f148be58aa31f",
+    "run.py": "2cd18e29d18122bc688012ffcb6f1d7a4024daaae0c48719ad43f63e0df5405c",
+    "windows.py": "41a68e9efddfd302801897fb7f37adfd3d41708c26e97c124539212a9dfcabc5",
+    "r48_audit.py": "b87940e0a9cc2352f00e940998662c271987ab865d8286f121c7a065b5535913"
+  }
+}

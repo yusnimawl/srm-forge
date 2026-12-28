@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r48](m01-r48/README.md)** Both finer grids cross the phase A error cluster after 152 new independent field checks.
+
 **[M01-r47](m01-r47/README.md)** Half-carrier block passes 69 independent checks. Hold broad execution for settling cost uncertainty.
 
 **[M01-r46](m01-r46/README.md)** Blocked for owner review. Continuous fits fail across paths and the validated local method exceeds the case allowance.
