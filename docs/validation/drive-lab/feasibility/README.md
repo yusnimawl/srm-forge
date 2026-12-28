@@ -1,6 +1,8 @@
 # Bike motor capability and transmission choice
 
-**[M01-r53](m01-r53/README.md)** Late switching and PI voltage reduction leave a 25.37 kW shaft gap. Review the encoder-timed pilot proposal.
+**[M01-r54](m01-r54/README.md)** Encoder timing raised pilot conversion from 10.116 to 26.679 kW. Linkage is still rising. Shaft rating unresolved.
+
+**[M01-r53](m01-r53/README.md)** Late switching and PI voltage reduction leave a 25.37 kW shaft gap. See r54 for the encoder-timed pilot.
 
 **[M01-r52](m01-r52/README.md)** Matched field work costs 12.2% less after symbolic reuse and fused assembly.
 

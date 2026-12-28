@@ -1,0 +1,44 @@
+{
+  "rig": {
+    "modes": {
+      "current_sense": "ad7606",
+      "position": "encoder",
+      "dac": "mcp4922x2"
+    },
+    "emulator_hash": 989817337,
+    "controller_hash": 989817337
+  },
+  "live_frames": [
+    0,
+    147
+  ],
+  "bad_frames": [
+    0,
+    2
+  ],
+  "errors": [],
+  "controller": [
+    {
+      "isr_mean_us": 0.0,
+      "isr_max_us": 0.0,
+      "isr_overruns": 0,
+      "command": 0.0,
+      "i_meas": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sample_us": 0.0,
+      "tx_dropped": 0,
+      "state": 0
+    }
+  ],
+  "emulator": [],
+  "local_build_files": {
+    "controller-firmware.bin": "198452799711c2ca3353dae7eb57cfc8581a057f626e4eaf5100480f660b1a0c",
+    "controller-firmware.elf": "ea3309dd7b466ea25c7b5e661c4204e963539d172c3f029c3b9e1f9992d30cf1",
+    "emulator-firmware.elf": "3c9c254bb3f817a2175f1567abb63490928fcf685f381854e42a718431d410ab",
+    "emulator-firmware.hex": "daae5cbe6ea9294a5341a7756e60b20f1b79ddf16a3673e628211e888a670542"
+  }
+}

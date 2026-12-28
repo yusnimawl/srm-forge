@@ -1,7 +1,7 @@
 # H-7.0 control timing and HIL feasibility
 
 **The checked-in HIL cannot run the proposed 4,096-count asynchronous current-clamp schedule.**
-At 18,961.8 rpm the emulator admits 1,024 counts/rev. Its stock controller still reads position in the sampled ISR and preloads duty.
+At 18,961.8 rpm, 1,024 counts/rev clears the emulator rate check. Its stock controller still reads position in the sampled ISR and preloads duty.
 This is a source audit against `2888a8b`. Historical results below use the old 1,000 rpm bench case. Both boards returned 0x3aff69f9 in a passive identity check. Physical wiring and isolation remain unverified. [Pilot proposal](../m01-r53/README.md#proposed-next-coupled-experiment-pending-owner-approval) · [Bench results](../../../../r8b-hil-results.md#re-run-sensed-value-age-jitter-and-the-ripple-median-2026-10-24)
 
 ## At 18,961.8 rpm, 295 V loaded and 20 kHz
@@ -38,7 +38,7 @@ The angle rate is 0.1137708° mechanical/µs. A 1 µs loss of excitation costs 0
 ## Commutation, resolver and instrumentation
 
 - TIM4 reads unfiltered A/B ×4 and the Z interrupt zeros the count. The first index establishes absolute mechanical phase. The controller reads the count inside its ISR. The Teensy schedules interpolated edges on 24 MHz GPT2, with 41.7 ns tick granularity and a two-step offset. Edges are emitted by the GPT2 interrupt, so tick granularity does not bound output jitter. Missed compares and queue overflow invalidate the run. [Controller encoder](../../../../../hil/controller/pos_encoder.c) · [Edge scheduler](../../../../../hil/emulator/encoder.cpp)
-- The Teensy timestamps a GPIO snapshot on each serviced gate interrupt, then averages gate voltage over each 6 µs plant step. Current feedback and capture samples have the plant's step resolution. `latency_us` measures last observed gate edge to completion of the output stage. `edge_jitter_ns` uses phase A rising-period variation and currently computes `sqrt(var / f) × 10^9` for variance in cycles². Correct conversion is `sqrt(var) / f × 10^9`. No raw position-to-gate or comparator-to-gate latency histogram is available from those fields. [Gate input](../../../../../hil/emulator/gates.cpp) · [Statistics](../../../../../hil/emulator/step.cpp)
+- The Teensy timestamps a GPIO snapshot on each serviced gate interrupt, then averages gate voltage over each 6 µs plant step. Current feedback and capture samples have the plant's step resolution. `latency_us` measures last observed gate edge to completion of the output stage. `edge_jitter_ns` uses phase A rising-period variation and computes `sqrt(var) / f × 10^9` for variance in cycles². No raw position-to-gate or comparator-to-gate latency histogram is available from those fields. [Gate input](../../../../../hil/emulator/gates.cpp) · [Statistics](../../../../../hil/emulator/step.cpp)
 - The emulated AD2S1210 latches sampled digital angle. STM32 SAMPLE falls, then starts a 24-bit SPI3 read after 2 µs. At one resolver pole pair, 316.03 electrical rev/s is within the modeled 10-, 12- and 14-bit velocity ranges (2,500, 1,000 and 500 rev/s) and exceeds the 16-bit range (125 rev/s). Two pole pairs exceed the 14-bit range as well. The emulator synthesizes angle and clips velocity. Real tracking and fault behavior remain unverified. The resolver still feeds the sample chain and `both` still runs the encoder guard. [Resolver emulator](../../../../../hil/emulator/ad2s1210_slave.cpp) · [Resolver driver](../../../../../hil/controller/pos_ad2s1210.c) · [Bench at 1,000 rpm](../../../../r8b-hil-results.md#step-4-ad2s1210-ad7606--ad2s1210-hysteresis)
 - The wiring record specifies USB-powered boards with common grounds and 3.3 V logic, eight gate inputs, A/B/Z, current SPI, resolver SPI and RUN/READY. It specifies 330 Ω series on the shared ADC/DAC SCK and a high-impedance Nucleo SCK pin in DAC mode. Historical bench faults included open encoder and resolver wires. The 295 V bus is a plant/configuration value in this rig. [Pin and ground map](../../../../r8b-hil-wiring.md) · [Wire faults](../../../../r8b-hil-results.md#wired-bench-continued-2026-10-22)
 
@@ -48,3 +48,29 @@ The angle rate is 0.1137708° mechanical/µs. A 1 µs loss of excitation costs 0
 - The arithmetic gap from 125.29 A to the 170 A device peak limit is 44.71 A before tolerance. For a bound with rising slope `S` in A/µs and worst late threshold error `E` in A, require `S × total_delay ≤ 44.71 − E`. Fence the slope over the actual switching trajectory using `di/dt = (v − Ri − ω ∂λ/∂θ) / (∂λ/∂i)` for a single-phase map, or the coupled flux Jacobian when phases interact. The ideal flat-clamped trace supplies no bound. Even at zero threshold error a 100 µs sampled wait plus latch would allow only 0.447 A/µs before device propagation. The 1.27 A replay guard is numerical and does not set hardware allowance. [Device requirement](../m01/README.md#decision-at-the-review-hold) · [Numerical guard](../m01-r50/README.md) · [Replay limits](../m01-r53/methods.md#timing-assumptions)
 - A 1,024-count timing comparison needs a matched build and independent edge timestamps at the target rate. A faithful hardware replay of the proposed schedule needs an angle-triggered gate event path, angle input at the required rate, and a measured phase-selective current clamp. A separate fast protection path would need its own threshold, propagation and worst-case peak evidence. The current bench can answer controller and I/O timing questions with emulated signals. [Firmware match](../../../../../src/srmsil/hil/session.py) · [Wiring](../../../../r8b-hil-wiring.md)
 - Stock HIL uses one 180 × 192 float32 current/torque map per pitch with translated phase lookups and 6 µs steps. Its buffered records hold 8,192 samples, or 49.152 ms. The matched SIL adjusts clock, ADC scaling and sensed-value age (uniform 6 µs span inferred from mean output latency). Its reference tolerances are 3% mean torque, 3% RMS current and 5 points median ripple. Those checks use a common table model and do not verify coupled magnetic fields, fine-grid switched waveforms, or 295 V shaft power and thermal performance. [Tables](../../../../../src/srmsil/tables.py) · [Emulator plant](../../../../../hil/emulator/step.cpp) · [Capture and matching](../../../../../src/srmsil/hil/compare.py) · [Capture limit](../../../../../src/srmsil/hil/session.py)
+
+## What the connected hardware established
+
+USB exposed one Teensy serial device (16c0:0483) and one ST-LINK V3 (0483:374e).
+Both answered HELLO with the same ID and AD7606 plus encoder settings. MCP4922x2 is configured but unused in AD7606 mode.
+A two-second [idle capture](identity.json) returned 147 controller windows, zero emulator windows and two bad controller frames.
+The zero ISR and sample fields are idle values. They supply no timing measurements.
+
+The original checkout reproduces 3aff69f9 with the analytic motor, hysteresis controller and default scenario and modes.
+The clean worktree gives 5aaf218d. The [hash walk](../../../../../src/srmsil/hil/build.py) includes ignored Python cache files under hil/scripts.
+Matching IDs support identification only. Existing ELF, BIN and HEX files were copied and byte-checked locally. Their hashes do not prove flash contents.
+Physical isolation and continuity were unconfirmed. No CONFIG, START, reset, upload or firmware change was sent.
+
+## Matched evidence available
+
+The [prior Linux test with 3aff69f9](../../../../r8b-hil-results.md#packet-loss-on-a-linux-host-2026-11-03) at 1,000 rpm and 1 N·m records matched HIL versus SIL differences of −0.26% torque, −0.29% RMS current and −0.02 ripple points.
+ISR mean/max were 4.54/5.25 µs and plant mean/max 2.77/4.57 µs. The 6.75 µs figure measures the emulator feedback path.
+This is historical summary evidence. A new matched run needs verified isolation and wiring. The existing build cannot validate H-7.0 compare timing.
+For a future 1,024-count test, capture encoder, trigger, ISR entry/exit, compare and gate timestamps on one timebase. Match SIL to measured clocks, sample age and quantization.
+
+## Protection remains untested
+
+No pilot phase reached the trip. Synthetic [delay tests](../../../../../tests/app/test_m01_compare_r54.py) exercise the modeled trip and release.
+At 50 ns resolution the largest observed rising slope was 0.825 A/µs, far below the trip in current.
+A hypothetical sustained slope of that size would add 0.165 A in 200 ns or 41.3 A in 50 µs. Neither bounds hardware overshoot.
+[ST AN4277](https://www.st.com/resource/en/application_note/an4277-using-stm32-device-pwm-shut-down-features-for-motor-control-and-digital-power-conversion-stmicroelectronics.pdf) describes timer break shutdown. Phase selection, sensor delay and recovery still need independent proof. [Resolver tracking](https://www.analog.com/en/products/ad2s1210.html) depends on resolution and clock.
