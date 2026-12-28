@@ -54,6 +54,7 @@ def generate():
     return {
         **OLD,
         "revision": "M01-r48",
+        "eligible_grids": [100, 50],
         "parent": PARENT,
         "extension": MANDATE,
         "offset": 0,

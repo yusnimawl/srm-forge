@@ -66,3 +66,27 @@ def test_three_grid_crest_check_against_compiled_converter(tmp_path, ns):
     assert len(ideal) == 2 and max(compare(events, ideal, ns)) <= ns
     with pytest.raises(ValueError, match="insufficient"):
         expected(np.full(4, 0.1), t0, prior)
+
+
+@pytest.mark.parametrize("ns", [200, 100, 50])
+def test_inertial_pulse_rejection(tmp_path, ns):
+    from examples.converter.r48.replay import compare, expected, step
+
+    lib = run.bridge(tmp_path)
+    lib.init(ns * 1e-9, 0)
+    for center, width in [(1800000, 343.0586409648), (2200000, 331.268358997)]:
+        u = np.array([-1.0, -1.0, 1 - width / 50000, -1.0])
+        t0 = center - 25000
+        for t in range(t0 - 5000, t0, ns):
+            prior, _ = step(lib, t * 1e-9, u)
+        ideal, _ = expected(u, t0, prior)
+        events = []
+        for t in range(t0, t0 + 50000, ns):
+            g, _ = step(lib, t * 1e-9, u)
+            for j in np.flatnonzero(g != prior):
+                events.append((t, int(j), int(g[j])))
+            prior = g
+        if ns == 200:
+            assert not events and len(ideal) == 2
+        else:
+            assert len(events) == 2 and max(compare(events, ideal, ns)) <= ns

@@ -220,7 +220,14 @@ def worker(hold, commit, session):
 
     lib = bridge(session)
     last = startup()
-    records = {ns: read(BASE / f"m01-r40/result-{ns}.json") for ns in PLAN["grids"]}
+    require(
+        sha(OUT / "block-00/rejected-clock-200.json")
+        == "dc984b0491ba3a8ac19f431be089b2b59ae34a06c0d1ce667ccb9f199d7bb2dd",
+        "missing coarse rejection",
+    )
+    records = {
+        ns: read(BASE / f"m01-r40/result-{ns}.json") for ns in PLAN["eligible_grids"]
+    }
     ctx = setup(PLAN)
     for index, stop in enumerate(ENDS[: h["permit"]["through"] + 1]):
         folder = OUT / f"block-{index:02}"
@@ -243,7 +250,7 @@ def worker(hold, commit, session):
             "pair count",
         )
         validate(ctx, folder, probes, check)
-        for ns in PLAN["grids"]:
+        for ns in PLAN["eligible_grids"]:
             check()
             f = folder / f"result-{ns}.json"
             b = folder / f"trace-{ns}.npz"
@@ -269,23 +276,7 @@ def worker(hold, commit, session):
                     np.savez(file, **dense(trace))
                 return {**result, "basis_sha": sha(b)}
 
-            # The first grid of the saved block stopped before solving at the
-            # historical duty restriction. Keep that spent reservation intact.
-            name = f.stem
-            if index == 0 and ns == 200:
-                require(
-                    read(folder / "rejected-200.json")
-                    == {
-                        "duty": [-1.0, -1.0, 0.6996762835835412, 1.0],
-                        "ns": 1725000,
-                        "prior_gates": [0, 0, 3, 3],
-                        "step_ns": 200,
-                    }
-                    and read(folder / "result-200.spent")["id"] == digest(key),
-                    "prior stop",
-                )
-                name = "result-200-timing"
-            records[ns] = cell(folder, name, key, solve)
+            records[ns] = cell(folder, f.stem, key, solve)
             require(sha(b) == records[ns]["basis_sha"], "trace")
         check()
         last = m
