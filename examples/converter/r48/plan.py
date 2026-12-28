@@ -29,6 +29,7 @@ ENDS = [*range(2425000, STOP, 1050000), STOP]
 def generate():
     paths = [
         *sorted(HERE.glob("*.py")),
+        ROOT / "examples/drive_lab/run_block_a.py",
         HERE.parent / "r47_retry.py",
         HERE.parent / "r29/model.py",
         ROOT / "src/srmsil/c/plant/srm_plant.c",

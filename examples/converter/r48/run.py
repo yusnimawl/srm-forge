@@ -170,7 +170,12 @@ def place(ctx, folder, lib, record, stop, check):
                 seed = zfile["V"][:, 0].copy()
         duty = u
     require(prev["end"] == stop, "boundary")
-    persist(folder / "controls.json", controls)
+    if (folder / "controls.json").exists():
+        require(
+            digest(read(folder / "controls.json")) == digest(controls), "control drift"
+        )
+    else:
+        persist(folder / "controls.json", controls)
     return rows
 
 
@@ -200,7 +205,11 @@ def validate(ctx, folder, probes, check):
 
         r = cell(folder, q["label"], q, solve)
         c = score({**PLAN, "mesh": [1248, 94231, 188247, 2496]}, q, r, r["mesh"])
-        persist(folder / (q["label"] + "-check.json"), c)
+        target = folder / (q["label"] + "-check.json")
+        if target.exists():
+            require(digest(read(target)) == digest(c), "comparison drift")
+        else:
+            persist(target, c)
         if c["verdict"] != "pass":
             failed.append(q["label"])
     require(not failed and sha(path) == frozen, "failed comparisons " + str(failed))
@@ -276,7 +285,17 @@ def worker(hold, commit, session):
                     np.savez(file, **dense(trace))
                 return {**result, "basis_sha": sha(b)}
 
-            records[ns] = cell(folder, f.stem, key, solve)
+            name = f.stem
+            if index == 2 and ns == 50:
+                require(
+                    read(folder / "result-50.spent")["id"]
+                    == digest(key)
+                    == "a4448677265c47bab645075e53b6dba3ae8fab7b37d74403a5f8ae3b02b59bd9"
+                    and not f.exists(),
+                    "interrupted grid",
+                )
+                name = "result-50-resumed"
+            records[ns] = cell(folder, name, key, solve)
             require(sha(b) == records[ns]["basis_sha"], "trace")
         check()
         last = m

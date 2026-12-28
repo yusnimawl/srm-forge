@@ -90,3 +90,34 @@ def test_inertial_pulse_rejection(tmp_path, ns):
             assert not events and len(ideal) == 2
         else:
             assert len(events) == 2 and max(compare(events, ideal, ns)) <= ns
+
+
+def test_monitor_closes_connections_and_keeps_queue_stop(tmp_path, monkeypatch):
+    import sqlite3
+
+    from examples.drive_lab.run_block_a import guard
+
+    database = tmp_path / "jobs.db"
+    writer = sqlite3.connect(database)
+    writer.execute("CREATE TABLE jobs(status TEXT)")
+    connect = sqlite3.connect
+    handles = []
+
+    def track(*a, **kw):
+        handles.append(connect(*a, **kw))
+        return handles[-1]
+
+    monkeypatch.setattr(sqlite3, "connect", track)
+    clock = iter(range(50))
+    stop = guard(tmp_path, 0, database, clock=lambda: next(clock), free=lambda: 1e11)
+    try:
+        for _ in range(4):
+            assert not stop()
+        writer.execute("INSERT INTO jobs VALUES ('queued')")
+        writer.commit()
+        assert stop() and len(handles) == 5
+        for connection in handles:
+            with pytest.raises(sqlite3.ProgrammingError):
+                connection.execute("SELECT 1")
+    finally:
+        writer.close()

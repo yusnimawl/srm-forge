@@ -5,6 +5,7 @@ import json
 import shutil
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -127,7 +128,7 @@ def guard(root, start, db, *, clock=time.time, temperature=None, free=None):
         if (free() if free else shutil.disk_usage(root).free) < 60e9:
             return True
         if db is not None:
-            with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as conn:
+            with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
                 if conn.execute("SELECT 1 FROM jobs WHERE status IN ('running','queued') LIMIT 1").fetchone():
                     return True
         current = count()
