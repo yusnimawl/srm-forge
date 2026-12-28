@@ -1,0 +1,44 @@
+import numpy as np
+import pytest
+
+from examples.converter.r44.plan import prefix as from_start
+from examples.converter.r48 import run
+from examples.converter.r48.plan import ENDS, PITCH, STOP
+
+
+def test_end_and_scope():
+    assert ENDS[-1] == STOP and 0 <= STOP - 68 * PITCH < 50000
+    assert all((x - 25000) % 50000 == 0 for x in ENDS)
+    with pytest.raises(ValueError, match="no test dispatch"):
+        run.authorize({}, None)
+
+
+def test_saved_feedback_restart(tmp_path):
+    lib = run.bridge(tmp_path)
+    prior = run.read(run.BASE / "m01-r40/result-50.json")
+    state, duty, z = from_start(lib)
+    first = run.schedule(lib, duty, state["end"])
+    s, u, integ, _ = run.prefix(prior, 50, lib)
+    assert first == run.schedule(lib, u, s["ns"])
+    np.testing.assert_array_equal(z, integ)
+    assert state["amps"] == s["amps"] and state["psi"] == s["flux"]
+    prior["effective"].append([s["ns"] - 50, 1, 0])
+    with pytest.raises(ValueError, match="history"):
+        run.prefix(prior, 50, lib)
+
+
+def test_frozen_coverage_and_recovery(tmp_path):
+    rows = [r for r, _ in run.placed()]
+    prior = run.read(run.BASE / "m01-r40/result-50.json")
+    m = run.chart(run.startup(), np.array(prior["snapshots"][-1]["amps"]), rows)
+    checks = run.freeze(m)
+    assert len(checks) == 152
+    assert max(np.linalg.norm(q["amps"] - m.u(q["theta"])) for q in checks) <= 0.451
+    r = run.cell(tmp_path, "probe", checks[0], lambda: checks[1])
+    assert run.cell(tmp_path, "probe", checks[0], lambda: pytest.fail("repeat")) == r
+    with pytest.raises(ValueError, match="drift"):
+        run.cell(tmp_path, "probe", checks[2], lambda: None)
+    with pytest.raises(RuntimeError):
+        run.cell(tmp_path, "failed", {}, lambda: (_ for _ in ()).throw(RuntimeError()))
+    with pytest.raises(ValueError, match="reservation"):
+        run.cell(tmp_path, "failed", {}, lambda: None)
