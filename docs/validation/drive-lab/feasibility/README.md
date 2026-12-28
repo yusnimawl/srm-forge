@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r53](m01-r53/README.md)** Late switching and PI voltage reduction leave a 25.37 kW shaft gap. Review the encoder-timed pilot proposal.
+
 **[M01-r52](m01-r52/README.md)** Matched field work costs 12.2% less after symbolic reuse and fused assembly.
 
 **[M01-r51](m01-r51/README.md)** 512 paired edges confirm 8.545° of mean mechanical latch delay. Diagnostics only.

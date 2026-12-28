@@ -1,0 +1,46 @@
+{
+  "additional_s": 7200,
+  "base": "553006cb61b5a618f38de8db7d2c8eaf6b984b4a",
+  "case": "9e80a88a252df8fef67cd1a8dba20e56f1a722872bead661026db31f64c47c9f",
+  "ceiling_s": 180000,
+  "prior_s": 38194.572673436094,
+  "receipts": [
+    {
+      "base_s": 38194.572673436094,
+      "batch": "benchmark",
+      "budget_s": 600,
+      "commit": "27c390d0050e8bbc414812caece3cdb31f63991f",
+      "peak_kib": 1326052,
+      "seconds": 130.42,
+      "status": "complete"
+    },
+    {
+      "base_s": 38324.99267343609,
+      "batch": "profile",
+      "budget_s": 600,
+      "commit": "b751188dcf2b622d3f781f654a09a8d77798b56f",
+      "peak_kib": 1236204,
+      "seconds": 157.97,
+      "status": "complete"
+    },
+    {
+      "base_s": 38482.96267343609,
+      "batch": "screen",
+      "budget_s": 600,
+      "commit": "b750c0ef929e49c4905502c4f4e2e9ce1bf9ddba",
+      "peak_kib": 397596,
+      "seconds": 24.52,
+      "status": "complete"
+    },
+    {
+      "base_s": 38507.48267343609,
+      "batch": "corrected",
+      "budget_s": 600,
+      "commit": "afcd811542d9e4b64f24faf7d61d82561873afd3",
+      "peak_kib": 494672,
+      "seconds": 33.23,
+      "status": "complete"
+    }
+  ],
+  "scope": "M01 timing, fixed trace controls and static solver benchmarking only"
+}
