@@ -14,6 +14,7 @@ __attribute__((visibility("default"))) void replay(int n, int step, int t0, cons
     double kp=settings[11], ki=settings[12], quantum=settings[13];
     double on=settings[14], off=settings[15], advance=settings[16];
     double rpm=settings[17], limit=settings[18], z[4], duty[4], sample[4];
+    int clamped[4]={0};
     srm_sim_config_t cfg={0};
     cfg.n_phases=4;
     cfg.dt=step*1e-9;
@@ -36,7 +37,7 @@ __attribute__((visibility("default"))) void replay(int n, int step, int t0, cons
             for (int j=0;j<4;j++) sample[j]=amps[4*k+j];
         int update=(ns-ctrl_phase)%period==0;
         double turns=t*rpm/60.;
-        if (!event && counts>0) turns=floor(turns*counts)/counts;
+        if (counts>0) turns=floor(turns*counts)/counts;
         for (int j=0;j<4;j++) {
             double u=6.*turns-j/4.+advance/60.;
             double angle=(u-floor(u))*60.;
@@ -51,6 +52,12 @@ __attribute__((visibility("default"))) void replay(int n, int step, int t0, cons
             int idx=k-delay/step;
             if (idx>=0 && (ns-delay-ctrl_phase)%period==0) duty[j]=commands[4*idx+j];
             double d=event ? (enabled ? 1. : -1.) : duty[j];
+            if (settings[20] && event) {
+                /* Ideal asynchronous current comparator with 1 A hysteresis. */
+                if (!enabled || amps[4*k+j]<=limit-1.) clamped[j]=0;
+                else if (amps[4*k+j]>=limit-1e-10) clamped[j]=1;
+                if (clamped[j]) d=0.;
+            }
             if (d<0.) srm_conv_set_direct(&c,j,0,0);
             else srm_conv_set_pwm(&c,j,d,1);
         }

@@ -40,6 +40,7 @@ class Case:
     rpm: float = RPM
     limit: float = CTRL["cap_a"]
     drops: bool = True
+    comparator: bool = False
 
     def vector(self, step):
         require(
@@ -60,7 +61,8 @@ class Case:
             and 0 <= self.on < self.off < 60
             and self.quantum > 0
             and (
-                not self.event or (self.single and self.delay == 0 and self.counts == 0)
+                not self.event
+                or (self.single and self.delay == 0 and self.counts in (0, 4096))
             ),
             "controller",
         )
@@ -111,6 +113,17 @@ def cases():
         ),
     ]:
         yield label, replace(base, **changes)
+    # Encoder compare using a 20 kHz supervisor, independent hardware edges.
+    event = replace(base, single=True, event=True, delay=0)
+    yield "counted_single", event
+    event = replace(
+        event,
+        on=event.on - 180 / 4096 - RPM * 6 * 600e-9,
+        off=event.off - 180 / 4096 - RPM * 6 * 200e-9,
+    )
+    yield "compare_single", event
+    yield "compare_clamp", replace(event, comparator=True)
+    yield "instant_single", replace(base, single=True, delay=0)
     for f in [40000, 80000, 100000]:
         for key in ["pwm", "adc", "ctrl"]:
             yield f"{key}_{f}", replace(base, **{key: f})

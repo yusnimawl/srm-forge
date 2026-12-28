@@ -18,7 +18,7 @@ def test_registered_clocks_are_distinct():
             assert getattr(q, key) == f
             assert all(getattr(q, k) == 20000 for k in {"pwm", "adc", "ctrl"} - {key})
     for q in c.values():
-        assert q.vector(50).shape == (20,)
+        assert q.vector(50).shape == (21,)
     with pytest.raises(ValueError):
         Case(delay=103).vector(50)
 
@@ -40,3 +40,14 @@ def test_stale_command_and_gate_delays(tmp_path):
     assert np.all(g[1012:] == [3, 3, 0, 0])
     assert np.isfinite(u[0]).all() and np.isnan(u[1:1000]).all()
     assert np.array_equal(amps, np.full_like(amps, 40.0))
+
+
+def test_wrap_preserves_positive_resistance_on_all_four_phases():
+    from examples.converter.r53.analyze import OFF, ON, PITCH, R, ideal_path
+
+    n = 360
+    i = np.broadcast_to(np.arange(1, 5), (n, 4))
+    psi = np.zeros((n, 4))
+    d = {"amps_360": i, "psi_360": psi, "end_psi_360": psi[0], "applied_v_360": R * i}
+    v = ideal_path(d, n)
+    np.testing.assert_allclose(v["on_r_mwb"], R * i[0] * (OFF - ON) * PITCH * 1e-6)

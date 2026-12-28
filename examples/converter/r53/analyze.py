@@ -55,13 +55,28 @@ def ideal_path(d, n):
         return x[k % n, np.arange(4)]
 
     pulse = integral(np.tile(v, (2, 1)), PITCH / n)
-    voltage = at(pulse, ends) - at(pulse, starts)
+    # Accumulated integrals include resistive work and are not periodic.
+    voltage = pulse[ends, np.arange(4)] - pulse[starts, np.arange(4)]
+    segment = (np.arange(round((OFF - ON) * n))[:, None] + starts) % n
+    drop = i[segment, np.arange(4)].sum(axis=0) * R * PITCH / n * 1e-6
+    require(
+        abs(drop - voltage + at(psi, ends) * 1000 - at(psi, starts) * 1000).max()
+        < 1e-7,
+        "cross-pitch KVL",
+    )
+    enabled = ((np.arange(n)[:, None] - starts) % n) < len(segment)
+    on_max = (mid * BUS)[enabled].sum() / n
+    on_work = (mid * v)[enabled].sum() / n
     flux_start = at(psi, starts) * 1000
     flux_end = at(psi, ends) * 1000
     positive = np.maximum(v, 0)
     negative = np.minimum(v, 0)
     return {
         "grid": n,
+        "on_rail_w": on_max,
+        "on_curtailment_w": on_max - on_work,
+        "on_work_w": on_work,
+        "outside_w": (mid * v)[~enabled].sum() / n,
         "incoming_w": (positive * mid).sum() / n,
         "return_w": -(negative * mid).sum() / n,
         "resistance_w": R * (i * mid).sum() / n,
@@ -189,6 +204,64 @@ def verify_feedback(g, u, t, step):
     return int(g.size)
 
 
+def partition(t, step):
+    # Fractional endpoints at pitch and commutation boundaries. Integrate
+    # the recorded linear current exactly over each selected interval.
+    ns = (START + np.arange(len(t["nm"])) * step)[:, None]
+    rows = []
+    for win in range(2):
+        start = (4 + 32 * win) * PITCH
+        end = start + 32 * PITCH
+        g = t["gates"]
+
+        def charge(a, b, duration=end - start):
+            low = np.clip((a - ns) / step, 0, 1)
+            high = np.clip((b - ns) / step, 0, 1)
+            i = t["prior_amps"]
+            return (
+                (high - low)
+                * step
+                / duration
+                * (i + (t["amps"] - i) * (low + high) / 2)
+            )
+
+        q = charge(start, end)
+        # Select the nearest pulse center. Non-overlapping windows are
+        # separated by hundreds of microseconds on each phase.
+        offset = np.arange(4) / 4
+        pitch = np.rint((ns + step / 2) / PITCH - offset - (ON + OFF) / 2) + offset
+        on = charge(
+            np.maximum(start, (pitch + ON) * PITCH),
+            np.minimum(end, (pitch + OFF) * PITCH),
+        )
+        on = np.maximum(on, 0.0)
+        rail = BUS * on.sum()
+        ret = 2 * BUS * on[g == 0].sum()
+        chop = BUS * on[g == 1].sum()
+        drop = 2 * on.sum()
+        voltage = np.array([-297.0, -2.0, 0.0, 293.0])[g.astype(int)]
+        outside = ((q - on) * voltage).sum()
+        account = read(BASE / f"m01-r{49 + win}/window-{win + 1}.json")[str(step)]
+        require(
+            abs(rail - ret - chop - drop + outside - account["powers_w"]["terminal"])
+            < 1e-6,
+            "terminal split",
+        )
+        rows.append(
+            {
+                "window": win + 1,
+                "grid_ns": step,
+                "on_rail_w": rail,
+                "on_return_penalty_w": ret,
+                "on_chop_penalty_w": chop,
+                "on_drops_w": drop,
+                "outside_w": outside,
+                "on_work_w": rail - ret - chop - drop,
+            }
+        )
+    return rows
+
+
 def screen(lib, name, c, track, i, step, ideal, t):
     g, u = gates(lib, c, i, step)
     validated = (
@@ -202,6 +275,9 @@ def screen(lib, name, c, track, i, step, ideal, t):
     active = u[j0:j1]
     active = active[active >= 0]
     voltage = np.array([-295.0, 0.0, 0.0, 295.0])[g] - 2 * c.drops
+    # Diagnostic terminal work on a prescribed path, not predicted output.
+    work = integral(voltage[:-1] * ((i[:-1] + i[1:]) / 2), step)
+    prescribed = span(work, BEGIN, END, step).sum() * 1e6 / (len(BEGIN) * PITCH)
     accum = integral(voltage, step)
     on = span(accum, BEGIN, END, step)
     tail = span(accum, END, TAIL, step)
@@ -215,6 +291,7 @@ def screen(lib, name, c, track, i, step, ideal, t):
         "grid_ns": step,
         "verified_gate_values": validated,
         "on_mwb": on.mean(),
+        "prescribed_on_w": prescribed,
         "shortfall_mwb": deficit.mean(),
         "mean_abs_mwb": abs(deficit).mean(),
         "p95_abs_mwb": np.percentile(abs(deficit), 95),
@@ -251,9 +328,11 @@ def analyze(session):
     lib = compile_bridge(session)
     records = []
     torque = []
+    work = []
     for step in (100, 50):
         t = archived(step)
         torque.extend(powers(t, step))
+        work.extend(partition(t, step))
         save(session / f"linkage-{step}.csv", observed(t, step, ideal[720]))
         ns = START + np.arange(len(t["nm"])) * step
         for track in ["observed", "ideal720", "ideal360"]:
@@ -275,7 +354,8 @@ def analyze(session):
                 records.append(screen(lib, name, c, track, i, step, ideal[n], t))
             save(session / "screen.csv", records)
     save(session / "signed.csv", torque)
+    save(session / "partition.csv", work)
 
 
 if __name__ == "__main__":
-    guarded("screen", 600, analyze)
+    guarded("corrected", 600, analyze)
