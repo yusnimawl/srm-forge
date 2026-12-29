@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r59](m01-r59/README.md)** Two 36-pitch windows settle at 32.024 and 32.034 kW conditional adjusted shaft. Physical loss uncertainty remains.
+
 **[M01-r58](m01-r58/README.md)** All 107 extrema passed. The latest 18-pitch shaft estimate is 31.975 kW, still moving.
 
 **[M01-r57](m01-r57/README.md)** Conditional adjusted shaft reached 31.45 kW. Settling and material uncertainty remain open.
