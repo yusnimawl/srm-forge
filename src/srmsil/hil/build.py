@@ -48,7 +48,7 @@ def _source_hash(ctrl_dirs: list[Path], gen_dir: Path, modes: HilModes) -> str:
     h = hashlib.sha256(modes.env_string.encode())
     hil_files = []
     for root, dirs, files in os.walk(HIL_DIR):
-        dirs[:] = [d for d in dirs if d not in (".runtime", ".pio")]
+        dirs[:] = [d for d in dirs if d not in (".runtime", ".pio", "__pycache__")]
         hil_files += [Path(root) / f for f in files]
     for folder in (*ctrl_dirs, PLANT_DIR, PLANT_DIR.parent, gen_dir):
         _hash_files(h, [p for p in Path(folder).glob("*") if p.suffix in (".c", ".h")])
