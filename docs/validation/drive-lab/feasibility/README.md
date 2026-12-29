@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r58](m01-r58/README.md)** All 107 extrema passed. The latest 18-pitch shaft estimate is 31.975 kW, still moving.
+
 **[M01-r57](m01-r57/README.md)** Conditional adjusted shaft reached 31.45 kW. Settling and material uncertainty remain open.
 
 **[M01-r56](m01-r56/README.md)** Conversion reached 30.473 kW before shaft deductions. All four carrier origins gave identical gates.
