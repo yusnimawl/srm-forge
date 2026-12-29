@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r56](m01-r56/README.md)** Conversion reached 30.473 kW before shaft deductions. All four carrier origins gave identical gates.
+
 **[M01-r55](m01-r55/README.md)** Conversion reached 28.277 kW over the last three pitches. Linkage is still building.
 
 **[M01-r54](m01-r54/README.md)** Encoder timing raised pilot conversion from 10.116 to 26.679 kW. Linkage is still rising. Shaft rating unresolved.
