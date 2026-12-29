@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r57](m01-r57/README.md)** Conditional adjusted shaft reached 31.45 kW. Settling and material uncertainty remain open.
+
 **[M01-r56](m01-r56/README.md)** Conversion reached 30.473 kW before shaft deductions. All four carrier origins gave identical gates.
 
 **[M01-r55](m01-r55/README.md)** Conversion reached 28.277 kW over the last three pitches. Linkage is still building.

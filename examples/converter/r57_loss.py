@@ -27,6 +27,7 @@ def sampled(block, begin, stop):
         by_start.setdefault(r["start"], []).append(r)
     t = begin
     while t < stop:
+        require(t in by_start, "coverage")
         r = min(by_start[t], key=lambda x: x["end"])
         require(0 < r["end"] - t <= 10000, "coverage")
         t = r["end"]
