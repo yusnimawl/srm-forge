@@ -1,4 +1,5 @@
 import csv
+import itertools
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -59,3 +60,28 @@ def test_clamp_opportunity_and_ledger():
                 float(r["converted_w"])
                 - sum(float(r[k]) for k in ("iron_w", "laser_w", "drag_w"))
             )
+
+
+def test_refinement_only_shortens_near_coincident_event(monkeypatch):
+    from examples.converter.r61 import grazing as g
+
+    def direct(ctx, folder, q):
+        return {**q, "amps": np.zeros(4), "psi": np.zeros(4)}
+
+    monkeypatch.setattr(g.old, "direct", direct)
+    monkeypatch.setattr(g.old, "request", lambda prev, q: q)
+    begin = g.EDGE - 40000
+    end = g.EDGE + 30000
+    guide = np.zeros((end // 50, 4), np.uint8)
+    guide[: g.EDGE // 50, 1] = 3
+    prefix = {
+        "ns": [begin],
+        "amps": [np.zeros(4)],
+        "flux": [np.zeros(4)],
+        "gates": np.array([[0, 3, 0, 0]]),
+    }
+    r = g.dense(None, None, guide, prefix, end, lambda: None)
+    assert r[0]["start"] == begin and r[-1]["end"] == end
+    assert g.PLAN["max_step_ns"] == 10000 and r[0]["end"] - begin == 10000
+    assert all(a["end"] == b["start"] for a, b in itertools.pairwise(r))
+    assert sum(a["end"] - a["start"] == 500 for a in r) >= 40
