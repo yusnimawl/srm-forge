@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r61](m01-r61/README.md)** The 135 A trial reached 35.405 kW conditional shaft over three pitches. Rejected the next pitch because the two grids disagreed on a trip.
+
 **[M01-r60](m01-r60/README.md)** Earlier excitation reached 34.065 kW conditional shaft over three pitches. Still rising. Five clamp events justify a threshold comparison.
 
 **[M01-r59](m01-r59/README.md)** Two 36-pitch windows settle at 32.024 and 32.034 kW conditional adjusted shaft. Physical loss uncertainty remains.
