@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M01-r62](m01-r62/README.md)** The earlier pulse reached 35.961 kW conditional shaft without a trip at 150 A. Longer settling check required.
+
 **[M01-r61](m01-r61/README.md)** The 135 A trial reached 35.405 kW conditional shaft over three pitches. Rejected the next pitch because the two grids disagreed on a trip.
 
 **[M01-r60](m01-r60/README.md)** Earlier excitation reached 34.065 kW conditional shaft over three pitches. Still rising. Five clamp events justify a threshold comparison.

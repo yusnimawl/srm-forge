@@ -1,0 +1,30 @@
+{
+  "id": "M01-r62",
+  "parent": "0cd29873092c4738447530f0408108edff897b66",
+  "inputs": {
+    "m01-r61/manifest.json": "78e18a017a90557a9d88e8ae7d655f894b712a7f5b523b0db9d8c71d78efe659"
+  },
+  "code": {
+    "examples/converter/r62/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r62/plan.json": "c6c1cd776120f054f87554ab7108a06bf8605c873de2714600f04f50f71b602a",
+    "examples/converter/r62/report.py": "97e237bfb617031077c6aa2d3be294c0d3ffc7c2186acf32a85152dd86a6bb35",
+    "examples/converter/r62/run.py": "7e9b4c38a69a497dff676cdd2a8b00481d686c818a4744d5ee3d8ff20eff3a39",
+    "examples/converter/r62/settle.json": "9e83464b12b29ab44170c9a12c47f320b878ed182b48c7bdb7d80e8a0fe9c754",
+    "examples/converter/r62/settle.py": "157f1f4f76a975198140efd8fa6a9581e09eaec05fa0a95df7c30ac200b7a7af",
+    "tests/app/test_m01_margin_r62.py": "fda55860dd80b24131f41cf535595cd62c5d97a108a54e22f071d8fbebd6f028"
+  },
+  "artifacts": {
+    "README.md": "b3f0fb70938f6d0485873dfb20dc814212a63064cc2d57dcb684eafd030ea88c",
+    "blocks.csv": "e2f797d9ae143c0c45f4b7249713b6fd6eecabfd51967f54a6c6cfbfd4736110",
+    "checks.csv": "7e6e3af25080eb5ff0f77469a3544107765d9c79a4d57b2d8f384645350fc4cc",
+    "coverage.json": "d9218068a6f9e1d53e40b5f69cea6c5727f3030ab3ec0046ab19cfa2b8a2d470",
+    "iron.csv": "2e3c2b0bc8add02ef1aed2d1e322682b49ddec0a22306ba6630e24644e33f1b9",
+    "ledger.csv": "244669ab75a79116ffd061746333f79dea9681d20ec5b8c5222ed92ce627b983",
+    "loss-receipt.json": "6bc8e9262ba6614dace44c094ee9c54803336a8f426854e43fc08f91787f021f",
+    "offsets.csv": "4d731c4592dd7e637920ce056e597dff8ac57c1bbd0ed75bbc1add32729cab1d",
+    "pitches.csv": "f91d3b6e0918b5c4469e973052a18c41f8fb14168552779f156fd890a93ed2ac",
+    "receipt.json": "7f83cdb6d75997a8cd54344fd256b8af758bd02992126b85ed05a6d70dce70c2",
+    "trend.png": "6ed354c728839705512c5f017acd3f35c6d7910f15e96b0898d543348060c063",
+    "windows.json": "88295e75c1396e7966b3d24693975b6dcc01982587df12aee0dc348cb9988334"
+  }
+}
