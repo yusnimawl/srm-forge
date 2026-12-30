@@ -48,3 +48,26 @@ def test_retains_frozen_angles_and_rejects_divergent_prefix(dt):
     for key, bad in (("duty", g), ("amps", t["amps"] + 1), ("gates", 1 - g)):
         with pytest.raises(ValueError, match="pre-trip"):
             validate_prefix({**t, key: bad}, g)
+
+
+def test_absolute_clock_and_coverage_for_relative_batches():
+    from examples.converter.r62 import settle as s
+
+    assert digest(s.registration()) == digest(read(HERE / "settle.json"))
+    assert s.clock(0) == s.parent.SWITCH and s.clock(33) == s.end_ns(180)
+    start = 33
+    for stop in s.STOPS:
+        s.check_schedule(start, stop)
+        start = stop
+    with pytest.raises(ValueError):
+        s.check_schedule(33, 63)
+    for a in (63, 99):
+        assert (
+            len(
+                {
+                    int(((s.START + (s.ORIGIN + j) * s.PITCH) % 50000) // 2500)
+                    for j in range(a, a + 36)
+                }
+            )
+            == 20
+        )
