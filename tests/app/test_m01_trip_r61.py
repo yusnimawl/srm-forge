@@ -85,3 +85,13 @@ def test_refinement_only_shortens_near_coincident_event(monkeypatch):
     assert g.PLAN["max_step_ns"] == 10000 and r[0]["end"] - begin == 10000
     assert all(a["end"] == b["start"] for a, b in itertools.pairwise(r))
     assert sum(a["end"] - a["start"] == 500 for a in r) >= 40
+
+
+def test_grid_specific_placement_preserves_physical_event_times():
+    from examples.converter.r61.split import expand
+
+    g = np.array([[3, 0, 3, 3], [0, 0, 3, 3], [0, 0, 1, 3]])
+    assert np.array_equal(expand(g, 100, 300), g[[0, 0, 1, 1, 2, 2]])
+    assert np.array_equal(expand(g, 50, 150), g)
+    with pytest.raises(ValueError):
+        expand(g, 100, 400)
