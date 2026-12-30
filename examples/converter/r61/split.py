@@ -13,6 +13,7 @@ from ..r56.run import replay, within
 from ..r57.offset import check_driver, compile_offsets
 from ..r57.run import sampler
 from .grazing import EDGE, TARGET, dense
+from .pending import Placement
 from .run import (
     CASE,
     DEST,
@@ -44,6 +45,7 @@ def expand(g, dt, stop):
 
 
 def run(session):
+    pending = read(session / "reserved.json")["batch"].startswith("pending-")
     ref = old.compile_bridge(session)
     lib = old.bridge(session)
     kernel = old.compile_kernel(session)
@@ -86,6 +88,8 @@ def run(session):
         results = []
         for dt in (50, 100):
             folder = TARGET / (str(stop) if dt == 50 else "coarse")
+            if pending:
+                folder = TARGET / f"pending-{dt}"
             folder.mkdir(exist_ok=True)
 
             def check(folder=folder):
@@ -100,6 +104,9 @@ def run(session):
                 old.variant("fused", kernel),
                 patch.object(old, "sample", sampler(ctx)),
                 patch.object(old, "place", dense),
+                patch.object(
+                    old, "crossing", Placement(dt).crossing if pending else old.crossing
+                ),
             ):
                 local = old.build(
                     ctx,
@@ -162,7 +169,7 @@ if __name__ == "__main__":
     require(
         (
             (
-                d["purpose"] == "split"
+                d["purpose"] in ("split", "pending")
                 and d["through_pitch"] == 171
                 and d["additional_s"] <= 1600
             )
@@ -181,5 +188,5 @@ if __name__ == "__main__":
     guarded(
         f"{d['purpose']}-{len(d['receipts']):02}",
         d["additional_s"],
-        run if d["purpose"] == "split" else loss,
+        run if d["purpose"] in ("split", "pending") else loss,
     )

@@ -95,3 +95,17 @@ def test_grid_specific_placement_preserves_physical_event_times():
     assert np.array_equal(expand(g, 50, 150), g)
     with pytest.raises(ValueError):
         expand(g, 100, 400)
+
+
+@pytest.mark.parametrize("dt", (50, 100))
+def test_precharge_delay_spans_multiple_placement_intervals(dt, monkeypatch):
+    from examples.converter.r61.pending import Placement, old
+
+    monkeypatch.setattr(old, "CASE", CASE)
+    p = Placement(dt)
+    assert p.crossing([1], [135], [133], 0, 500) == (500, None)
+    assert p.crossing([1], [133], [132], 500, 1000) == (850 if dt == 50 else 900, 0)
+    assert p.crossing([3], [132], [132], 1000, 1500) == (1500, None)
+    assert p.crossing([1], [135], [133], 1500, 2000) == (2000, None)
+    assert p.crossing([0], [133], [132], 2000, 2500) == (2500, None)
+    assert not p.due
