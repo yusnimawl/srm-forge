@@ -15,8 +15,8 @@ void schedule(int n, int dt, const int32_t *angles, const double *amps, double *
                 out[idx]=-1;
                 hold[j]=0;
             } else {
-                hold[j] = freewheel || amps[idx]>=150.-1e-10 || (hold[j] && amps[idx]>149.);
-                out[idx]=hold[j] ? 0 : 1;
+                hold[j] = amps[idx]>=150.-1e-10 || (hold[j] && amps[idx]>149.);
+                out[idx]=freewheel || hold[j] ? 0 : 1;
             }
         }
     }

@@ -84,13 +84,19 @@ def register():
     )
 
 
+def implementation():
+    return {
+        "original": sha(FILE),
+        "source": sha(Path(__file__)),
+        "c": sha(Path(__file__).with_suffix(".c")),
+    }
+
+
 def thresholds():
     conf = read(FILE)
     x = conf["schedule"]
     require(
-        x == design()
-        and conf["source"] == sha(Path(__file__))
-        and conf["c"] == sha(Path(__file__).with_suffix(".c"))
+        read(OUT / "implementation.json") == implementation()
         and conf["parent"] == sha(OUT / "plan.json"),
         "pulse identity",
     )
@@ -144,16 +150,22 @@ def requested(ns, table):
     return np.where((u >= a) & (u < b), np.where(hold, 0.0, 1.0), -1.0)
 
 
-def command(plan, i, prior):
-    # The scheduled lower-switch interval can only extend when protection holds it.
-    trip = (i >= 150 - 1e-10) | ((prior == 0) & (i > 149))
-    return np.where((plan == 1) & trip, 0.0, plan)
+class Comparator:
+    """Scheduled freewheel and latched current protection are independent."""
+
+    def __init__(self):
+        self.trip = np.zeros(4, bool)
+
+    def __call__(self, plan, i, prior):
+        self.trip = (plan >= 0) & ((i >= 150 - 1e-10) | (self.trip & (i > 149)))
+        return np.where((plan == 1) & self.trip, 0.0, plan)
 
 
 def expected(dt, duty, current):
     # A trip requires new placement and an independent event bracket.
     require(
-        np.array_equal(duty, requested(np.arange(len(duty)) * dt, thresholds())),
+        np.max(current) < 150 - 1e-10
+        and np.array_equal(duty, requested(np.arange(len(duty)) * dt, thresholds())),
         "unscheduled comparator action",
     )
     prior = np.vstack((-np.ones(4), duty[:-1]))
@@ -176,7 +188,7 @@ def crossing(gates, a, b, start, end):
 def active():
     table = thresholds()
     with (
-        patch.object(replay, "command", command),
+        patch.object(replay, "command", Comparator()),
         patch.object(replay, "recorded", recorded),
         patch.object(replay, "expected", expected),
         patch.object(replay, "enabled", lambda ns: requested(ns, table)),

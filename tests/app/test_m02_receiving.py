@@ -97,11 +97,16 @@ def test_segmented_pulse_uses_independent_counter_and_same_bridge(tmp_path, dt):
         v = np.choose(g, [-297.0, -2.0, 0.0, 293.0])
         assert len(check_driver(lib[1], dt, x, g, v)) == 4
         assert np.array_equal(g[600 // dt], [0, 3, 3, 0])
+        k = 1 + np.flatnonzero((x[:-1, 0] == 0) & (x[1:, 0] == 1))[0]
+        history[k - 2 : k + 8, 0] = 149.5
+        assert np.array_equal(g, pulse.recorded(lib, dt, history))
+        assert d.control.command(x[k - 1], history[k - 1], x[k - 2])[0] == 0
+        assert d.control.command(x[k], history[k], x[k - 1])[0] == 1
         j = np.flatnonzero(x[:, 0] == 1)[4]
         history[j : j + 7, 0] = [150.0, 149.5, 149.6, 149.9, 150.0, 150.0, 149.0]
         prior = x[j - 1]
         for k in range(j, j + 7):
-            prior = pulse.command(x[k], history[k], prior)
+            prior = d.control.command(x[k], history[k], prior)
             x[k] = prior
         trip = pulse.recorded(lib, dt, history)
         assert not np.array_equal(g, trip)
@@ -115,3 +120,33 @@ def test_segmented_pulse_uses_independent_counter_and_same_bridge(tmp_path, dt):
         )
         with pytest.raises(ValueError, match="unscheduled"):
             pulse.expected(dt, x, history)
+
+
+def test_ordered_restart_preserves_every_sample(tmp_path):
+    with d.speed():
+        stop = 0
+        for j in (2, 4, 6):
+            folder = tmp_path / f"shaped-{j:03}"
+            folder.mkdir()
+            ns = np.arange(50, d.end(j) + 50, 50)
+            meta = d.save_chunk(
+                folder,
+                {
+                    "ns": ns,
+                    "amps": ns[:, None] * 2,
+                    "expected": np.array([j]),
+                    "prior_gates": np.zeros(4),
+                },
+                50,
+                stop // 50,
+                {"checks": {"energy": True}},
+            )
+            stop = d.end(j)
+            manifest = {"50": meta, "plan": d.sha(d.pulse.FILE), "stop": stop}
+            d.persist(folder / "completed.json", manifest)
+        t = d.history(6, 50, tmp_path)
+        np.testing.assert_array_equal(t["amps"][:, 0], ns * 2)
+        assert t["expected"].tolist() == [6]
+        d.persist(folder / "completed.json", {**manifest, "plan": "changed"})
+        with pytest.raises(ValueError, match="history"):
+            d.history(6, 50, tmp_path)

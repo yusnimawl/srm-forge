@@ -51,3 +51,20 @@ An encoder count advances three units of the 2,048-unit pitch. Each phase is off
 The independent integer counter and production bridge must duplicate the coupled gate history on both grids.
 Reject unscheduled comparator activity for diagnosis. No prescribed current or imposed torque enters the field solve.
 The first schedule and failure stay separate. The second candidate starts from zero current.
+
+## Pilot decision
+
+[Six pitches passed](pilot.json) on both grids. Conversion rose from 21.100 to 28.448 kW across the two-pitch means.
+The last peak was 121.31 A. A building transient cannot decide the adjusted shaft gate.
+Charge 3,388.23 s including the rejection. Continue with the second schedule unchanged.
+
+At 407.17 s/pitch, 204 more pitches project to 83,063 s plus 12,460 s for 15% growth and 10,000 s for validation.
+That totals about 108,912 s against 115,000 s. Expect another 3 GB of checkpoints with 8.53 GB above the storage floor.
+Stop on a failed guard. Preserve each validated two-pitch block. Reload prior suffixes once into an exact time grid.
+
+## Restart checks
+
+Independent review found that a scheduled freewheel exit between 149 and 150 A could spuriously hold the comparator.
+[Corrected implementation](implementation.json) separates scheduled intervals from the trip latch. Both grids stayed well below 149 A.
+Require identical gate and duty histories from zero before reusing the pilot. The voltage schedule remains pinned.
+The 20 kHz supervisor holds parameters fixed. ADC samples do not control these encoder edges. Validate carrier origins on the full histories.
