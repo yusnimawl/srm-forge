@@ -1,0 +1,38 @@
+# Rev B M02 · Receiving-point protocol
+
+**14,851.2 rpm at 295 V loaded**, after the proposed 18 to 14.3 ratio change. Hold speed constant from a spinning zero-current start.
+This test measures sustained numerical behavior at the receiving speed. It excludes torque interruption, inertia, synchronization and shift overshoot.
+[Registration](plan.json) · [Archived reference](reference.json) · [Control screen](candidates.csv) · [Owner decision](../../../../reports/m01.md)
+
+## Reference
+
+The same 6.9999 kg H-7.0 machine retains the 59-turn alternating winding, two paths and hot 86.410 mΩ resistance.
+Independent integrations of the archived 52-angle field and 360/720-step loops give 30,940.65, 30,938.19 and 30,937.31 W adjusted.
+Report differences to all three. Use the lowest ideal estimate for the headline comparison and 30,000 W as the requirement.
+The adjusted ledger deducts iron, high cutting allowance and speed-specific drag from conversion. Bridge and winding DC losses count upstream once.
+
+## Control
+
+Keep the r63 20 kHz supervisor, ADC and carrier, 4,096-count encoder, 150 A asynchronous trip, 1 A hysteresis and 600/200 ns edges.
+Use the archived receiving-speed turn-on target and match the mean voltage of the two continuously conducting phases with modeled bridge drops.
+Rank 25 timing choices by squared error in turn-on and pulse width across one mechanical revolution. Mean onset 18.335°, duration 30.755°.
+This selects a starting command without predicting shaft power. The ideal 125.29 A limiter stays separate.
+
+## Acceptance
+
+Two 60-pitch windows at 90–150 and 150–210 cover all 20 carrier bins. Preserve absolute timing, both 100 and 50 ns steps and all four carrier origins.
+Require ≤100 ns timing error, ≤5 W balance residual, ≤50 W conversion and adjusted drift, ≤1 A peak and ≤0.5 A RMS changes across grids and windows.
+Keep the 1.27 A local support, 1 mWb·turn linkage, 250 W torque-equivalent, positive response, symmetry and independent field checks.
+Confirm occupied extrema and halve field spacing for the final revolution. Reject unsupported or unconverged results.
+
+Over both windows require strictly above 30 kW adjusted, ≤170 A peak and provisional ≤100 A RMS per switch and ≤20 A/mm² phase RMS.
+Record rail use, every phase and device, returned energy, storage, thermal inputs and the low numerical margin. No analytical ripple added to explicit switching.
+Retain the active mass and speed ceilings. Conditional results cannot establish hot 10 s boost, recovery, continuous duty or physical acceptance.
+A settled miss remains useful. Stop on a guard for diagnosis. Do not select a different machine.
+
+## Resources
+
+M02 has a separate ceiling of 115,000 wall seconds including failures, pilot, validation and retries. M01 closed at 147,665.10 s.
+M01's final 18 pitches took 6,629 s. Scaling by pitch duration gives about 470 s/pitch or 98,700 s for 210 pitches before refinement.
+Use one monitored worker on CPUs 8–15, ≤8,500 s per batch, ≥60 GB free disk, existing memory and temperature checks, service interlocks and pause files.
+First six pitches capped at 3,900 s. Reforecast before continuation. Only store new rows per checkpoint. No active HIL or deployment.

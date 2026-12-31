@@ -1,0 +1,69 @@
+import numpy as np
+import pytest
+
+from examples.converter.m02 import drive as d
+from examples.converter.m02.guard import capacity
+from examples.converter.m02.plan import R63, TOTAL, WINDOWS, bins
+from examples.converter.r57.offset import check_driver, compile_offsets
+
+
+def test_frozen_motor_and_reference():
+    w = d.read(d.OUT / "reference.json")
+    assert w["motor"] == d.read(d.OUT.parent / "m01/manifest.json")["winding"]
+    assert w["rpm"] == 14851.2 and w["loaded_v"] == 295
+    np.testing.assert_allclose(
+        np.array(w["gross_w"]) - sum(w[k] for k in ("drag_w", "cut_w", "iron_w")),
+        w["shaft_adjusted_w"],
+    )
+    assert min(w["shaft_adjusted_w"]) == pytest.approx(30937.3138, abs=0.001)
+    assert d.sha(d.OUT / "reference.json") == d.CFG["reference"]
+    assert d.sha(d.OUT / "candidates.csv") == d.CFG["candidates"]
+    assert d.sha(d.ROOT / "examples/converter/m02/plan.py") == d.CFG["plan_code"]
+
+
+@pytest.mark.parametrize("dt", [50, 100])
+def test_speed_reaches_angle_controller_torque_and_offsets(dt, tmp_path):
+    original = d.windows.OMEGA
+    with d.speed():
+        t = d.end(2)
+        assert d.refine.coordinate(t) == pytest.approx(t * 1e-9 * d.OMEGA, abs=1e-13)
+        assert d.replay.RATE == d.refine.RATE == d.old.startup.RATE
+        assert d.checks.OMEGA == d.windows.OMEGA == pytest.approx(1555.213, abs=0.1)
+        cfg = d.CASE.vector(dt)
+        assert set(np.flatnonzero(cfg != R63.vector(dt))) == {14, 15, 17}
+        ns = np.arange(0, t, dt)
+        g = d.control.recorded(
+            d.old.compile_bridge(tmp_path), dt, np.zeros((len(ns), 4))
+        )
+        duty = np.where(d.control.enabled(ns), 1.0, -1.0)
+        v = np.where(g == 3, 293.0, -297.0)
+        assert len(check_driver(compile_offsets(tmp_path), dt, duty, g, v)) == 4
+        for n, p, _ in d.control.expected(dt, duty, np.zeros_like(duty)):
+            assert 0 <= p < 4 and n >= 0
+        assert np.array_equal(g[600 // dt], [0, 3, 3, 0])
+    assert d.windows.OMEGA == original and d.control.CASE.rpm == 18961.8
+
+
+def test_exact_clock_and_budget():
+    a, b, c = WINDOWS
+    assert bins(a, b) == bins(b, c) == 20
+    assert bins(90, 126) < 20
+    capacity(TOTAL - 100, 100)
+    for args in ((0, 8501), (TOTAL - 1, 2), (-1, 1)):
+        with pytest.raises(ValueError):
+            capacity(*args)
+
+
+def test_chunk_keeps_full_gate_history_and_detects_corruption(tmp_path):
+    t = {
+        "ns": np.array([50, 100, 150, 200]),
+        "expected": np.array([[50, 1, 3], [150, 2, 0]]),
+        "prior_gates": np.zeros(4),
+    }
+    meta = d.save_chunk(tmp_path, t, 50, 2, {"checks": {"energy": True}})
+    actual = d.load_chunk(tmp_path, 50, {"ns": t["ns"][:2]}, meta)
+    for k, value in t.items():
+        np.testing.assert_array_equal(value, actual[k])
+    (tmp_path / "50.npz").write_bytes(b"incomplete")
+    with pytest.raises(ValueError, match="identity"):
+        d.load_chunk(tmp_path, 50, None, meta)

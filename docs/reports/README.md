@@ -6,6 +6,7 @@ for chronology and the result files for details. Read the
 
 | Step | Name | Merged | PR | Report |
 | --- | --- | --- | --- | --- |
+| Rev B M01 | Conditional high-speed audit | 2026-12-31 | #76–#79 | [m01.md](m01.md) |
 | R1 | UI reskin and label rename | 2026-10-13 | not recorded | [r1.md](r1.md) |
 | R2 | DXF round trip | 2026-10-16 | not recorded | [r2.md](r2.md) |
 | R3 | Losses and drive tail | 2026-10-20 | #4 | [r3.md](r3.md) |

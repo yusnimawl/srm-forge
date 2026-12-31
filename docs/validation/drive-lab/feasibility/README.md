@@ -1,5 +1,7 @@
 # Bike motor capability and transmission choice
 
+**[M02 receiving-point study](m02/README.md)** · [M01 owner acceptance](../../../reports/m01.md). Numerical study complete. Physical acceptance remains open.
+
 **[M01-r63](m01-r63/README.md)** Two settled windows gave 36.238 and 36.243 kW modeled shaft. Physical lower bound unresolved. Owner review before M02.
 
 **[M01-r62](m01-r62/README.md)** The earlier pulse reached 35.961 kW conditional shaft without a trip at 150 A. Longer settling check required.
