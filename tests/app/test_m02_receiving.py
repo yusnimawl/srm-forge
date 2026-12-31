@@ -67,3 +67,12 @@ def test_chunk_keeps_full_gate_history_and_detects_corruption(tmp_path):
     (tmp_path / "50.npz").write_bytes(b"incomplete")
     with pytest.raises(ValueError, match="identity"):
         d.load_chunk(tmp_path, 50, None, meta)
+
+
+def test_shared_interlock_does_not_self_deadlock(tmp_path):
+    from examples.converter.m02.guard import extra_locks
+
+    paths = [tmp_path / f"m01-r{n}" for n in (1, 2, 3, 4, 5, 57)]
+    for p in paths:
+        p.mkdir()
+    assert extra_locks(tmp_path) == paths[4:]

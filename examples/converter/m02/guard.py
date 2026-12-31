@@ -18,6 +18,12 @@ def capacity(spent, budget):
     require(0 <= spent and 0 < budget <= 8500 and spent + budget <= TOTAL, "M02 budget")
 
 
+def extra_locks(root):
+    # resources() already holds the r1 through r4 locks on this process.
+    held = {f"m01-r{n}" for n in range(1, 5)}
+    return sorted(p for p in root.glob("m01-r*") if p.name not in held)
+
+
 def run_guarded(label, budget, worker, *args):
     require(
         "pytest" not in sys.modules and "PYTEST_CURRENT_TEST" not in os.environ,
@@ -49,7 +55,7 @@ def run_guarded(label, budget, worker, *args):
     capacity(a["spent"], budget)
     CACHE.mkdir(exist_ok=True)
     with resources(CACHE) as check, contextlib.ExitStack() as stack:
-        prior = sorted((ROOT / "runs").glob("m01-r*"))
+        prior = extra_locks(ROOT / "runs")
         for p in prior:
             if (p / "run.lock").exists():
                 fd = stack.enter_context((p / "run.lock").open())
