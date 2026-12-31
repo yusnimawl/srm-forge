@@ -1,0 +1,9 @@
+3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]
+Linux-7.0.0-48-generic-x86_64-with-glibc2.43
+numpy 2.5.4
+scipy 1.18.1
+matplotlib 3.11.2
+ngsolve 6.2.2608
+gmsh 4.15.2
+pydantic 2.14.2
+pytest 9.2.0

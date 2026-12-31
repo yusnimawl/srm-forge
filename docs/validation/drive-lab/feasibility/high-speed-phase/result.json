@@ -1,0 +1,126 @@
+{
+ "id": "H-7.0",
+ "bus": 295,
+ "rpm": 18961.8,
+ "kg": 6.999900000000001,
+ "control": {
+  "on_deg": 17.5,
+  "off_deg": 48.166666666666664,
+  "cap_a": 125.28999999999999,
+  "em_nm": 18.98521281654511,
+  "loop_nm": 18.978313043084484,
+  "rms_a": 81.56125331772971,
+  "continuous": true,
+  "single_nm": 12.155754700003046,
+  "start": 0.02756221315545841,
+  "on": 105,
+  "off": 289,
+  "table": 0
+ },
+ "cache": "ea488dbeb3f1dba52297e7e55d62f79de60e1dfeef85dd9688b244dac89fa893",
+ "count": 52,
+ "passes": 4,
+ "strength": 1.0,
+ "change": 3.675300727262126e-05,
+ "residual": 0.0001844574956579904,
+ "settled": true,
+ "pass_seconds": [
+  184.51715748902643,
+  90.03458189795492,
+  64.37435450602788,
+  53.97453156998381
+ ],
+ "map_w": 37698.46345864632,
+ "seconds_field": 420.99452487396775,
+ "regions_w": {
+  "stator_pole": 57.057445620481616,
+  "stator_yoke": 90.36199465691384,
+  "rotor_pole": 47.10836801893262,
+  "rotor_yoke": 21.535996679964676
+ },
+ "iron_w": 216.06380497629274,
+ "cut_edge_rel": [
+  -0.03693401202246582,
+  0.326684912882637
+ ],
+ "warnings": [
+  "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+ ],
+ "beyond_fit": true,
+ "mechanical_w": 27.142964804242073,
+ "seconds_loss": 41.70259192795493,
+ "shaft_w": [
+  34928.792020313376,
+  34944.09881637345,
+  34943.66486252425
+ ],
+ "total_loss_w": 2141.656212219061,
+ "input_w": 37070.448232532435,
+ "valid": true,
+ "field_w": 35171.99879009391,
+ "shaft_nm": 17.590386691964763,
+ "sampled": {
+  "peak_a": 125.28999999999999,
+  "device_a": 169.93566735940544,
+  "rms_a": [
+   69.9509431044316,
+   70.77177084714118,
+   75.30481513193871,
+   79.93036056200356
+  ],
+  "max_j_a_mm2": 13.27309371140389,
+  "current_ok": true,
+  "dc_w": 1897.690670176869
+ },
+ "steps360": {
+  "peak_a": 125.28999999999999,
+  "device_a": 169.93566735940544,
+  "rms_a": [
+   69.97626040087485,
+   70.79065256007688,
+   75.30995471676202,
+   79.94040479597285
+  ],
+  "max_j_a_mm2": 13.274761639057367,
+  "current_ok": true,
+  "dc_w": 1898.4333988721185,
+  "modes_ok": true,
+  "max_applied_v": 295.0000000000047,
+  "max_rail_error_v": 4.831690603168681e-12,
+  "rail_fraction": 0.9756944444444444,
+  "clamped_fraction": 0.020833333333333332,
+  "rise_fraction": 0.49027777777777776,
+  "decay_fraction": 0.48541666666666666,
+  "valid": true,
+  "periodic": true,
+  "beyond": false,
+  "loop_w": 35187.30558615398
+ },
+ "steps720": {
+  "peak_a": 125.28999999999999,
+  "device_a": 169.93566735940544,
+  "rms_a": [
+   69.97599246284594,
+   70.79130223395866,
+   75.3098961554997,
+   79.94128047308502
+  ],
+  "max_j_a_mm2": 13.27490705244333,
+  "current_ok": true,
+  "dc_w": 1898.4494424385264,
+  "modes_ok": true,
+  "max_applied_v": 295.00000000000944,
+  "max_rail_error_v": 9.549694368615746e-12,
+  "rail_fraction": 0.9763888888888889,
+  "clamped_fraction": 0.02048611111111111,
+  "rise_fraction": 0.490625,
+  "decay_fraction": 0.4857638888888889,
+  "valid": true,
+  "periodic": true,
+  "beyond": false,
+  "loop_w": 35186.871632304785
+ },
+ "spread_w": 15.306796060074703,
+ "gate": "above",
+ "stretch": "above"
+}
