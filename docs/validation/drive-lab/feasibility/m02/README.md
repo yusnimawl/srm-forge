@@ -79,3 +79,10 @@ That removes 0.58 and 2.04 mWb·turn of excitation per pitch respectively before
 Preserve the zero-current start, the first 38 pitches and all timing guards. No pulse edge occurs at the schedule update itself.
 Retain the original two measurement windows. Check pre-window drift separately. Exclude the failed partial block.
 17,511.75 s charged. At 435.25 s/pitch, 172 more pitches need about 74,863 s, leaving 22,625 s for cost growth and verification.
+
+## Local magnetic resolution
+
+The retimed 100 ns replay [stopped at 26.2508 ms](extinction.json), 1.27915 A from the model center.
+In the 10 µs cell containing D extinction, its replay current was 0.389 A against a 1.459 A center.
+Bisect intervals longer than 5 µs containing a fall to zero. Solve the midpoint directly and freeze and independently test both children.
+Keep 1.27 A, both grids and the schedule unchanged. Reuse only verified parent cells. Charge the 902.83 s interruption.

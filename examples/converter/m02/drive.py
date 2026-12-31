@@ -20,7 +20,7 @@ from ..r55.run import cached, pair
 from ..r56 import run as prior
 from ..r57.run import sampler
 from ..r60.edges import checked
-from . import pulse
+from . import extinction, pulse
 from .guard import run_guarded
 from .plan import (
     CACHE,
@@ -135,6 +135,13 @@ def load_chunk(folder, dt, prev, meta):
         }
 
 
+def build(ctx, folder, m, prefix, guide, stop, check):
+    m = old.build(ctx, folder, m, prefix, guide, stop, check)
+    return (
+        m if stop < pulse.CHANGE else extinction.resolve(ctx, folder, m, guide, check)
+    )
+
+
 def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native):
     folder.mkdir(exist_ok=True)
     checkpoint = folder / "completed.json"
@@ -154,9 +161,9 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
     ):
         if checkpoint.exists():
             with patch.object(old, "cell", cached), patch.object(cells, "cell", cached):
-                m = old.build(ctx, folder, m, traces[50], guide, stop, check)
+                m = build(ctx, folder, m, traces[50], guide, stop, check)
         else:
-            m = old.build(ctx, folder, m, traces[50], guide, stop, check)
+            m = build(ctx, folder, m, traces[50], guide, stop, check)
     rows = {}
     for dt in STEPS:
         prev = traces[dt]
@@ -241,7 +248,7 @@ def restore(session, last, guide, traces):
                     "pause or cap",
                 )
 
-            m = old.build((None, None), folder, m, prefix, guide, end(j), check)
+            m = build((None, None), folder, m, prefix, guide, end(j), check)
     return m
 
 

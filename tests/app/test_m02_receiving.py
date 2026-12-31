@@ -177,3 +177,13 @@ def test_phase_trim_uses_supervisor_tick_and_preserves_start(dt, tmp_path):
             )
             == 4
         )
+
+
+def test_extinction_bisects_only_coarse_falling_intervals():
+    i = np.array(
+        [[0, 0, 1, 1], [2, 2, 1, 1], [0, 0, 1, 1], [0, 0, 0, 1], [0, 0, 2, 0]], float
+    )
+    assert d.extinction.cuts(np.array([0, 10000, 20000, 25000, 31000]), i).tolist() == [
+        1,
+        3,
+    ]
