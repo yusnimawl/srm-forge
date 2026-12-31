@@ -68,3 +68,14 @@ Independent review found that a scheduled freewheel exit between 149 and 150 A c
 [Corrected implementation](implementation.json) separates scheduled intervals from the trip latch. Both grids stayed well below 149 A.
 Require identical gate and duty histories from zero before reusing the pilot. The voltage schedule remains pinned.
 The 20 kHz supervisor holds parameters fixed. ADC samples do not control these encoder edges. Validate carrier origins on the full histories.
+
+## Retune after pitch 38
+
+The [field guide](trim.json) reached 150.400 A on D before pitch 40. Reject that branch. The last accepted pair converted 31.919 kW.
+The C and D peaks reached 145.05 and 149.68 A with nonconducting intervals in both phases. A and B stayed below 137 A.
+At the 25.625 ms supervisor tick extend C freewheel by two encoder counts and D by four plus three counts.
+That removes 0.58 and 2.04 mWb·turn of excitation per pitch respectively before current response. Leave A and B unchanged.
+
+Preserve the zero-current start, the first 38 pitches and all timing guards. No pulse edge occurs at the schedule update itself.
+Retain the original two measurement windows. Check pre-window drift separately. Exclude the failed partial block.
+17,511.75 s charged. At 435.25 s/pitch, 172 more pitches need about 74,863 s, leaving 22,625 s for cost growth and verification.

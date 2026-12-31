@@ -163,7 +163,7 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
         if checkpoint.exists():
             meta = read(checkpoint)
             require(
-                meta["stop"] == stop and meta["plan"] == sha(pulse.FILE),
+                meta["stop"] == stop and meta["plan"] == identity(stop),
                 "clock/plan",
             )
             traces[dt] = load_chunk(folder, dt, prev, meta[str(dt)])
@@ -175,8 +175,16 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
             traces[dt] = t
         require(traces[dt]["ns"][-1] == stop, "end time")
     if rows:
-        persist(checkpoint, {**rows, "plan": sha(pulse.FILE), "stop": stop})
+        persist(checkpoint, {**rows, "plan": identity(stop), "stop": stop})
     return m
+
+
+def folder_at(root, j):
+    return root / (f"shaped-{j:03}" if j <= 38 else f"trim-{j:03}")
+
+
+def identity(stop):
+    return sha(pulse.FILE if stop < pulse.CHANGE else pulse.TRIM)
 
 
 def history(last, dt, root=CACHE):
@@ -186,10 +194,10 @@ def history(last, dt, root=CACHE):
     t = {}
     first = 0
     for j in range(2, last + 1, 2):
-        folder = root / f"shaped-{j:03}"
+        folder = folder_at(root, j)
         meta = read(folder / "completed.json")
         stop = end(j)
-        require(meta["stop"] == stop and meta["plan"] == sha(pulse.FILE), "history")
+        require(meta["stop"] == stop and meta["plan"] == identity(stop), "history")
         chunk = load_chunk(folder, dt, None, meta[str(dt)])
         require(
             np.array_equal(chunk["ns"], np.arange(first + dt, stop + dt, dt)),
@@ -224,7 +232,7 @@ def restore(session, last, guide, traces):
                     for k in ("ns", "amps", "flux", "gates")
                 }
             )
-            folder = CACHE / f"shaped-{j:03}"
+            folder = folder_at(CACHE, j)
 
             def check(folder=folder):
                 require(
@@ -262,7 +270,7 @@ def work(session, start, stop):
         m = restore(session, start, guide, traces)
         results = []
         for j in range(start + 2, stop + 1, 2):
-            folder = CACHE / f"shaped-{j:03}"
+            folder = folder_at(CACHE, j)
             m = block(
                 session, folder, end(j), m, traces, ctx, guide, lib, ref, kernel, native
             )

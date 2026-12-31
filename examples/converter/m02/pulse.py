@@ -92,15 +92,20 @@ def implementation():
     }
 
 
+CHANGE = 25_625_000
+TRIM = OUT / "trim.json"
+
+
 def thresholds():
     conf = read(FILE)
     x = conf["schedule"]
     require(
-        read(OUT / "implementation.json") == implementation()
+        read(TRIM)["implementation"] == implementation()
+        and read(TRIM)["change_ns"] == CHANGE
         and conf["parent"] == sha(OUT / "plan.json"),
         "pulse identity",
     )
-    return np.array(
+    base = np.array(
         [
             [
                 x["on"],
@@ -112,6 +117,12 @@ def thresholds():
         ],
         dtype=np.int32,
     )
+
+    second = base.copy()
+    second[2, 3] += 6
+    second[3, 3] += 12
+    second[3, 4] -= 9
+    return np.stack((base, second))
 
 
 def compile_control(folder):
@@ -145,6 +156,11 @@ def recorded(lib, dt, i):
 def requested(ns, table):
     counts = np.floor(ns * 1e-9 * RPM / 60 * 4096)
     u = (3 * counts[:, None] - 512 * np.arange(4)) % 2048
+    at = np.searchsorted(ns, CHANGE)
+    return np.concatenate([schedule(u[:at], table[0]), schedule(u[at:], table[1])])
+
+
+def schedule(u, table):
     a, b, c, d, e, f = table.T
     hold = ((u >= c) & (u < d)) | ((u >= e) & (u < f))
     return np.where((u >= a) & (u < b), np.where(hold, 0.0, 1.0), -1.0)

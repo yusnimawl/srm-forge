@@ -150,3 +150,30 @@ def test_ordered_restart_preserves_every_sample(tmp_path):
         d.persist(folder / "completed.json", {**manifest, "plan": "changed"})
         with pytest.raises(ValueError, match="history"):
             d.history(6, 50, tmp_path)
+
+
+@pytest.mark.parametrize("dt", [50, 100])
+def test_phase_trim_uses_supervisor_tick_and_preserves_start(dt, tmp_path):
+    from examples.converter.m02 import pulse
+
+    with d.speed(), pulse.active():
+        assert (pulse.CHANGE - d.CASE.ctrl_phase) % 50000 == 0
+        assert d.end(38) < pulse.CHANGE < d.end(39)
+        ns = np.arange(0, d.end(40), dt)
+        cmd = d.control.enabled(ns)
+        lib = pulse.compile_control(tmp_path)
+        amps = np.zeros_like(cmd)
+        g = pulse.recorded(lib, dt, amps)
+        old = np.stack([lib[2][0]] * 2)
+        base = pulse.requested(ns, old)
+        assert np.array_equal(base[ns <= pulse.CHANGE], cmd[ns <= pulse.CHANGE])
+        assert np.array_equal(cmd[:, :2], base[:, :2])
+        assert (cmd[:, 2:].sum(axis=0) < base[:, 2:].sum(axis=0)).all()
+        assert (
+            len(
+                check_driver(
+                    lib[1], dt, cmd, g, np.choose(g, [-297.0, -2.0, 0.0, 293.0])
+                )
+            )
+            == 4
+        )
