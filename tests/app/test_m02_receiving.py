@@ -76,3 +76,42 @@ def test_shared_interlock_does_not_self_deadlock(tmp_path):
     for p in paths:
         p.mkdir()
     assert extra_locks(tmp_path) == paths[4:]
+
+
+@pytest.mark.parametrize("dt", [50, 100])
+def test_segmented_pulse_uses_independent_counter_and_same_bridge(tmp_path, dt):
+    from examples.converter.m02 import pulse
+    from examples.converter.r60.edges import match, transitions
+
+    with d.speed(), pulse.active():
+        end = d.end(6)
+        ns = np.arange(0, end, dt)
+        x = d.control.enabled(ns)
+        lib = pulse.compile_control(tmp_path)
+        history = np.zeros(x.shape)
+        g = pulse.recorded(lib, dt, history)
+        actual = transitions(g, dt, 0)
+        expected = pulse.expected(dt, x, history)
+        errs, _ = match(actual, expected, dt)
+        assert max(errs) <= dt + 1e-5 and len(actual) > 100
+        v = np.choose(g, [-297.0, -2.0, 0.0, 293.0])
+        assert len(check_driver(lib[1], dt, x, g, v)) == 4
+        assert np.array_equal(g[600 // dt], [0, 3, 3, 0])
+        j = np.flatnonzero(x[:, 0] == 1)[4]
+        history[j : j + 7, 0] = [150.0, 149.5, 149.6, 149.9, 150.0, 150.0, 149.0]
+        prior = x[j - 1]
+        for k in range(j, j + 7):
+            prior = pulse.command(x[k], history[k], prior)
+            x[k] = prior
+        trip = pulse.recorded(lib, dt, history)
+        assert not np.array_equal(g, trip)
+        assert (
+            len(
+                check_driver(
+                    lib[1], dt, x, trip, np.choose(trip, [-297.0, -2.0, 0.0, 293.0])
+                )
+            )
+            == 4
+        )
+        with pytest.raises(ValueError, match="unscheduled"):
+            pulse.expected(dt, x, history)

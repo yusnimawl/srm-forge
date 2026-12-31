@@ -20,7 +20,7 @@ from ..r55.run import cached, pair
 from ..r56 import run as prior
 from ..r57.run import sampler
 from ..r60.edges import checked
-from ..r61.pending import Placement
+from . import pulse
 from .guard import run_guarded
 from .plan import (
     CACHE,
@@ -149,7 +149,7 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
         patch.object(old.Symmetric, "residual", old.optimized(native)),
         old.variant("fused", kernel),
         patch.object(old, "sample", sampler(ctx)),
-        patch.object(old, "crossing", Placement(50).crossing),
+        patch.object(old, "crossing", pulse.crossing),
     ):
         if checkpoint.exists():
             with patch.object(old, "cell", cached), patch.object(cells, "cell", cached):
@@ -162,7 +162,7 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
         if checkpoint.exists():
             meta = read(checkpoint)
             require(
-                meta["stop"] == stop and meta["plan"] == sha(OUT / "plan.json"),
+                meta["stop"] == stop and meta["plan"] == sha(pulse.FILE),
                 "clock/plan",
             )
             traces[dt] = load_chunk(folder, dt, prev, meta[str(dt)])
@@ -174,24 +174,24 @@ def block(session, folder, stop, m, traces, ctx, guide, lib, ref, kernel, native
             traces[dt] = t
         require(traces[dt]["ns"][-1] == stop, "end time")
     if rows:
-        persist(checkpoint, {**rows, "plan": sha(OUT / "plan.json"), "stop": stop})
+        persist(checkpoint, {**rows, "plan": sha(pulse.FILE), "stop": stop})
     return m
 
 
 def work(session, start, stop):
     verify()
     lib = old.bridge(session)
-    ref = old.compile_bridge(session)
+    ref = pulse.compile_control(session)
     kernel = old.compile_kernel(session)
     native = old.compile_residual(session)
     ctx = old.setup(PLAN)
     traces = dict.fromkeys(STEPS)
     m = None
-    with speed():
+    with speed(), pulse.active():
         guide = control.recorded(ref, 50, np.zeros((end(stop) // 50, 4)))
         results = []
         for j in range(2, stop + 1, 2):
-            folder = CACHE / f"p{j:03}"
+            folder = CACHE / f"shaped-{j:03}"
             require(j > start or (folder / "completed.json").exists(), "history")
             m = block(
                 session, folder, end(j), m, traces, ctx, guide, lib, ref, kernel, native
@@ -227,7 +227,7 @@ if __name__ == "__main__":
         and 0 <= start < stop <= 210
         and start % 2 == stop % 2 == 0
         and stop - start <= 14
-        and (start >= 6 or (stop <= 6 and a["budget"] <= 3900)),
+        and (start >= 6 or (stop <= 6 and a["spent"] + a["budget"] <= 3900)),
         "range",
     )
     run_guarded(a["label"], a["budget"], work, start, stop)

@@ -36,3 +36,18 @@ M02 has a separate ceiling of 115,000 wall seconds including failures, pilot, va
 M01's final 18 pitches took 6,629 s. Scaling by pitch duration gives about 470 s/pitch or 98,700 s for 210 pitches before refinement.
 Use one monitored worker on CPUs 8–15, ≤8,500 s per batch, ≥60 GB free disk, existing memory and temperature checks, service interlocks and pause files.
 First six pitches capped at 3,900 s. Reforecast before continuation. Only store new rows per checkpoint. No active HIL or deployment.
+
+## Second pilot registration
+
+The [uniform pulse failed](rejected.json) at 1,006,000 ns. Phase D reached 150.012 A in replay against a 148.707 A local center.
+The four-current distance of 1.3121 A exceeded 1.27 A during repeated clamp operation. Exclude the trajectory. Charge 945.20 s.
+Retain the same motor, bridge, 150 A protection and validity limits. The remaining pilot allowance is 2,954 s.
+
+[Encoder pulse schedule](pulse.json) inserts lower-switch freewheel intervals into the archived 18⅓–50⅔° excitation.
+Integrate the missing voltage relative to +295 V in the 720-step loop and center each interval on its local deficit.
+Account for 2 V bridge drops and propagation. This matches a voltage integral for continuous conduction only.
+An encoder count advances three units of the 2,048-unit pitch. Each phase is offset by 512 units. No sub-count actuation is assumed.
+
+The independent integer counter and production bridge must duplicate the coupled gate history on both grids.
+Reject unscheduled comparator activity for diagnosis. No prescribed current or imposed torque enters the field solve.
+The first schedule and failure stay separate. The second candidate starts from zero current.
