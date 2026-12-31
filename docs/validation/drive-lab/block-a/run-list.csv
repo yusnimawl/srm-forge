@@ -1,0 +1,15 @@
+review_block,pair,design,speed_rpm,loaded_v,target_shaft_kw,target_shaft_Nm,current_ceiling_a,status
+A,low-300,Open slot,5304.0,300,30,54.011859,127.33,proposed
+A,low-300,Field cut,5304.0,300,30,54.011859,127.16,proposed
+A,low-355,Open slot,5304.0,355,30,54.011859,127.33,proposed
+A,low-355,Field cut,5304.0,355,30,54.011859,127.16,proposed
+B,anchor-355,Open slot,10342.8,355,30,27.698389,127.33,proposed
+B,anchor-355,Field cut,10342.8,355,30,27.698389,127.16,proposed
+B,anchor-300,Open slot,10342.8,300,30,27.698389,127.33,proposed
+B,anchor-300,Field cut,10342.8,300,30,27.698389,127.16,proposed
+B,top-355,Open slot,15912.0,355,30,18.003953,127.33,proposed
+B,top-355,Field cut,15912.0,355,30,18.003953,127.16,proposed
+B,top-300,Open slot,15912.0,300,30,18.003953,127.33,proposed
+B,top-300,Field cut,15912.0,300,30,18.003953,127.16,proposed
+C,interior-300,Open slot,13446.76056338,300,30,21.304678,127.33,conditional only
+C,interior-300,Field cut,13446.76056338,300,30,21.304678,127.16,conditional only

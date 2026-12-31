@@ -254,6 +254,108 @@
         "title": "BearingSetup",
         "type": "object"
       },
+      "BikeGatePair": {
+        "properties": {
+          "bus_v": {
+            "enum": [
+              300,
+              355
+            ],
+            "title": "Bus V",
+            "type": "integer"
+          },
+          "field_cut": {
+            "$ref": "#/components/schemas/BikeGatePoint"
+          },
+          "matched": {
+            "default": false,
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "open_slot": {
+            "$ref": "#/components/schemas/BikeGatePoint"
+          },
+          "target_w": {
+            "title": "Target W",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bus_v",
+          "target_w",
+          "open_slot",
+          "field_cut"
+        ],
+        "title": "BikeGatePair",
+        "type": "object"
+      },
+      "BikeGatePoint": {
+        "description": "One checked stroke at 5,304 r/min with its own winding and loss model.",
+        "properties": {
+          "dc_w": {
+            "title": "Dc W",
+            "type": "number"
+          },
+          "iron_w": {
+            "title": "Iron W",
+            "type": "number"
+          },
+          "j_rms": {
+            "title": "J Rms",
+            "type": "number"
+          },
+          "mean_error_nm": {
+            "title": "Mean Error Nm",
+            "type": "number"
+          },
+          "mechanical_w": {
+            "title": "Mechanical W",
+            "type": "number"
+          },
+          "peak_a": {
+            "title": "Peak A",
+            "type": "number"
+          },
+          "ripple": {
+            "title": "Ripple",
+            "type": "number"
+          },
+          "rms_ac_nm": {
+            "title": "Rms Ac Nm",
+            "type": "number"
+          },
+          "shaft_w": {
+            "title": "Shaft W",
+            "type": "number"
+          },
+          "spread_w": {
+            "title": "Spread W",
+            "type": "number"
+          },
+          "torque_nm": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Torque Nm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shaft_w",
+          "spread_w",
+          "dc_w",
+          "iron_w",
+          "mechanical_w",
+          "peak_a",
+          "j_rms",
+          "ripple",
+          "rms_ac_nm",
+          "mean_error_nm",
+          "torque_nm"
+        ],
+        "title": "BikeGatePoint",
+        "type": "object"
+      },
       "Body_dxf_import_api_cases__case_id__dxf_post": {
         "properties": {
           "file": {
@@ -7787,6 +7889,20 @@
       },
       "ShapeReport": {
         "properties": {
+          "bike_gate": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BikeGatePair"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bike Gate"
+          },
           "drive_only": {
             "anyOf": [
               {

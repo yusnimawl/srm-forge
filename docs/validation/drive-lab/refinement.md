@@ -5,6 +5,9 @@ Field cut saves 188 g but loses 434 W of electromagnetic power at base
 speed and 382 W at top speed. It also has higher ripple. The 30 kW base
 screen is too close to call for a build. No duty or supplier release follows.
 
+See [the 5,304 r/min check](block-a/summary.md) for the 12:1 Bike ratio, 300 V gate
+and comparison at equal shaft power. It uses a separate loss balance.
+
 ## Which requests do these controls cover?
 
 | Design | Active kg | r/min | Coupled EM kW | Screen covered kW | Next step short kW | Torque ripple |

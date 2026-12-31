@@ -5,6 +5,7 @@ import type { components } from "@/api/schema"
 import type { Geometry } from "@/components/candidate/MotorDiagram"
 import { atTorque, paretoAtTorque } from "./shapeTradeoffs"
 import { LINE_COLORS } from "@/lib/analysis"
+import { BikeGate } from "./BikeGate"
 import { ShapeDrives } from "./ShapeDrives"
 
 type Study = components["schemas"]["ShapeReport"]
@@ -98,6 +99,7 @@ export function ShapeView({study}: {study: Study}) {
       </div>
       <div className="rounded-md border px-4 py-2 text-sm"><span className="text-[#9bd88a]">{study.state}</span> · {completed} of {sections.length} solved</div>
     </header>
+    <BikeGate pairs={study.bike_gate} />
     <ShapeDrives sections={[...sections, ...(study.drive_only ?? [])]} />
     <div className="flex gap-2 overflow-x-auto pb-2">
       {sections.map(s=><button key={s.key} aria-pressed={s===current} onClick={()=>pick(s.key)}

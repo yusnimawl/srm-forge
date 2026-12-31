@@ -1,0 +1,60 @@
+{
+  "state": "proposal only",
+  "revision": "aa93e756b66ecdd757a503dd141da2cc5a6085b0",
+  "ratio": 12,
+  "base_inputs_bus_v": 355,
+  "loaded_bus_v": [
+    355,
+    300
+  ],
+  "ripple_volts_v": 420,
+  "allow_continuous_conduction": true,
+  "points_per_pitch": 52,
+  "drive_steps": [
+    360,
+    720
+  ],
+  "source_sha256": {
+    "docs/validation/drive-lab/refinement.json": "ca23188854a8fed0eb17931cb28a53e6c8a8e1c93babd430abe31a40c6cab8b2",
+    "docs/validation/drive-lab/field-cut-m.json": "0528f3251c6740c3cf9466332fedc015a2a1eb033d2d2c1b266d94067a93631f",
+    "docs/validation/shape-lab/results.json": "7ed57a7405be99980ea5b367f0159ca9bdca6ba9ce7ff52a6e23b2fb05146f83",
+    "examples/bike_search.json": "70ea476db0c908bc437717faca8e4c4809fde9c75fdf7c210712211f0731d33a"
+  },
+  "cases": {
+    "section-06": {
+      "name": "Open slot",
+      "physical_design_hash": "5828805421acaded",
+      "file": "open-slot.case-inputs.json",
+      "sha256": "c32a8de18e30244a4179fcb23c1af5514ac1541ca9d8cb9ff8ae68a0a4af6015",
+      "reference_design_hash": "38395bdefebb9973",
+      "map_key": "4cff85830053bf55",
+      "map_sha256": "359c04c39309df4d2150a0d51fa349bb5b0647e6d41603d074c05d499deb0dd8",
+      "full_material_sha256": {
+        "10JNEX900": "c650183c356651d95d37945c00e43d5145595d634e4a0b092232f4af83554a2a",
+        "aluminium_1350": "b660fc669784ee822ea8ca56827e2d9e4f1565ce7e2f9d0b47ca3ed3fb28ca59",
+        "steel_1010": "6e88e459c828232f4ee7565b4c84cd98dd883888bda7b30ff5bbdd380f92ea05"
+      },
+      "current_ceiling_a": 127.33,
+      "resistance_ohm": 0.09709114923022531,
+      "active_kg": 9.530005598927307
+    },
+    "cut": {
+      "name": "Field cut",
+      "physical_design_hash": "d0c2d0ab0cae59d0",
+      "file": "field-cut.case-inputs.json",
+      "sha256": "e0c46e96537af3f1389bbc5b637227f95d3beb314abf6b3ab7b203bff7993230",
+      "reference_design_hash": "c4b23e334bb07a38",
+      "map_key": "5408164721111ec2",
+      "map_sha256": "80335777f03ad533f306458f7ac7b059879ea2b6241ee54a087339268ad33e61",
+      "full_material_sha256": {
+        "10JNEX900": "c650183c356651d95d37945c00e43d5145595d634e4a0b092232f4af83554a2a",
+        "aluminium_1350": "b660fc669784ee822ea8ca56827e2d9e4f1565ce7e2f9d0b47ca3ed3fb28ca59",
+        "steel_1010": "6e88e459c828232f4ee7565b4c84cd98dd883888bda7b30ff5bbdd380f92ea05"
+      },
+      "current_ceiling_a": 127.16,
+      "resistance_ohm": 0.09709114923022531,
+      "active_kg": 9.341575747612286
+    }
+  },
+  "run_list_sha256": "f34a21b919bf285f5ebd02f3346c35c8462b6d080e5d7629cda546f6f02ab347"
+}
