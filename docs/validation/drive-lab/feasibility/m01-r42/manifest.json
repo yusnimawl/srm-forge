@@ -1,0 +1,25 @@
+{
+  "id": "M01-r42",
+  "parent": "ce46781020129e6544b1dbf5a4c1a098cffb0021",
+  "mode": "saved data only",
+  "inputs": {
+    "m01-r31/manifest.json": "a0e0ac5c6c4b618b542acf75d34ecb804747791926210a879c80b261bb417201",
+    "m01-r35/manifest.json": "5b5e2aacef09b033584d5e6f4b3bc418612c7c15ea3540c6269f23c2188b326f",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480",
+    "m01-r39/manifest.json": "83625a00869e9063d6183303478f3371e5a235aaada5db4421a349b9803a5993",
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r41/manifest.json": "61f53841a2d49d144795e29243cd0b36eb90e5c124d6fb1a67ad725936feb9a5"
+  },
+  "code": {
+    "report.py": "98de071e210a4b148f8e3c5af4906ca3e5cbdd1699d47096df9161ffb11a379b",
+    "clocks.py": "c04539d4b486174bdbe1b294ff2504ecaa5f371ef838d18e762247df588534bc",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schedule.py": "13355d3530e1f2b5504525630cd175ad2ca3e9a272717d1ca9c6b6584673922a"
+  },
+  "artifacts": {
+    "schedule.csv": "03e0d01889763a18b75ea63b749e65d82075496f4187bbfd67cc7d0c7596f51f",
+    "groups.png": "666ad8f0be8094ed1b11bc8a78d9ff5ccc6ca1f7bc677e3009a2aeb2d5d10a41",
+    "groups.csv": "7fe9c8bb97a2d2fe396da81cecf867a5442317cae3e8ca9148311368d962cf70",
+    "README.md": "64cb85571a616fa321961971b7323046cf1bfea7ea8dadaf98fe2412b483ef50"
+  }
+}

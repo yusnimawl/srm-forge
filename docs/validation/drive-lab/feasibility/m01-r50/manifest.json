@@ -1,0 +1,39 @@
+{
+  "id": "M01-r50",
+  "parent": "226f244392d906e7ffb28370281f69bd78a8faff",
+  "mode": "zero-offset bounded trial",
+  "inputs": {
+    "m01-r40/manifest.json": "33eb0c36ba45edd9d2248518826bf97fa4940f7a19ba0318ab9fb25606386bde",
+    "m01-r44/manifest.json": "2fef65fd01695045925dcecd2a6256f34a5b252744eae1d058a25d49ccbdb2e5",
+    "m01-r47/manifest.json": "49dc64266124df2d081dd29c35ddece045dd1f6d9957785857c9c848d0037e33",
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22",
+    "m01-r49/manifest.json": "9d65ca444b4fbdc158196ec7b9f92611fd82618e2ef683656842179f80e2dbd9"
+  },
+  "code": {
+    "report.py": "6bf961ad545c37ab509b06c06be75a70ac8413dfb088843d5d2025ec24d180f6",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "iron.py": "15008f63b7a1eb7f5bff6e6e701814c98ae557cedd9926b8ab84b7f747a77ac4",
+    "audit.py": "8e0bed0b1ca604678f0b519993d4b0d16b7c6d9618a7aec2718307064e6f1de2"
+  },
+  "artifacts": {
+    "iron.csv": "cb41ef4b530773e9af7929540ec2bfae1894cb8f1b1c1e64a9601cacffe898dc",
+    "shaft.csv": "93e411e3d560a0a08a6bd3fbdd6e590e0ffd57dba1d45ad7ab15fec17582ef6e",
+    "sampling.json": "4a5945979936b28846cf784766c215f4de4e1ff343151f08f4458b8c9ac6ccb2",
+    "feedback.csv": "40d8870f3c38b1fb38a1cd88e9d1b12679c526a7b23d89fa41d5fe36b0ab3e6c",
+    "window-2.json": "50653220f9965099aea6fe6f44badcc715ec292c86bffa5ac4cc6e8e7a5d4180",
+    "power.csv": "031f09444c74e39e4d876f61ebc8b1cbcc8464eae67357b86c2ae493cc32241f",
+    "lags.json": "c61340028b007e2989bcc9c86cefb1dc6a694cb31d181338019ccebd507cb3b3",
+    "forecast.csv": "e9494c7be2c5f53d1734ff6baebf358cd61212c9e876aec13e05827471133b6f",
+    "blocks.csv": "48fac6bd9e9b86dfd86f57f534df92a67ca26240b46115ef2aec1063e10f1eea",
+    "peaks.csv": "2b3b53093bca1b4a7a99832e6707c3df9303ba80b92cccc01b229ef7c6fcfdf9",
+    "pitches.csv": "50be34b3b0b65ff536ea47b6e0c5d4584e9746a3b9f96c1f3e639faaa4b4f945",
+    "devices.csv": "aadfea1928c1964c8039f1f8fe1350f52f5f3f73bd2ebc2d023006b9efdc199e",
+    "README.md": "fe9b93a07569f7333590fc3faeac87b61c39b16743abac08120007d5c60ae057",
+    "trial.png": "b19ced3d9f8c91c18eecae5d606b4b9af982ee41c487383de8ff84563d5f5f7d",
+    "drift.csv": "a97ba7fa0be25a7efaaeaa973e525aa0a94dad97b32841147fae350c98a81701",
+    "attempts.csv": "7c75a0dc033b806fcb87f821389933a426f064f3a4b373681ca9d8cc45c40d6e",
+    "waveform.csv": "e18e1bc20d173ac3a20770a572c21abd003444d0239f32412d24245f422e0f89",
+    "diagnostic.json": "151519618641e2a1e7f74a7026f717d6c8998f6cab4a4379c1821f5702209a37",
+    "lag-drift.csv": "aa857e104acf4f194b3d3ae2e09e2a6c61f7a935a9f45c8685efdb685397e8fe"
+  }
+}

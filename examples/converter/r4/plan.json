@@ -1,0 +1,86 @@
+{
+  "id": "M01-r4",
+  "reviewed": "126ad75dea196bf245d16f93e5d96000df175f8e",
+  "predictions": "454ee922524e5754a01d918f699a97a06cab56c75f303ecced06f5be343cbf44",
+  "ordered_hashes": [
+    "c55c2f23c443211aa0493cdf6c36fddd20d0c04a6b22e8ad5a7093cfe91702f6",
+    "99d3cf8e566b581d832eeb7b8871ccc90ca7f27897bd3f123e8361446e24b222",
+    "59c8d4e8121315fd29a655e16e6a8cfb1bda954c0676d7ca445222fb8d42c888",
+    "a2a98a4af2260c23d94972d54e864d8a46282ac0f3f940a82dbc072734620184"
+  ],
+  "registration": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52",
+  "states": [
+    {
+      "label": "turn_on",
+      "tick": 42,
+      "amps": [
+        0,
+        0.8,
+        7.5,
+        14
+      ]
+    },
+    {
+      "label": "overlap",
+      "tick": 35,
+      "amps": [
+        31,
+        52,
+        65.25,
+        0.25
+      ]
+    },
+    {
+      "label": "extinction",
+      "tick": 131,
+      "amps": [
+        12.4,
+        0.25,
+        83.5,
+        17
+      ]
+    },
+    {
+      "label": "critical",
+      "tick": 36,
+      "amps": [
+        38.8,
+        56.13841807909604,
+        67.2,
+        0
+      ]
+    }
+  ],
+  "angular": "b9388145299b563ad6f3243084c980f346e3276e47a41c872afb573f217b5d90",
+  "freeze": "e88fd1daa40a674e463e000fc5d4de0ae547c4044201ce12213964c13e2f5371",
+  "motor": "7a2c586a1c28c54a",
+  "case": "9e80a88a252df8fef67cd1a8dba20e56f1a722872bead661026db31f64c47c9f",
+  "rpm": 18961.8,
+  "bus_v": 295,
+  "reference_hz": 20000,
+  "units": {
+    "order": "ABCD",
+    "amps": "A",
+    "psi": "Wb turn",
+    "h": "H",
+    "nm": "N m",
+    "tick": "mechanical pi/624 rad"
+  },
+  "limits": {
+    "derivative_nm": 1e-05,
+    "flux_wb_turn": 0.001,
+    "gradient_wb_turn": 1e-07,
+    "jacobian_error_h": 1e-07,
+    "min_eigen_uh": 1,
+    "off_current_a": 1e-09,
+    "off_flux_wb_turn": 1e-12,
+    "off_nm": 1e-10,
+    "off_return_j": 1e-10,
+    "symmetry_h": 1e-11,
+    "torque_equivalent_w": 250
+  },
+  "worker": "r2 full-load nonlinear NGSolve, 1248 divisions, 1 worker, no retries or cache",
+  "attempt_limit": 4,
+  "field_budget_s": 300,
+  "stop": "First miss, unresolved or interruption ends run. Direct frozen comparisons. Roundoff bands 128 epsilon scaled by magnitude. All strictly positive phases conducting."
+}

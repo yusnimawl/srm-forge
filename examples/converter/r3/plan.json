@@ -1,0 +1,16 @@
+{
+  "id": "M01-r3", "reviewed": "3277e9335ac9f846d32133a516f872eed4d6a0e2",
+  "manifest": "fc3f9f682c08e810a449631fa3fb7a1c64603869db2e9dfcecf620a58de404c2",
+  "candidate": "Hermite coenergy v1",
+  "motor": "7a2c586a1c28c54a", "rpm": 18961.8, "loaded_v": 295, "reference_hz": 20000,
+  "fit": "Only the eight paired calibration fields and 52 loaded anchors. Each distinct angle has a current coordinate along the pair or a lone anchor. Minimum spacing 1 A. Normalize intervals by length. No division by D.",
+  "limits_source": "M01-r2 plan.json unchanged, all eleven limits",
+  "domain": "Zero over a full pitch. Loaded samples and the four same-angle segments, endpoint derivative neighborhoods and three saved probes only. No field accuracy assumed between different angles, across gaps between samples or beyond the endpoints.",
+  "intervals": 64, "side_steps_a": [0.1, 0.01, 0.001], "off_ns": [100,50],
+  "fd_a": [0.00004,0.00002], "fd_rad": [0.0000002,0.0000001],
+  "resolution": "Require directional slope > 1 uH with a 128 epsilon linkage subtraction allowance. Flag unresolved when error bars touch the limit. Compare coarse and fine central differences, with a subtraction allowance of 32 epsilon times max endpoint magnitude per half-step. Require the conservative upper error to meet each derivative limit.",
+  "continuity": "C2 current and C3 angular Hermite joins. Verify both sides of endpoints and midpoints. Extrapolate each one-sided value from distances h,h/2,h/4 using degree two at h=0.001 A and angular h=1e-7 rad. Max jump bounds W 1e-9 J, flux 1e-9 Wb turn, H 1e-9 H, torque 1e-7 Nm.",
+  "jump": [1e-9,1e-9,1e-9,1e-7],
+  "sequence": "Pin code, coefficients and tests first. One scoring pass over all saved checks. Miss on an invalid candidate or measured failure. Unresolved on missing or indeterminate evidence. No replacement fit. Only a complete pass permits prediction hashes in the original blind order. No independent validation in this job.",
+  "resources": "CPU 8-15, single-thread BLAS, exclusive locks, check pauses and queue between groups. No FE, controller, network or energized worker."
+}

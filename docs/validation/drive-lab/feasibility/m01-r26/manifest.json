@@ -1,0 +1,51 @@
+{
+  "id": "M01-r26",
+  "registration": {
+    "commit": "71c8e1c6d5c60803bf32c32d2f72ed4db995c787",
+    "peak_kib": 608312,
+    "plan": "f7540610cbb4554ae8f7464ad62146282f92f7d9965d8ec5a6c06735ee4f6640"
+  },
+  "inputs": {
+    "m01-r10/high-check.json": "06b12583af16428adc6f716d30bbe37cfb92d241d45a65d6e00be8cb548c395e",
+    "m01-r10/high.json": "8cce27b3e72c4ee51b34dbc655491bcec512239e798ad0d608709835c3c78303",
+    "m01-r10/ledger.json": "a01afabde3bee74189b97b1f31b59767b6d84e18c8013172f5e932de76273f9d",
+    "m01-r17/A4-check.json": "c7f64b0133fda9f895040b6e680afda55c903995f4c469a6ee3c8d703c3df563",
+    "m01-r17/A4.json": "5c58c166c5422aa6d211f4215cbef5bd5737d664236605d8651698ca11d2159e",
+    "m01-r17/B5-check.json": "3a731b02eb1e625bdcef5a899422cfba2949008f800c18916db7eb5f38245cb5",
+    "m01-r17/B5.json": "cda04f158fa4cf4878b2f0533592b9aec1b1d335648b88e4794d6caf41c9a35d",
+    "m01-r17/ledger.json": "abaf64875d394c975ba106a8e5e9022081565c05419881fcf84afb587136b66a",
+    "m01-r24/d-peak-check.json": "4c9d5589edd998b7526ebe580755a2059ea08ecda83a46f2916f81c3ec17ea11",
+    "m01-r24/d-peak.json": "2a49c5d7deefdaae48fcac1ceaa41846c34f3e4baa8ece0de3d93726b18f2b10",
+    "m01-r24/ledger.json": "18f2bf643637dd73d5704e7dc7f02304f5e481fb8ac2d4737cfc88c6334d33a3",
+    "m01-r25/ledger.json": "ee6655675650646fc2b1a8879ce26d4b7acfb74ce9a4b2b2b54fd0d8810d22b0",
+    "m01-r25/t197-q1-check.json": "cf4fcf3ff46e9f5da3a739db6d6d1c11389212bd498c3ee7e8d4a20b7edff744",
+    "m01-r25/t197-q1.json": "4176afe6a1af117d6f99c80c978567eaef9b27b1ab162dcbd77ffc6eeebc7e0b",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "A4-check.json": "6dcc12373cbee0b853a6b5c57d597ec8db2c5a51c578b441de4ae6ba94deb17e",
+    "A4.json": "e10c749ab59918ec79d9f938da3a819dd1c42c92d7bc5996f514ea70ccea220c",
+    "B5-check.json": "f63ec7a77620679088823bda1c4656a46de3725b68288fcd0f22559e3821082d",
+    "B5.json": "f6b1221d9d8708519a3b10a4a37315de2e6f0eb851e6c6f7eb23e606629942ee",
+    "README.md": "80c3c9f486d331bb925afd6fa99ff11dd4eeaff2022d894eb7816ddbdff7a910",
+    "d-peak-check.json": "3c6adbb9d79175a6e7e47848d4069f343003dea559814dce70be63e2d684459d",
+    "d-peak.json": "94306253c79983471de7e0cfc017a6423fcf3dbae3412f266710a8e304fdc4af",
+    "factor.csv": "dd45a8075aa9c25af7063024905805c88972430dbe42ec880698044358799f7e",
+    "high-check.json": "9698ad5aacc7546eb0fd840b3c359b265118cdd9df485c23ac17510134e6ac24",
+    "high.json": "de74889d81bec00f25f00c34150b36dc6f1da1d4f9f0d226202f228d77ebd464",
+    "ledger.json": "497e8877b8b49fb40585de5c22a9734b31fdb006a55ae31fa06a8d64f9106c48",
+    "receipt.json": "3219c07c87142fcc7eefe156cc1f0bdca0fc5bfc3600e14896493efd7910a581",
+    "status.json": "eb2365f08601ceb860fd64a86c4d102d17207bfcdbd63a70d4eff1a9cc50c247",
+    "t197-q1-check.json": "21b6dfb054d989fef7c4510f82e3c6c5d919859ef483152459d863468eccdeeb",
+    "t197-q1.json": "25cc9e47c68cd22582d3f9ef9ec13e5afedb08eae410f573a3dfd06a12971771"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cholesky.py": "dd60cce4f539111b073fa7cd73c5655698326e454c15cf2ba9c4f80370659a78",
+    "plan.json": "f7540610cbb4554ae8f7464ad62146282f92f7d9965d8ec5a6c06735ee4f6640",
+    "plan.py": "9d7650327ad5143d8e9aaba0040ddfbd37695f7684fb1023298b2341d936e7ae",
+    "rebuild.py": "979096c229316093439e23bc2f3288fbaface16c004684a06b1634929abdd6e4",
+    "run.py": "1835440e2a91edb3704d6d5b26cf18c0b31072ac68467f56b12f130cbfdeec30",
+    "static_batch.py": "01317c921a80086056eca28dc1329c1ddf3e8789e5f5b96655e2ac595b70c37b"
+  }
+}

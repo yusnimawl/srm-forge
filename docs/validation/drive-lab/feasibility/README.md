@@ -1,5 +1,129 @@
 # Bike motor capability and transmission choice
 
+**[M01-r63](m01-r63/README.md)** Two settled windows gave 36.238 and 36.243 kW modeled shaft. Physical lower bound unresolved. Owner review before M02.
+
+**[M01-r62](m01-r62/README.md)** The earlier pulse reached 35.961 kW conditional shaft without a trip at 150 A. Longer settling check required.
+
+**[M01-r61](m01-r61/README.md)** The 135 A trial reached 35.405 kW conditional shaft over three pitches. Rejected the next pitch because the two grids disagreed on a trip.
+
+**[M01-r60](m01-r60/README.md)** Earlier excitation reached 34.065 kW conditional shaft over three pitches. Still rising. Five clamp events justify a threshold comparison.
+
+**[M01-r59](m01-r59/README.md)** Two 36-pitch windows settle at 32.024 and 32.034 kW conditional adjusted shaft. Physical loss uncertainty remains.
+
+**[M01-r58](m01-r58/README.md)** All 107 extrema passed. The latest 18-pitch shaft estimate is 31.975 kW, still moving.
+
+**[M01-r57](m01-r57/README.md)** Conditional adjusted shaft reached 31.45 kW. Settling and material uncertainty remain open.
+
+**[M01-r56](m01-r56/README.md)** Conversion reached 30.473 kW before shaft deductions. All four carrier origins gave identical gates.
+
+**[M01-r55](m01-r55/README.md)** Conversion reached 28.277 kW over the last three pitches. Linkage is still building.
+
+**[M01-r54](m01-r54/README.md)** Encoder timing raised pilot conversion from 10.116 to 26.679 kW. Linkage is still rising. Shaft rating unresolved.
+
+**[M01-r53](m01-r53/README.md)** Late switching and PI voltage reduction leave a 25.37 kW shaft gap. See r54 for the encoder-timed pilot.
+
+**[M01-r52](m01-r52/README.md)** Matched field work costs 12.2% less after symbolic reuse and fused assembly.
+
+**[M01-r51](m01-r51/README.md)** 512 paired edges confirm 8.545° of mean mechanical latch delay. Diagnostics only.
+
+**[M01-r50](m01-r50/README.md)** Both windows miss 30 kW. Phase B and phase D diodes fail settling. Hold for owner review.
+
+**[M01-r49](m01-r49/README.md)** The first 32-pitch window gives 9.798 kW converted. Await the next window for settling.
+
+**[M01-r48](m01-r48/README.md)** Both finer grids cross the phase A error cluster after 152 new independent field checks.
+
+**[M01-r47](m01-r47/README.md)** Half-carrier block passes 69 independent checks. Hold broad execution for settling cost uncertainty.
+
+**[M01-r46](m01-r46/README.md)** Blocked for owner review. Continuous fits fail across paths and the validated local method exceeds the case allowance.
+
+**[M01-r45](m01-r45/README.md)** Three paths improve stored-energy estimates to 60 of 73, with no continuous trajectory support.
+
+**[M01-r44](m01-r44/README.md)** Two previously validated paths cover only a minority of 152 new startup fields.
+
+**[M01-r43](m01-r43/README.md)** passes 12 fresh points between two paths in both energy formulations. Transverse coverage is open.
+
+**[M01-r42](m01-r42/README.md)** groups the 574 exclusions by sample age and firing history. Magnetic compatibility remains open.
+
+**[M01-r41](m01-r41/README.md)** rules out both saved paths for 210 of 256 test windows. New field coverage is needed.
+
+**[M01-r40](m01-r40/README.md)** crosses the original failure on three grids. The 50 ns startup converted average is 8.285 kW over 1.375 ms.
+
+**[M01-r39](m01-r39/README.md)** passes both predictions on all 75 fresh fields. The straight current segments reduced the worst errors.
+
+**[M01-r38](m01-r38/README.md)** finds no direct or nearest symmetry pass on 72 states. Retain separate path support.
+
+**[M01-r37](m01-r37/README.md)** crosses 1,144.1 µs in direct fields. None of 72 comparable states fits the preceding pitch’s current guard.
+
+**[M01-r36](m01-r36/README.md)** reaches 825 µs on three grids. The 50 ns run matches all 44 coarse ADC codes.
+
+**[M01-r35](m01-r35/README.md)** passes eight independent checks after a local D turn-on correction. The replay guard remains 1.27 A.
+
+**[M01-r34](m01-r34/README.md)** checks the rejected D turn-on and six coarse extrema against direct fields. All nine samples passed.
+
+**[M01-r33](m01-r33/README.md)** rejects the 100 ns proposal at 628.1 µs. The coarse replay also misses timing.
+
+**[M01-r32](m01-r32/README.md)** passes 74 new field checks. Straight current chords bound fitted torque only along those chords.
+
+**[M01-r31](m01-r31/README.md)** adds 74 direct fields across eleven more carrier periods. Sampled torque was −0.58 to 10.17 N·m during startup.
+
+**[M01-r30](m01-r30/README.md)** finds 108.10 ns delay on the coarse grid. The 100 and 50 ns grids pass timing through 275 µs.
+
+**[M01-r29](m01-r29/README.md)** passes nine displaced field checks through D freewheeling. Next check the dense time steps.
+
+**[M01-r28](m01-r28/README.md)** places nine coupled fields through D freewheeling. Interpolation and settled output remain open.
+
+**[M01-r27](m01-r27/README.md)** recovers all five known conduction states from prescribed flux. The first fractional duty remains open.
+
+**[M01-r26](m01-r26/README.md)** matches five controls with 3.21× median speedup across four timed comparisons after setup.
+
+**[M01-r25](m01-r25/README.md)** passes eleven static transfer checks across carrier-scale current displacements.
+
+**[M01-r24](m01-r24/README.md)** verifies six actual startup states and estimates field cost under different levels of reuse.
+
+**[M01-r23](m01-r23/README.md)** reaches 225 µs on three grids with a 1.320 µs correction to first extinction.
+
+**[M01-r22](m01-r22/README.md)** passes thirteen new nonlinear checks from startup to the next duty update.
+
+**[M01-r21](m01-r21/README.md)** reduces the estimated late current correction to 0.177 A with two new calibration fields.
+
+**[M01-r20](m01-r20/README.md)** passes 12 coupled interpolation checks but finds two later forecasts outside the current radius.
+
+**[M01-r19](m01-r19/README.md)** locates extinction within the step and finds a magnetic timing uncertainty larger than the numerical spread.
+
+**[M01-r18](m01-r18/README.md)** brackets the first phase B extinction and measures 21.65 mJ returned in the pilot.
+
+**[M01-r17](m01-r17/README.md)** finds that both angular spacings miss the same three displaced linkage checks.
+
+**[M01-r16](m01-r16/README.md)** rejects two fast nonlinear corrections on all 52 loaded states.
+
+**[M01-r15](m01-r15/README.md)** reports 11 passing static probes and a narrow linkage margin near 51 A.
+
+**[M01-r14](m01-r14/README.md)** checks the first 45 µs of conduction at three resolutions. Settled operation remains open.
+
+**[M01-r13](m01-r13/README.md)** passes twelve independent startup probes. Only the bounded first-pulse pilot is supported.
+
+**[M01-r12](m01-r12/README.md)** passes three turn-on checks with a zero-centered tangent model. New angles remain to test.
+
+**[M01-r11](m01-r11/README.md)** finds a fast local fit with two current misses. Startup coverage remains open.
+
+**[M01-r10](m01-r10/README.md)** found three misses in seven fresh comparisons. The local model cannot yet support switching.
+
+**[M01-r9](m01-r9/README.md)** passes four local regressions with 30 field modes. Angular reach and cost remain open.
+
+**[M01-r8](m01-r8/README.md)** rejects two sparse fits and independently reproduces the ideal-limiter baseline.
+
+**[M01-r7](m01-r7/README.md)** retains the full mesh after eight spatial comparisons.
+
+**[M01-r6](m01-r6/README.md)** removed the spike on one matched current segment. Wider coverage remains open.
+
+**[M01-r5 matched currents](m01-r5/README.md)** confirm the angular torque spike and a separate current-response error. Both controls passed and four new comparisons missed.
+
+**[M01-r4 static comparisons](m01-r4/README.md)** passed all four reserved states from [r3](m01-r3/README.md). Angular interpolation still blocks energized replay.
+
+**[M01-r2 static review](m01-r2/README.md)** removed the uncommanded current at zero excitation. The low-current fit failed before blind validation. Switched power is still open.
+
+**[M01 converter review](m01/README.md) · Switched power remains unresolved.** The local magnetic model failed during startup. The 34.858 kW below belongs to the archived ideal limiter.
+
 **[150 km/h and phase currents](high-speed-phase/README.md).** At 18,961.8 rpm and 295 V,
 Study H in 14.3 high cleared 30 kW by 4.858 kW after the upper cutting adjustment.
 Phase D carried 77.6 W more DC winding loss than the four-phase mean. Keep per-phase heat inputs.

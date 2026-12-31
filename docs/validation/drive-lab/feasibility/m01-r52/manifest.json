@@ -1,0 +1,21 @@
+{
+  "id": "M01-r52",
+  "parent": "27c390d0050e8bbc414812caece3cdb31f63991f",
+  "mode": "static solver comparisons and follow-up registration",
+  "inputs": {
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22",
+    "m01-r50/manifest.json": "79883a24901b15ec2d51d780c4e3ed65a316238179b47a5fedbfc71ad971debc",
+    "m01-r51/manifest.json": "9250fc4d3cc25bd56611a4ba4e1c41ce0faaf74e0c18469aace1d61e7755bc8c"
+  },
+  "code": {
+    "residual.c": "6dec0c1ac79ba1784013c145b173c98cf86cb88b25785fe4049026c924738429",
+    "profile.py": "316a7efaf94cca57876badfa5aef9a78d5f15a456daca4f8757e8b917fcf3eff",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "controls.json": "75333d906ea134d2a26761e6392fdf52b5a9ba2238938ff47f4d75b7f42a274d"
+  },
+  "artifacts": {
+    "benchmark.csv": "e99764427a59a9a34e60d912246f2fab151453d211d372d01f5553bf11c24031",
+    "README.md": "c57d3a147189f817aefb63c096be172998e035b5e9317d3091a8c5422b6bdd66",
+    "receipt.json": "2ffd1f75036640c673cb2e7164a8b10fb8d817d4cbc6f897d443c0aa6f72101a"
+  }
+}

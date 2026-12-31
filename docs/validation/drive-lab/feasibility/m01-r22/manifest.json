@@ -1,0 +1,57 @@
+{
+  "id": "M01-r22",
+  "registration": {
+    "commit": "c2cb25e62b676d9ebd919d18fe485b28758d9ae1",
+    "peak_kib": 708200,
+    "plan": "4d5104f3da0f9199c6edc1490aa9054a5bd136dc6e70ea4bf82f6fb6843ef7f9"
+  },
+  "inputs": {
+    "m01-r13/manifest.json": "ab0334c4dee924a6c052e3926ae7020c1835ba05595fe9f87f4211bb36e73e82",
+    "m01-r15/manifest.json": "39cbcbb00ffc056feb8c563d3c4970436ba6415c0722f948813cc308f7272f41",
+    "m01-r19/manifest.json": "c38628694c8d1a81671c7d3d81fddcd3d230b40bc163ddcb860334ac47544b25",
+    "m01-r20/manifest.json": "377b92fa336e10ccb5b98edcb84e7dd43afd93cff136c19e531c222a9af917e3",
+    "m01-r21/manifest.json": "b4f98cb977c6e31acc702e492027bf141a21b3d4f68a46e5ee090e033c7a8895"
+  },
+  "artifacts": {
+    "README.md": "619d270d96591ed6d7dc0eff6d455ac26677d7275de7d8cd23a41fb725670d6e",
+    "checks.csv": "a487d4d009a8ebe9cb26e7feba31abd81d43a56c4f40afb42ee463202e89fddc",
+    "ledger.json": "17bcf6d01b91da5ca1ffd289d597aa9a7c459372350bb6f752fd302c00ce60f3",
+    "p00-check.json": "3da4e7972fb9c571994b40c84fa5b9ad60ae10c0b4991e05800e265cd09bbe0c",
+    "p00.json": "878dfe519bf1bd08ba3beec511b0e17f97d675c62365b73a824fea9fedbb7ff8",
+    "p01-check.json": "281c06bdc9c538c2819910bc4f6327e7ef3cf41428017a8413d7d1cc237f74ee",
+    "p01.json": "dce37436b95c1320f4265ec45a853f9d7b4746c86a9f54752aabb84dff7fdda3",
+    "p02-check.json": "860ae411a4cce8183a019813f2869128bd44cde4434f3aab279089ffbe63a64b",
+    "p02.json": "e436785bd4b83c97c2512318a8651fa9d92d047963906dde66bb816ae76d68cf",
+    "p03-check.json": "e150057def6dfe2042b9f1f68db0658528ae986fd3ca617e5e96dc7f30eb6e8b",
+    "p03.json": "a7cdb234e6e8d4b8cf9dcc092e0b65df1d6710bd16ae65cddf67b4360acbda82",
+    "p04-check.json": "d085d040d9583c1b1ecfc65f77370c1e6448afc1a0e1d53537955161facb721f",
+    "p04.json": "5f5270b234db4e53a0c7d9155345b120fa72cbd626eb2437f255fa14d4340ace",
+    "p05-check.json": "6d4b4aaceee9cc52bd6919641219f89f67577abdd0e027d562833325ead9a59c",
+    "p05.json": "ce39cbd04febfc9a22bc0766f3ac0d57d456840d9f6a825ad4385e295799a09f",
+    "p06-check.json": "1102ba316e5fdc08667743a108819106d0cdebee098e1639ed0143c686ae41c9",
+    "p06.json": "8185c2e2853f2ef3ebeb1ad4c7c79e57c2cc118cb00d39bc6a92c065c5199601",
+    "p07-check.json": "b7989275bb1ea653aa3f3a87caf0200ba8d8dbdaab7a2ca268cde994629db808",
+    "p07.json": "e0ea7176273b9e2686d3243ea6be5cb515e71ab258eca342ea4a8c99d73afbed",
+    "p08-check.json": "49934daf3e52cdcd5bad210c172ddaf2bf074587d21cc3d07f843d6b69aa0eb2",
+    "p08.json": "9ee65a801c4cdb9fe3234c22485b64855932553d2f31502f6ba39cc1f802d786",
+    "p09-check.json": "765ca435a469b4d199e79d71352132804b6c3cb4b608cba1d2aef8662bc73de3",
+    "p09.json": "7158fee55fef17bdecca7b4e1a22adc8ec974a723fa817f07dac01a50c7428a7",
+    "p10-check.json": "64f38ff56311d2f4ebe16486f3d2a2a94c15dd21252ef83c75c73bbdffa3990d",
+    "p10.json": "e19f78168c9a7ef576cc7f5f4d0909df68e4169867d2f2110673b3fcd3155f03",
+    "p11-check.json": "35733b952ac2ddde50f46a1f1fb87feee3d98ac9ac0c882700518c5ae6c62189",
+    "p11.json": "ff640466f24f35c0bce15810a789b66f861ef86a01cab58ae6e4b5594b86c258",
+    "p12-check.json": "a022b80d39fc4b61721a80d43d16738e80e1110ac0ea030b93097499470eec3f",
+    "p12.json": "7dcdcbf426bbcf46fafd8fd7eec9debbc3658fd6078e6f769dbd537af6fa2e1c",
+    "receipt.json": "39e231209b2ce6685d7f3aa8b85200560b774574aec1e482c757bdf4075bb773",
+    "status.json": "ce2761eafa7dfd86c100efd39dac45cae51ba6c108df07775f3a3e0d45fc4f74"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "model.py": "45b83e6b4f3ac56f5374ea046eb74850f163fb8b65364319b8016c0c143ab0f7",
+    "plan.json": "4d5104f3da0f9199c6edc1490aa9054a5bd136dc6e70ea4bf82f6fb6843ef7f9",
+    "plan.py": "302175f800dd20192f8b5ee5b042435fb7e5c2f780c9b60a305dd8c4047cbf22",
+    "rebuild.py": "444dc02f6df208ebffb3c6f7254dff91cb829d9a0dac13160d3bfde112b2371a",
+    "run.py": "f6dd74d327750b76aba6d10a59287c5eead3650be8bcb93549e5188855c97a3d",
+    "static_batch.py": "66c988eb867f3865cb511ecf17ad14d29c08455b2720002df2e81e631b8e5e7c"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "M01-r5",
+  "registration": {
+    "commit": "9599eebcd7c8e752f13f3aa1fcfb475508571a10",
+    "peak_kib": 702588,
+    "plan": "5318ebf35fa73676f337c5820b106e97e5f65b27851e9462c48da6fe8349d647"
+  },
+  "inputs": {
+    "m01-r2/registration.json": "2c94227b0454cb27e9b96a45e72d66b6b9fb6e4fa7826d7401360c60ccf44d52",
+    "m01-r3/coefficients.json": "a6fd39a36b02ffe970db01903a504f008daaba4eb1a749d0b47bac047181f0cd",
+    "m01-r4/manifest.json": "f9c775d48eb4d276d6f275834ff0dd2246be645827915636858834b2c0520755",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "I1-35-check.json": "a9d735b7f6410fdccd29c1988cd7a09cca90f2716ff07c3aaf9de14799fe684c",
+    "I1-35.5-check.json": "60453857423da38ee3dba7e6a8c7626077d2d5671e2f375b2ce15fbbea60ba51",
+    "I1-35.5.json": "23e8360675c858d119d5fb353a63b1a52d771e4ae5086785f9ce1c33147bb5f7",
+    "I1-35.json": "18a37ac2a0d9d80c71d82a7d64ddc55742b777df84f686f5b9590fca6280f7a3",
+    "I1-36-check.json": "778a0fcaf25cb1440f46d4faedd4a9cacd39bcac296e0cd3b03f9fbf454309db",
+    "I1-36.json": "a7b98ef6ae80567a87443442329a01580ac373c38fe7e61f01853abcc3882ab9",
+    "I2-35-check.json": "0cb2af2b122ca9cff3c3232c07448dbf9f3b99306deae32f4b367713031bb113",
+    "I2-35.5-check.json": "1f2d83078e718b072fb9c1f28517f282de42517459f4e8c510056eea50532ceb",
+    "I2-35.5.json": "efddaa78ead6eac3f2c3d486932a884550aab861fe4e8c9c58399fb55616b47c",
+    "I2-35.json": "a2989daef577ebe97f8ddfc320d247e3e0915b05a5ecc1173e7d6c7063871a9c",
+    "I2-36-check.json": "f171470f6d791727ae1e754044679f1c41ea699a7ea86938061ee045ede6ed2b",
+    "I2-36.json": "18515da3dbba658460ff9b97d8ba875e6bcc72d6552566dd115f590a237aa519",
+    "README.md": "5f4fd9ad83b81c2cfa8f8a55a6b9aded7c24c15107c3b485e36ea114e1d5fa7c",
+    "intervals.csv": "44c56e6efe00cf80025e617dbee0e2d653df6859bad6f20caee288e7d31a113e",
+    "ledger.json": "512133c2ae8119a7bd1ef9e9f8014d1df4f5b096e8d06556248a4a1165c7e927",
+    "matched.png": "377d36757e9431259e1b9e9dfcf2f82f7131ab43a78b50495e1be5b161b2de49",
+    "mesh.json": "8543892eda8ec6c8ec87c9e40110f97e7eb5f9609eec4b550702a4dfbf78b1e9",
+    "points.csv": "94e29414ca0112dcb5355275a92dff61e89a684cdae9810de2c98834bbc2d8f7",
+    "receipt.json": "411f40ce86de71e2edfa4dd1327ef19f8e51c5536ea79e78aa24bbf42d5a3c34",
+    "status.json": "36e2d528b37615dd47048fb1110566595f0a454ab15d747bc37bda21b71e0121"
+  },
+  "code": {
+    "README.md": "7b7806ac8a5082bd54d9fd0655ad805d3e498fa6f593aecf352b1f0fba411f97",
+    "__init__.py": "bd2bbede24bee0099dcfd8c9323fdefad3e4943934157f12c7b2fe1254e8abfe",
+    "field.py": "78cd53c0034d57b3ad54e6cc10062b5a57822f8aaebc57656be4ef30d2f46095",
+    "plan.json": "5318ebf35fa73676f337c5820b106e97e5f65b27851e9462c48da6fe8349d647",
+    "plan.py": "a15dbbd36972395a96522ec6b11a43e665ca82e2b6a6043cccc1a48a4a1bf53f",
+    "rebuild.py": "457255ed1a6bd8b6170947f1077ba14ac7fdd69341889b16bbfeae95ba63b4ff",
+    "run.py": "6b09aa2096867c44b5e3f58573b4f2dae6f1a969c3f4b62a8327255c3a821ae0"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "M01-r54",
+  "parent": "a35318a2930566ac10b99033b643241f28a1646f",
+  "mode": "one zero-offset start, fixed-current gate screens and passive HIL identity",
+  "inputs": {
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22",
+    "m01-r53/manifest.json": "5b6ca6ea834b143a1924bb5c37682668ace7cd70c1665f1f84d40e08d84745ee"
+  },
+  "code": {
+    "examples/converter/r54/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r54/guard.py": "f771c10195bcf96bd8f8fe9ad1eba53b8a1bcd5b4c3de19d6d10bf0288e4c51a",
+    "examples/converter/r54/identity.py": "2feef1e815f56e9bb4e923b24d357f546fc9429e8fc3e1850610c2da6647b57d",
+    "examples/converter/r54/pilot.py": "c08136a82c9ca622003eaf2781b0e4f480744ed522d402db7ed7c5496aa321c7",
+    "examples/converter/r54/plan.json": "da4bd50406ad96d0a7d37c044b5660f16aea713df2ab5f7e4dcd636d6f46a39d",
+    "examples/converter/r54/replay.py": "caadc8a9267233acb616839765d3ead4edb10b70183a9a02005edc83a4284541",
+    "examples/converter/r54_plot.py": "9806f468b7f2c71d37ab39cde693ee87dce8584294a6d67869884117f92b77ef",
+    "examples/converter/r54_report.py": "ec25691bb815dcb57c99ca8c0fd33f1cae1ec36e60b3c4eddf9cce845d7d01d3",
+    "examples/converter/r54_screen.py": "5e7cae75a20bbf04ff131712b0f6bd046f50ad84935d955fd4b4570a7d3edbe2",
+    "tests/app/test_m01_compare_r54.py": "52d89f6aed6984ad2e6eb0b7f2a78de7204c378a8ad5c755b16215d144f3e6ff",
+    "tests/app/test_m01_results_r54.py": "5502468d6d5877e940b7b7a770288d5443665a7b302eed290eae89c9d2e6282c"
+  },
+  "artifacts": {
+    "README.md": "4c195492f2b53d6efabe124f70796ba8d6e759027bc45b268f3dc3fd113d0c3c",
+    "angles.csv": "2f6f93fceee06e0e5dcf52cd1b8c57bcdd01b37aae1607dd2082cedf585f1261",
+    "blocks.csv": "bed939e5437e2292b55a2cb6c8ab871effe3673c56e92a03e4a5bad571789b86",
+    "checks.csv": "bf3246462eb5659d38053e6bb5543c140c98f3b6e0d424063008c742b3aee8ac",
+    "cost.json": "a4f6203a2a9864a414fcb256dbb35aa04ced05acec5f95dbcaa4165482dabf09",
+    "devices.csv": "dd9f8059199587aafb995e5f191fbef59249a19d03bd3a06477fb96566fa6ffe",
+    "hil-source.md": "98f24eebef65fff2cc1b621faba1c63134c1f9295942490b5613e4a16bed5807",
+    "identity.json": "81f914d3c8e4bd4d302ed8b2bc5a9c89d9c7b54c3b91c3d0c840d6c44054acbf",
+    "methods.md": "462bd87ddd61bc2cdb13aba3b740afa2741b0b6d97dfd0afd0413a4c2432ea2d",
+    "pilot.png": "a51c8939bf13d9c3945b510667b3a1a589ffba1d06436a5c505007b58051cf4e",
+    "power.csv": "327b2970c7423f6a0a0ba5ca3fda9dcbacfced40a99f466ef929e86987e9d0f6",
+    "probes.json": "1b1ce99f1abffb20da484006957575d6c49087cf92e654c8615f21052e5b3010",
+    "pulses.csv": "94957afc5c063e8f75b3343e5da95b5651288c7ac9bc146f877e7687d99e95e5",
+    "results.json": "af4cbc2705fc32df46d00baf2f61b725bc6b1f40abd5a81293c69587b57b64ec",
+    "screen.csv": "09214f816ae9557c869bfa0700a1ffd31db8fb47ddbf7d5d52214b18a51c74af",
+    "wave.csv": "e8115870519cae7f6d046b68c66475ec4d574201017addbcd806e19ad99c5427"
+  }
+}

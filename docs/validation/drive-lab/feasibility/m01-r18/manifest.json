@@ -1,0 +1,40 @@
+{
+  "id": "M01-r18",
+  "registration": {
+    "attempts": [
+      200,
+      100,
+      50
+    ],
+    "commit": "eae74cfdbb8e01af93a328adac22440388c0160b",
+    "peak_kib": 204520,
+    "plan": "17865470a4a494f9ee67b1c9a5e1b6b74e298fa16f244d2157e870f9b89c064f",
+    "seconds": 2.5162890949868597,
+    "stop": "105 us limit"
+  },
+  "inputs": {
+    "m01-r12/manifest.json": "0055aa0dc272228cc0f23ee659d619dd10bb7bf2b0b61aa5f8905a823b397d36",
+    "m01-r13/manifest.json": "ab0334c4dee924a6c052e3926ae7020c1835ba05595fe9f87f4211bb36e73e82",
+    "m01-r14/manifest.json": "9df7a4d13a4794052565f002b43ba88bec52d267db4c74d4867546a8db27bab2",
+    "m01-r14/result-100.json": "1c1e25c5c3b1c66e27bf9626a4336cca9c0a5dd24bc9c1d9da6585b1a5475198",
+    "m01-r14/result-200.json": "3ba524325f4f6bf38bcd37e771efe138a0cc79210a37dcf9cfe0cdfbc4547e90",
+    "m01-r14/result-50.json": "e9975196e85e5d555f22b5dc0b2ee1c7a7396e6e794f77be6547cfd221b969c8",
+    "m01-r15/manifest.json": "39cbcbb00ffc056feb8c563d3c4970436ba6415c0722f948813cc308f7272f41",
+    "m01-r17/manifest.json": "8c12df51eafa5020f1cfb325420c9b6536fe74dc440000bdcb05b0623205d368",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf"
+  },
+  "artifacts": {
+    "README.md": "ea9996214f0f603f5794ec813b652dcdb107f70b6f836f9dbb77d3b0a20c2d6d",
+    "event.csv": "cc937f4a117838104a070a4348b2fc6fe2b71f80937bd4b14964125dd64d3659",
+    "receipt.json": "8d13dfe2e4f0caa3d3b04a6a8bf5b0c21f22c5fb271368d70cc8af79996cf3ff",
+    "result-100.json": "f8fd7b36473fe841e829a333286ebf0f3046958c817bd95680bf86df044fc5d3",
+    "result-200.json": "4d85000568429ae83f20fce6173335a0573f1d21040f9eb7da3088d6a7a8b545",
+    "result-50.json": "e31bf4d21eb4730b7b091cb71d6db4ba5e8d67dd7e4f2114721d0a4e61f69fd1"
+  },
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "plan.json": "17865470a4a494f9ee67b1c9a5e1b6b74e298fa16f244d2157e870f9b89c064f",
+    "rebuild.py": "07e5fea9906dacbf84970901a340297559f8da33c8ec6e07ed27c9864334138f",
+    "run.py": "23c7601a7090a8a026191ffba356f224220ae9ab150277db0d90df54a1960ea1"
+  }
+}

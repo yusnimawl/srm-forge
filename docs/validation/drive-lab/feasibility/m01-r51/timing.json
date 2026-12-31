@@ -1,0 +1,306 @@
+{
+  "source_sha256": {
+    "m01-r50/manifest.json": "79883a24901b15ec2d51d780c4e3ed65a316238179b47a5fedbfc71ad971debc",
+    "m01-r49/manifest.json": "9d65ca444b4fbdc158196ec7b9f92611fd82618e2ef683656842179f80e2dbd9",
+    "m01-r48/manifest.json": "295eaf9bf8289d128e4f6c0c3db6947166b55e7c2f15fe3ea9cfdf6505d3ee22",
+    "m01/manifest.json": "7579a7eb5b492901896156b023d9ae21d35994c41194a545be2a50a34aaab6bf",
+    "m01-r40/result-50.json": "535fc99b6fbfc999aac70917639f7996cc7459439c5b54ff0262ae0f49185989",
+    "m01-r50/feedback.csv": "40d8870f3c38b1fb38a1cd88e9d1b12679c526a7b23d89fa41d5fe36b0ab3e6c",
+    "m01-r49/window-1.json": "38db17e343e701ad1bd6d9b0a723a03a31e3231d76cebd512424a44448115445",
+    "m01-r50/window-2.json": "50653220f9965099aea6fe6f44badcc715ec292c86bffa5ac4cc6e8e7a5d4180"
+  },
+  "rpm": 18961.8,
+  "rotor_pitch_mech_deg": 60,
+  "phase_local_angles_mech_deg": {
+    "on": 17.5,
+    "off": 48.166666666666664
+  },
+  "encoder_counts_per_turn": 4096,
+  "adc_slot_ns": 25000,
+  "carrier_period_ns": 50000,
+  "gate_delay_from_applied_ns": {
+    "on": 600,
+    "off": 200
+  },
+  "feedback_samples": 690,
+  "previous_request_latch_values_checked": 2760,
+  "crossings_delayed_an_extra_sample_by_encoder": 2,
+  "gate_grid_ns": 50,
+  "excluded_pwm_chop_edges": 1118,
+  "all": {
+    "ideal_events": 512,
+    "request": {
+      "count": 512,
+      "outside_saved_coverage": 0,
+      "min_mech_deg": 0.020869999999979558,
+      "mean_mech_deg": 2.8565230338540384,
+      "max_mech_deg": 5.712763333333277
+    },
+    "applied": {
+      "count": 512,
+      "outside_saved_coverage": 0,
+      "min_mech_deg": 5.709409999999979,
+      "mean_mech_deg": 8.545063033854039,
+      "max_mech_deg": 11.401303333333278
+    },
+    "gate": {
+      "count": 512,
+      "outside_saved_coverage": 0,
+      "min_mech_deg": 5.7587374933333955,
+      "mean_mech_deg": 8.590571353854038,
+      "max_mech_deg": 11.433872479999936
+    }
+  },
+  "by_edge": {
+    "on": {
+      "ideal_events": 256,
+      "request": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 0.020869999999979558,
+        "mean_mech_deg": 2.8232121874998404,
+        "max_mech_deg": 5.677069999999937
+      },
+      "applied": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 5.709409999999979,
+        "mean_mech_deg": 8.51175218749984,
+        "max_mech_deg": 11.365609999999936
+      },
+      "gate": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 5.777672479999979,
+        "mean_mech_deg": 8.58001466749984,
+        "max_mech_deg": 11.433872479999936
+      }
+    },
+    "off": {
+      "ideal_events": 256,
+      "request": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 0.04744333333339568,
+        "mean_mech_deg": 2.889833880208237,
+        "max_mech_deg": 5.712763333333277
+      },
+      "applied": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 5.735983333333396,
+        "mean_mech_deg": 8.578373880208236,
+        "max_mech_deg": 11.401303333333278
+      },
+      "gate": {
+        "count": 256,
+        "outside_saved_coverage": 0,
+        "min_mech_deg": 5.7587374933333955,
+        "mean_mech_deg": 8.601128040208236,
+        "max_mech_deg": 11.424057493333278
+      }
+    }
+  },
+  "by_phase": {
+    "A": {
+      "on": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.11788999999989591,
+          "mean_mech_deg": 2.8570034374998445,
+          "max_mech_deg": 5.677069999999937
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.806429999999896,
+          "mean_mech_deg": 8.545543437499845,
+          "max_mech_deg": 11.365609999999936
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.874692479999895,
+          "mean_mech_deg": 8.613805917499844,
+          "max_mech_deg": 11.433872479999936
+        }
+      },
+      "off": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.05656333333332085,
+          "mean_mech_deg": 2.8551227083332504,
+          "max_mech_deg": 5.638963333333055
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.74510333333332,
+          "mean_mech_deg": 8.54366270833325,
+          "max_mech_deg": 11.327503333333055
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.76785749333332,
+          "mean_mech_deg": 8.566416868333251,
+          "max_mech_deg": 11.350257493333055
+        }
+      }
+    },
+    "B": {
+      "on": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.020869999999979558,
+          "mean_mech_deg": 2.7894209374998336,
+          "max_mech_deg": 5.58005000000002
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.709409999999979,
+          "mean_mech_deg": 8.477960937499834,
+          "max_mech_deg": 11.26859000000002
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.777672479999979,
+          "mean_mech_deg": 8.546223417499833,
+          "max_mech_deg": 11.336852480000019
+        }
+      },
+      "off": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.0889033333333636,
+          "mean_mech_deg": 2.880103333333229,
+          "max_mech_deg": 5.671303333333309
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.7774433333333635,
+          "mean_mech_deg": 8.56864333333323,
+          "max_mech_deg": 11.359843333333309
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.800197493333363,
+          "mean_mech_deg": 8.591397493333229,
+          "max_mech_deg": 11.382597493333309
+        }
+      }
+    },
+    "C": {
+      "on": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.0532099999998104,
+          "mean_mech_deg": 2.810721874999843,
+          "max_mech_deg": 5.612389999999851
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.74174999999981,
+          "mean_mech_deg": 8.499261874999842,
+          "max_mech_deg": 11.30092999999985
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.81001247999981,
+          "mean_mech_deg": 8.567524354999842,
+          "max_mech_deg": 11.36919247999985
+        }
+      },
+      "off": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.1212433333333004,
+          "mean_mech_deg": 2.9014042708332215,
+          "max_mech_deg": 5.70364333333314
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.8097833333333,
+          "mean_mech_deg": 8.589944270833222,
+          "max_mech_deg": 11.39218333333314
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.8325374933333,
+          "mean_mech_deg": 8.612698430833222,
+          "max_mech_deg": 11.41493749333314
+        }
+      }
+    },
+    "D": {
+      "on": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.08554999999985315,
+          "mean_mech_deg": 2.83570249999984,
+          "max_mech_deg": 5.644729999999682
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.774089999999853,
+          "mean_mech_deg": 8.52424249999984,
+          "max_mech_deg": 11.33326999999968
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.842352479999852,
+          "mean_mech_deg": 8.59250497999984,
+          "max_mech_deg": 11.40153247999968
+        }
+      },
+      "off": {
+        "ideal_events": 64,
+        "request": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 0.04744333333339568,
+          "mean_mech_deg": 2.9227052083332454,
+          "max_mech_deg": 5.712763333333277
+        },
+        "applied": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.735983333333396,
+          "mean_mech_deg": 8.611245208333244,
+          "max_mech_deg": 11.401303333333278
+        },
+        "gate": {
+          "count": 64,
+          "outside_saved_coverage": 0,
+          "min_mech_deg": 5.7587374933333955,
+          "mean_mech_deg": 8.633999368333246,
+          "max_mech_deg": 11.424057493333278
+        }
+      }
+    }
+  }
+}

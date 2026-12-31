@@ -1,0 +1,43 @@
+{
+  "id": "M01-r60",
+  "parent": "f90599d2c45c332b98fc9d9e6af06f20449b47e3",
+  "inputs": {
+    "m01-r59/manifest.json": "adf77f21a97bdf1c727046b4f8d2eadd95a68200513678bcfd4233bd41a4b671"
+  },
+  "code": {
+    "examples/converter/r60/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r60/diagnose.py": "d289ad9073450fc0d043156c642c62c25ee41618632c063976b27b18a34237fb",
+    "examples/converter/r60/edges.py": "f2c3b7f0b4477cd164c0c4e1d7082a8fe4c1bd8ab7af98ec45ac04c589dea8aa",
+    "examples/converter/r60/plan.json": "334a22b09e23d8bc46f4d479c2b58240ea20563973dbb63a9d5d7b1a36dfabf5",
+    "examples/converter/r60/recover.py": "2e52e4adbb78a2e5f92f3764878afbb1fd0299dc5922289429bac883a3f57dca",
+    "examples/converter/r60/report.py": "fbe654e0685e2f02bdef26b910ccd193f70b49957ab97e6e8df59f26320ccaaa",
+    "examples/converter/r60/run.py": "1a96b56786398ca0a2df1a6516e529144a72ba9aa727859adb9587da06d3e7a6",
+    "examples/converter/r60/screen.py": "729d390c9187cfaa7da51ec1e0cbe4bb4d0ba624bd5364a788a5beb1182ab3f3",
+    "examples/converter/r61/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r61/plan.json": "f71e59e0fd9ced4ad52988ab25bdd16a20bb35cb9d66d6636044d2f1a8e97a20",
+    "examples/converter/r61/run.py": "3261e491db8b65dcdd4a7aef4595b161219fb8d1397bec6a239825d9795cad26",
+    "tests/app/test_m01_advancement_r60.py": "43965ac77d3f7d438ba8b20e9e0afeef6f880c19de503a1503fa45178912b21d",
+    "tests/app/test_m01_trip_r61.py": "f66f856b7888c99ca8dcfe57ca0ddda608bdab8670e00fca3100f83865b3141f"
+  },
+  "artifacts": {
+    "README.md": "fadfe89c60443c7a16871df798ed70fca00e250c8ce294deaac81d9c8e5f06a9",
+    "advance-13.json": "a046ca16ffa90904ddfc03e01b7dd47599ff9962abafb39696aecf1c89543638",
+    "advance-screen-16.json": "38307033592682d1af85c77605b1b5c09fd44859c4dca1e062138494c1a0f2c1",
+    "blocks.csv": "2460d25ddfd7e52dcbb73f478fff2210d7269f4dc62b438dce22371a188e9cd8",
+    "checks.csv": "84d1bebeacb5ed63cdb8d254fd009ef6aa9fbc8fffe3aad6b9f53a29f00754b2",
+    "clamps.csv": "5d54493d7b41c9139564cce581cc0a81bb6652c16a90a1db8da8827ab0643e5c",
+    "coverage.json": "98c3307d6a0f915419d5cf2c9b9bfcb46e3f1b433733149175afd8c7ff3faa9a",
+    "events-100.json": "0ec207794ab51a495f308676c983b64d4c973e259d021e6d7a79100da2fd4a03",
+    "events-14.json": "5aaaf6ee384aae59923f1de795e789ca18f43c97a870eae99aa41c6f2065f661",
+    "events-50.json": "5878d4e3e683f51e4a5a40dc4cd2980fb28adb5e44a0f5b8c9cb11a5b78508b7",
+    "iron.csv": "a03755b96d79aaf79f426900ab310daa04054e37d19cbf7f91fad72f1d61a43f",
+    "ledger.csv": "9f89388c5e65a32f01f88b64e211d54d5b72c2d9252d578854ff1086580bc8ea",
+    "offsets.csv": "c7b4b643582192e37748b49a1664c881d49542276ebfb1ae3ef9c80f66d07219",
+    "pitches.csv": "6097ffa0494d0d6c37f29e120ba3c8af8edf2beb5b460b359372ce4aeb444da0",
+    "rejected-100.json": "f6b2546a97657e67878c4951bfa04272780b16420f62ccf8c7301a39668524c2",
+    "replay-15.json": "1b4b96a5afa7dc732b7df4aadd4d9b843dbb774d1415bcb649b96054d11b2911",
+    "ties.json": "5f3894507f1a748fad31d8adf142684d57b1de3af1deac4e5a1410f7fc44ac23",
+    "trend.png": "b49f97d131af6a9ef22c53c85f6b8745c765000f18306c3a00b32718dc98c0ea",
+    "windows.json": "f539e616359522ab2bd1814eacb83202c7a6680244f26cca3f9656fab4ae37d4"
+  }
+}

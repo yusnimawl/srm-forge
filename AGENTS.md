@@ -31,6 +31,20 @@ they assert. Keep proposals separate from owner-approved requirements.
 If Notion is unavailable, use the repository, flag any uncertainty and list
 the missing updates. A task in a queue does not authorize a run or deployment.
 
+## Run and report work
+
+- Batch approved, independent computations and validation checks into
+  reproducible scripts. Record the commands, inputs and output paths. Keep
+  each batch within the existing compute limits and approval gates.
+- Wait for results before reviewing them. Avoid repeated status checks and
+  rereading unchanged logs. Give concise numerical summaries with file
+  references, and read full logs only when diagnosing a problem.
+- Send progress updates for material results, blockers or decisions that
+  change the work.
+- Delegate narrowly scoped, routine tasks to Sol Medium or Luna when available.
+  Assign each task once and use subagents only when delegation helps. Reserve
+  Astra reasoning for difficult engineering decisions.
+
 ## Where to work
 
 | Area | Start here | Preserve |

@@ -1,0 +1,177 @@
+{
+  "id": "M01-r1",
+  "date": "2026-12-23 +07:00",
+  "status": "Awaiting owner review",
+  "verdict": "early stop, local magnetic model invalid, shaft and device limits unresolved",
+  "base_sha": "2763eb5f38ef9de86b496d0c0da7055e371f8a01",
+  "evaluator_commit": "34fed7ebf3fbac43d6eb7be977677ce9a57d1930",
+  "engine_revision": 1,
+  "config": {
+    "milestone": "M01-r1",
+    "motor": "7a2c586a1c28c54a",
+    "archive": "ea488dbeb3f1dba52297e7e55d62f79de60e1dfeef85dd9688b244dac89fa893",
+    "rpm": 18961.8,
+    "bus_v": 295,
+    "technology": "SiC MOSFET, part unspecified",
+    "pwm_hz": 20000,
+    "adc_hz": 20000,
+    "control_hz": 20000,
+    "filter_us": 0,
+    "adc_bits": 12,
+    "encoder_counts": 4096,
+    "sample_jitter_ns": 0,
+    "delay_us": 50,
+    "blank_ns": 500,
+    "turn_on_ns": 100,
+    "turn_off_ns": 200,
+    "switch_v": 1,
+    "diode_v": 1,
+    "limits": {
+      "peak_a": 170,
+      "rms_a_provisional": 100,
+      "density_a_mm2": 20,
+      "boost_w_strict": 30000
+    },
+    "checks": {
+      "timing_ns": 100,
+      "rms_drift_a": 0.5,
+      "peak_drift_a": 1,
+      "energy_w": 5,
+      "power_w": 50,
+      "flux_wb_turn": 0.001,
+      "torque_w": 250,
+      "carrier_bins": 20,
+      "window_pitches": 32,
+      "offset_cycles": [
+        0,
+        0.25,
+        0.5,
+        0.75
+      ],
+      "steps_ns": [
+        200,
+        100,
+        50
+      ]
+    },
+    "budget_s": 9000
+  },
+  "control": {
+    "on_deg": 17.5,
+    "off_deg": 48.166666666666664,
+    "cap_a": 125.28999999999999,
+    "em_nm": 18.98521281654511,
+    "loop_nm": 18.978313043084484,
+    "rms_a": 81.56125331772971,
+    "continuous": true,
+    "single_nm": 12.155754700003046,
+    "start": 0.02756221315545841,
+    "on": 105,
+    "off": 289,
+    "table": 0
+  },
+  "winding": {
+    "motor_hash": "7a2c586a1c28c54a",
+    "case_hash": "9e80a88a252df8fef67cd1a8dba20e56f1a722872bead661026db31f64c47c9f",
+    "reference": "2191abb8a6212e92",
+    "mm": 59.667814009712096,
+    "kg": 6.999900000000001,
+    "parts": {
+      "stator_iron": 4.915636437325633,
+      "rotor_iron": 1.2217343088184993,
+      "copper": 0.8625292538558694
+    },
+    "turns": 59,
+    "paths": 2,
+    "strands": 1,
+    "area_mm2": 3.010992097996321,
+    "resistance": 0.08641005838099879,
+    "material": "aluminium_1350",
+    "polarity": "alternating"
+  },
+  "bridge": {
+    "kp_v_a": 3.395012021646716,
+    "ki_v_as": 542.9304092120218,
+    "offset_cycles": 0,
+    "slot": "half period",
+    "adc_max_a": 601.4830508474575,
+    "temperature_c": 120
+  },
+  "map": {
+    "table_sha256": "fc312aca6fee7da76c68ea0a297d635e774d627f35c21825fe7ff299510f1f27",
+    "current_step_a": 4.009887005649717,
+    "top_a": 481.18644067796606,
+    "rows": 1040,
+    "correction_angles": 52,
+    "band_divisions": 1248
+  },
+  "baseline_files": {
+    "dense.npz": "25f4f48cd25a2b16358543c87b25dc4a55a88caf31c874b386545787a2b7cbe4",
+    "field.json": "8f6916c0b70645e6db8dc5f60ab23a878927ed0f9e70da7382ae7eca378a52df",
+    "field.npz": "e51242a13e9ff03190a5888b4fee8f1d0511bba14a9780befb7433dabe6cf1e1",
+    "loss.json": "3afb1c6c80faa82d1b86f6047203fa8990d78b9f73562863d2b8e7d299ca726d",
+    "request.json": "5eeaaf4da012a8ad31892bbecf91ee2e635e1f6741a927de50bba5ca8a3aab3a",
+    "result.json": "d679657aefbb1d9dbcd0aa343ca6bda0f46459bc400b7b2855e1bbbbf15f5351"
+  },
+  "archive_outputs": {
+    "poles.csv": "e3f97060fc988837025995f2c1efe77666d28df15292ac1bdee298cb0263552d",
+    "comparison.csv": "4ba5040e666488f490011d563dd27744d8232c8a0d87c31f22291ea0ce5095f4",
+    "power.csv": "c8e632fa124515178b58adbfe02f8b0c2a2b24d201cbe2d9225ee75b89c4f1bb",
+    "currents.png": "6a4d7d8c31e878ec5af802595fa1b40aaf7b1146768ae2daeb4d08543aa9824d",
+    "phases.csv": "489422f6403410614783fd22f307172c7571068a6debe1645c2b641ff4c627bf",
+    "losses.png": "00e6e139fe5b5c6e138b94fe9473029d34715fe116f68eabf8ab13458d471e14",
+    "coupling.csv": "f444833a91c26ec1736b1b8938950f757643de14aea0e6d494b13f09becdcb69",
+    "resolution.csv": "e7a30c9123b353b6a13122a33c154e2316c30cdf1aa42aa0e82fdd599f1a5349",
+    "diagnostics.csv": "929ac5ccc56f65e4a557746c5aac5eb69c58a136191a4ccb2a1f6358ddfc2253",
+    "hashes.csv": "863f1b2a52941c63e2ee7222be383f77994597f80cd077d3c998ee5963cd474e",
+    "result.json": "d679657aefbb1d9dbcd0aa343ca6bda0f46459bc400b7b2855e1bbbbf15f5351"
+  },
+  "archive_folder": "high-speed-phase",
+  "archive_hash_count": 36,
+  "run_source": {
+    "worker": "710493fdc514e2f35196ea72e985b1f0209d9e7964a42faa4d2e17869970f7c6",
+    "worker_binary": "66997e365140f40cb88955ee249a1e4f918a8baaf988f9e817dc6d8e26d1f223",
+    "pilot_wrapper": "d8bb33592b7084a785d3d66175498b4db8e236e5f539764b0159c0f397cde782",
+    "refinement_wrapper": "c2d165a95d9bf54f27d10626550c49fa919e006b0cec4f6596f35b0a61473505",
+    "config": "985fbfa089a38acb1972fa85c0d7ddad7e8e5ca0b16926ea181aa13f2545841e",
+    "note": "CLI checkpoint and reporting changes after pilot. Identical worker, magnetic table, configuration and archived commands."
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.14.4",
+    "gcc": "15.2.0",
+    "cpus": "8-15",
+    "threads": 1,
+    "field_workers": 3,
+    "versions": {
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "ngsolve": "6.2.2608",
+      "gmsh": "4.15.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    }
+  },
+  "resources": {
+    "field_wall_s": 36.52,
+    "field_peak_process_kib": 559252,
+    "pilot_write_s_approx": 0.015,
+    "refine_wall_s_including_poll": 0.106,
+    "peak_aggregate_kib": null
+  },
+  "failure_log": [
+    "First link attempt included unused SIL motor symbols. Rebuilt with unused sections removed before execution.",
+    "100 and 50 ns Newton eliminations both stopped on non-positive incremental response. Pilot trace retained and indexed from its original partial file.",
+    "Initial synthetic overshoot test did not force overshoot. Used a lower positive collective inductance in that test only."
+  ],
+  "artifacts": {
+    "devices.csv": "635875f040ae5a3ecd01fa067ee90e8c069ea745dde98924a0c4c620f8321849",
+    "diagnostic.png": "cbfe6d8adb177cb6c0c1aa6e0e5d0a59c869967a76b6b28ba41ced14774eeb82",
+    "edges.csv": "19534db62c3989887c0e135f01f57416b40d29ce8b23489864529359466891a2",
+    "field.csv": "56d007b60a705fb77854e49d78b581bd6b9cccb6e4840693875eec0c7537d337",
+    "phases.csv": "f372018641096cf0bd6f2610c0f4fd52c45a6b7eba22860a69526c65330e007b",
+    "result.json": "45aac9a7f3e70c6b57c06ed0079553b490a9809a25061582a4e3b7ce0cf5df05",
+    "startup.csv": "f6bd6d4aba66679fd3c07efc6c37c427130759e874eab1de9b8afa61cf61f4e4",
+    "trace.csv": "248ee3d8d320d0fabd824c2438cb94582e90dae80272a077b278ea7e3549f85e"
+  }
+}

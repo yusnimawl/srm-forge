@@ -1,0 +1,15 @@
+{
+  "milestone": "M01-r1",
+  "motor": "7a2c586a1c28c54a",
+  "archive": "ea488dbeb3f1dba52297e7e55d62f79de60e1dfeef85dd9688b244dac89fa893",
+  "rpm": 18961.8, "bus_v": 295, "technology": "SiC MOSFET, part unspecified",
+  "pwm_hz": 20000, "adc_hz": 20000, "control_hz": 20000,
+  "filter_us": 0, "adc_bits": 12, "encoder_counts": 4096, "sample_jitter_ns": 0,
+  "delay_us": 50, "blank_ns": 500, "turn_on_ns": 100, "turn_off_ns": 200,
+  "switch_v": 1, "diode_v": 1,
+  "limits": {"peak_a": 170, "rms_a_provisional": 100, "density_a_mm2": 20, "boost_w_strict": 30000},
+  "checks": {"timing_ns": 100, "rms_drift_a": 0.5, "peak_drift_a": 1, "energy_w": 5,
+    "power_w": 50, "flux_wb_turn": 0.001, "torque_w": 250, "carrier_bins": 20,
+    "window_pitches": 32, "offset_cycles": [0, 0.25, 0.5, 0.75], "steps_ns": [200, 100, 50]},
+  "budget_s": 9000
+}

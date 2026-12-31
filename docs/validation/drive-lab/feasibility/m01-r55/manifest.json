@@ -1,0 +1,38 @@
+{
+  "id": "M01-r55",
+  "parent": "966e799218725ac2ad1acccd45d7da001d56c1e1",
+  "inputs": {
+    "m01-r54/manifest.json": "002965006f62e4eb4b7c763f85363c81e512f2dffdf45b58f069d24ee46dcd5d"
+  },
+  "code": {
+    "examples/converter/observer/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/observer/compare.c": "9a288486ff1e2ee3c01ffe64a861c46ec6511ba801a9311e60874b36eb5cb829",
+    "examples/converter/observer/compare.h": "b6724e61ce02c75a223d18ab0b56d64e11d9441e8caf80d82faccbc188b152f5",
+    "examples/converter/observer/compile.py": "ad35276c7ceadfef8ee0ebbc325ef25424d51cbfa376a9f3c0b5f2eafd284a67",
+    "examples/converter/observer/timing.c": "1239184c97af39402382b342dfb6b5c91958a07193060b091a2a94f35e87d579",
+    "examples/converter/observer/timing.h": "965ea52da1b47fd455b126cabe9e4e3f8a6dafa13fdcb99e1e3f1c1adaedf318",
+    "examples/converter/r55/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r55/guard.py": "4472444d67385b867fa5071889c0f3f1aa4748ea3d43a2a7d461fad15b4ca180",
+    "examples/converter/r55/plan.json": "2f97ecebfb2abd45e6975e21cfc492d90f780c102c74c5df3c510b0f9ff1164b",
+    "examples/converter/r55/run.py": "2b580fd86e29d40a076b09d816204c0cde3ad948a62f0648e25e8e626edc2ba9",
+    "examples/converter/r55_report.py": "c5a17e76049434a9cba2989eb0d039a1972b2812b82cffba75a0d701af0df9d6",
+    "examples/converter/r56/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r56/guard.py": "ad689154c83d4a15b9363d169e143017e68f4974c9c546a6db6c29f17e822634",
+    "examples/converter/r56/plan.json": "5ccbdf1be25311401bc7eb2a070970e4df092840c5192f5ca165aeaefcdc0b5d",
+    "examples/converter/r56/run.py": "f19767511942c72619b194ed2fc8f8d4456adaffd9e925f94af43f2e70f08a38",
+    "src/srmsil/hil/build.py": "267fb9c4b51ce2b5bc6274fb6e51c4cefd412124222724a00b1a86a7c3b392f9",
+    "tests/app/test_m01_continuation_r55.py": "5bee5ef8d69e106171f78634bb57cacede1d1c7a5b9ae87a3f007eeb1fba6f3c",
+    "tests/hil/test_compare_observer.py": "d98689aa71339dfb433e67fa39c2b60064a5b47fcb496d63e10b43dbc15dc5e5",
+    "tests/sil/test_hil_firmware_identity.py": "b3d0784ff96b903c6651f730c0d877bf1ae6fcf2938d60aa97bdc244208557d4"
+  },
+  "artifacts": {
+    "README.md": "4ac93caf3854e081c686c467fd1e0fa128b04b332d1e28d5e83182805ccf88d5",
+    "blocks.csv": "fe9e60b5adf3a755fa47455e7d6ce7672d2894cd44c11e6454a873659046f3d5",
+    "checks.csv": "1b17ae0ac3ccc8e5cddf937860de9db3daeab6609716eb968a1f973a059e2631",
+    "observer.md": "3a3072dbeb5adba06241246b686a19f920b2419526871f24f1060ec80fb8254c",
+    "pitches.csv": "cd50fe2964ad6d85abdafae9e06b9127d8a81c3a2ef48bf9bd31f59eefe23077",
+    "receipt.json": "c6b44ada4eae3f69a34fda1124498ca425c7ca07d4c399924a5a4b3fcc03ad36",
+    "trend.png": "34f5e2733bf76c924280572fc4d2f950194d99b083d1cf19eb3cbe0dbcb05575",
+    "windows.json": "87d20232074c6faad6d85748ba0209939d934063dcc240bf956feefdaef84b16"
+  }
+}

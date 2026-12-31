@@ -1,0 +1,32 @@
+{
+  "id": "M01-r57",
+  "parent": "2a41133a71da2b10f34ddd3d9b2383c63007e7eb",
+  "inputs": {
+    "m01-r56/manifest.json": "5ec687c3361a0fb3c93cdedad671998324281e7df1087e86db5d3ecb13c84670"
+  },
+  "code": {
+    "examples/converter/r57/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/converter/r57/guard.py": "0e77b955cdefb6f32d23000a5618eb3c0109226c36358a2044bc2962b4b679f0",
+    "examples/converter/r57/offset.c": "ab9264f2da55ad8ebd1da286cc2a2e278c06b32e0307f27d32c44efb213e89e7",
+    "examples/converter/r57/offset.py": "b06a111b44bc67529df774afa28e2d07d14d1493c168d597f0467ce9726186f1",
+    "examples/converter/r57/plan.json": "7068363ac271847889d73805f104b503515a7551e42a58ff3d19bcbc4d4d2fd4",
+    "examples/converter/r57/run.py": "fa36ef3d52cf369c1ea92afbbb02c438cd1b35616669a560c05c098f84aa8edd",
+    "examples/converter/r57_loss.py": "1296455b0e8940a84c7d0c1a4b3314a9651159e4ee3cfe186e2f076edb8b0462",
+    "examples/converter/r57_report.py": "38cf929664195f606c673c5539900a548d592f9cde266eb599e1428f4a53742e",
+    "tests/app/test_m01_ledger_r57.py": "bd2c3640caa9ab1b725c6969c58a7c1bc09eef9391fa04c8068bf06bf46162ec"
+  },
+  "artifacts": {
+    "README.md": "2879e507d7a3b0c1d6bd1773bd49068589de157c5cf84d149f2342edb2ac7f65",
+    "blocks.csv": "129516118c929ea499ab94b083f7597363b1b7b5dcbda0400a135c5c102ebb8f",
+    "checks.csv": "e0984579447abe02357544127f6698b1ada984d5e08881d5fe19e490c3bad9c8",
+    "coverage.json": "3e9afb9848693f9f4ed0ba540836404cf0c25599d3e51d3df27019155289163e",
+    "iron.csv": "54ba9240cf405d9c86cb7e0c773e6ea4896aa17d0bd12c35a388d12af12c027b",
+    "ledger.csv": "537c7f1030aebb021ec113308be51e0746d05a585331768ca1b9e05a04ac5038",
+    "loss-receipt.json": "5492916c4f40b91b96ef42570682f238717cc960658b63d2ff7380562ee01fb7",
+    "offsets.csv": "279c47a4f727a3c93ca63bd7a40b17ae9ea674788262beca626e382c59572d30",
+    "pitches.csv": "0b9dd1841a98cf1e2812523e2119b00cf328e4a5ebe66564aed5cb14b02a8ddc",
+    "receipt.json": "e70dc8df05ed106c4e2e8e8ddb9d6edcd77b23d42977e7da6a83d2c326028133",
+    "trend.png": "91cfb43b293b98fdb1cee29de93f0154784f70dc294bd6df56d3bfb34983ee58",
+    "windows.json": "f5311d45452f63bdf05f7e9195f7f999b2106b1388b27c55e54390874ec0f87c"
+  }
+}

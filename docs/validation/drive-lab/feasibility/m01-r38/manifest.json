@@ -1,0 +1,24 @@
+{
+  "id": "M01-r38",
+  "parent": "d754f50e27dad07221a6c7c09ab277a48b64c5cd",
+  "source_head": "d754f50e27dad07221a6c7c09ab277a48b64c5cd",
+  "mode": "saved data only",
+  "inputs": {
+    "m01-r31/manifest.json": "a0e0ac5c6c4b618b542acf75d34ecb804747791926210a879c80b261bb417201",
+    "m01-r32/manifest.json": "3c184ef69c04093beb7aad07f05debee7bde20575c101c47cc3f7ef6a228731f",
+    "m01-r34/manifest.json": "6129b477c60e5957c0afefafa471b3d38e0aa1d32257da8cdd3f1994fbd98841",
+    "m01-r35/manifest.json": "5b5e2aacef09b033584d5e6f4b3bc418612c7c15ea3540c6269f23c2188b326f",
+    "m01-r37/manifest.json": "ebc5031742dc9339867a82d1ef860ca3d8fcf84318f9931d6a0c7b1a6c856480"
+  },
+  "code": {
+    "transfer.py": "39e14448e9e70e6f8cfe96306c75033cc87f8dc13ea7335446c42efd2e90901a",
+    "sparsity.py": "5869b9fc9863dbddacec843aba6af91d6ec0012e8b0e85a36e56cb57a63190e9",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "artifacts": {
+    "omitted.csv": "1f014a791714e18d232931080d20dc9dd0f94cd0956112fc54ea80ec53dee868",
+    "transfer.png": "267db7cd1e3a9fdbee7494ccc934e4a02b2bb34940b959565a4fb57a45deabdb",
+    "README.md": "694e6f09285bea9c47d543f63640554dd6be622b80a6a56d0a9d8b159f1d55b1",
+    "transfer.csv": "12411e20612caeff91d825e85ce45406ca9d36be7b544b5b821fe3338826b2bf"
+  }
+}
