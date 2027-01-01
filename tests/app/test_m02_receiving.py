@@ -214,3 +214,19 @@ def test_ledger_checks_drift_on_both_grids():
     a["coarse"]["closure_w"]["total"] = 5.1
     with pytest.raises(ValueError, match="energy"):
         convergence([a, block(31000)])
+
+
+def test_gates_preserve_strict_limits_and_paths():
+    from examples.converter.m02.report import devices, eligible
+
+    base = [30001, 7, 19999, 170, 100, 20]
+    assert eligible(*base)
+    for j, bad in enumerate((30000, 7.0001, 20000, 170.01, 100.01, 20.01)):
+        assert not eligible(*base[:j], bad, *base[j + 1 :])
+    actual = devices(np.ones(3), np.array([0, 1, 3]))
+    assert {k: v.tolist() for k, v in actual.items()} == {
+        "U": [0, 0, 1],
+        "L": [0, 1, 1],
+        "D1": [1, 1, 0],
+        "D2": [1, 0, 0],
+    }
