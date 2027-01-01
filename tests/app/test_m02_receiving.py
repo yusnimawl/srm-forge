@@ -230,3 +230,46 @@ def test_gates_preserve_strict_limits_and_paths():
         "D1": [1, 1, 0],
         "D2": [1, 0, 0],
     }
+
+
+def test_public_m02_evidence_is_self_consistent():
+    from examples.converter.m02.check import convergence
+    from examples.converter.m02.report import rows
+
+    path = d.OUT
+    manifest = d.read(path / "manifest.json")
+    for root, key in [(path, "artifacts"), (d.ROOT, "code")]:
+        assert all(
+            d.sha(root / file) == digest for file, digest in manifest[key].items()
+        )
+    decision = d.read(path / "decision.json")
+    settled = d.read(path / "settled.json")["windows"]
+    assert len(convergence(settled)) == 4
+    data = rows(path / "ledger.csv")
+    assert len(data) == 8
+    for row in data:
+        w = settled[[150, 210].index(int(row["through"]))][
+            "fine" if row["step"] == "50" else "coarse"
+        ]
+        p = w["powers_w"]
+        assert float(row["adjusted_w"]) == pytest.approx(
+            p["net_input"]
+            - p["device"]
+            - p["copper"]
+            - p["stored_change"]
+            - sum(float(row[k]) for k in ["iron_w", "laser_w", "drag_w"]),
+            abs=0.005,
+        )
+        assert row["outside_fit"] == "True"
+    assert decision["minimum_w"] == pytest.approx(
+        min(float(r["adjusted_w"]) for r in data)
+    )
+    assert decision["conditional_pass"] and decision["physical_acceptance"] == "open"
+    checks = rows(path / "extrema.csv")
+    assert len(checks) == len(d.read(path / "freeze.json")) == 140
+    assert all(r["verdict"] == "pass" for r in checks)
+    assert len(rows(path / "archive.csv")) == 111
+    assert sum(float(r["seconds"]) for r in rows(path / "cost.csv")) == pytest.approx(
+        manifest["charged_s"]
+    )
+    assert manifest["charged_s"] <= TOTAL
