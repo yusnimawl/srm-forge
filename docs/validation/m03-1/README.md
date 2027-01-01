@@ -150,3 +150,15 @@ The ledger caught the mismatch. Recovery charged the full 360 s. Counters now en
 ## 4 · M03B
 
 [Preregistered sample, scoring and stop rules](pairs/PLAN.md) · [Development cost profile](pairs/prior.json)
+
+### M03F holdout
+
+[Sealed audit](pools/audit.csv) · [Integrity digest](pools/seal.json) · [Calibration](pools/calibration.csv) · [Development](pools/development.csv)
+All 480 section IDs are unique. Each family contributes 24 development, 12 calibration and 60 blind audit draws.
+Only design coordinates are public for the two reserved pools. No outcomes have been evaluated there.
+The holdout represents the registered design prior, including invalid draws. Effective numbers after eligibility are unknown.
+
+[Development diagnostics](pools/diagnostics.csv) preserve every original draw. [Targeted cases](pools/targeted.csv) include all 600 M03A entries.
+Among the targeted records 17 are near misses, 59 intermediate and 296 deep. Repeated buses share section parents.
+These are deliberately different frames. Neither is a new field label. Do not infer error rates or family transfer.
+Run guarded task `sample 320`. Check the audit file SHA-256 against the seal before reuse.
