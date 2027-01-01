@@ -12,12 +12,12 @@ keeps the original milestones. No search setting or order condition changes here
 ## Active Rev B sequence · 1 January 2027
 
 [M01](reports/m01.md) is complete as a conditional numerical study. Physical acceptance remains open.
-[M02](validation/drive-lab/feasibility/m02/README.md) reached 31.250 kW adjusted at 14,851.2 rpm and 295 V on the same hardware with retuned control. Conditional numerical pass awaiting owner review.
+[M02](validation/drive-lab/feasibility/m02/README.md) reached 31.250 kW adjusted at 14,851.2 rpm and 295 V on the same hardware with retuned control. Owner accepted the conditional numerical result at f99b908. PR #80 remains unmerged.
 Carry all M01 and M02 uncertainties into M03A–M03F. Keep both anchors separate from shift dynamics and hardware ratings.
 
 M03A audits screening decisions. M03B builds paired evidence. M03C measures missed designs and rank errors.
 M03D promotes uncertain candidates. M03E compares sequential and joint search. M03F reviews all six reliability checks.
-M04 stays blocked until all six checks pass and the reviewer records PASS. No M03 or later execution is authorized.
+M04 stays blocked until all six checks pass and the reviewer records PASS. Only [M03.1](validation/m03-1/README.md) is active. Stop before M03C.
 
 ## Compare shapes at equal torque
 

@@ -1,0 +1,12 @@
+{
+  "m01-r63": {
+    "files": 44,
+    "manifest": "f3e03b6b34b6f714ce193d11c6817957d18e2e3790db4c44d206843e6fc1fbc7",
+    "sha": "55b91661fc36d63e02c84731a9471dee4c974710"
+  },
+  "m02": {
+    "files": 38,
+    "manifest": "a8ceec619c4f84002cc60f2a210335d76447194bcc130fdcd809aac6e205d5bc",
+    "sha": "f99b9089be38dbb0eca7356d68b1d9e53f167263"
+  }
+}
