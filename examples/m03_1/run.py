@@ -50,7 +50,7 @@ def guard(paths):
         require(
             int(Path("/proc/meminfo").read_text().split("MemAvailable:")[1].split()[0])
             >= 5000000
-            and swap() == events,
+            and swap()[1] == events[1],
             "memory or swap",
         )
         with contextlib.closing(
@@ -64,6 +64,8 @@ def guard(paths):
                 ).fetchone(),
                 "service queue",
             )
+
+        return swap()[0]
 
     return check
 
@@ -106,7 +108,7 @@ def main(task, cap):
     CACHE.mkdir(exist_ok=True)
     with contextlib.ExitStack() as stack:
         check = locks(stack)
-        check()
+        quiet = check()
         ledger = CACHE / "ledger.json"
         if not ledger.exists():
             require(not list(CACHE.glob("batch-*")), "lost receipts")
@@ -146,6 +148,7 @@ def main(task, cap):
         write(path / "reservation.json", record)
         start = time.monotonic()
         process = None
+        pauses = 0
         ok = False
         try:
             process = subprocess.Popen(
@@ -153,15 +156,28 @@ def main(task, cap):
                 env={**os.environ, "M03_BATCH": str(path)},
                 start_new_session=True,
             )
+            paused = None
             while process.poll() is None:
-                check()
+                current = check()
+                now = time.monotonic()
+                if current != quiet:
+                    if paused is None:
+                        os.killpg(process.pid, signal.SIGSTOP)
+                        paused = now
+                        pauses += 1
+                    quiet, changed = current, now
+                if paused is not None:
+                    require(now - paused < 60, "sustained swap")
+                    if now - changed >= 8:
+                        os.killpg(process.pid, signal.SIGCONT)
+                        paused = None
                 require(
                     time.monotonic() - start < cap - 3 and a == read(ledger),
                     "timeout or drift",
                 )
                 with contextlib.suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=0.4)
-            check()
+            require(check() == quiet, "swap at exit")
             require(process.returncode == 0, "worker")
             ok = True
         finally:
@@ -175,6 +191,7 @@ def main(task, cap):
             require(a == read(ledger), "ledger drift")
             record.update(
                 seconds=round(time.monotonic() - start + 0.001, 3),
+                read_pauses=pauses,
                 peak_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
                 status="complete" if ok else "stopped",
                 outputs={

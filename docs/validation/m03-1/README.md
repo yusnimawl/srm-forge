@@ -108,3 +108,41 @@ Keep other layouts in the evidence. Measure inertia, torque interruption, tyre l
 
 Run the guarded module with task `transport 120`. The extension reuses Road from gears.py. It fixes the shifts instead of
 reoptimizing handover.py's integer-ratio screening objective. It integrates powered legs in 0.05 km/h steps and preserves missing data.
+
+## 3 · M03A reconciles the search. It cannot rule out whole families
+
+At 19,890 rpm the 16/12 and 24/16 families exceed the steel loss fit by 1,198 and 2,524 Hz.
+The 12/8 family has only 128 Hz headroom. Changing ratio can change admission even at identical vehicle speed.
+These are coverage limits. None of the screens proves physical impossibility across allowed stacks, windings and gears.
+Retain the original safety decisions and flag unsupported designs for independent review.
+
+| V | Attempts | Generated | Screen reject | Stress unsupported | Budget cut | Map deferred |
+|---|---:|---:|---:|---:|---:|---:|
+|295|259|200|165|0|23|12|
+|300|259|200|42|3|143|12|
+|355|259|200|165|0|23|12|
+
+[Inputs](audit/audit.json) hold the ratio-15 jacket search at seed 0. Only 300 V reproduces the legacy specification.
+295 and 355 V use aluminium, alternating poles and a 7 kg cap. Differences across these cases cannot isolate voltage.
+[Families](audit/families.csv) → [draws](audit/draws.csv) → [signed margins](audit/rules.csv) → [terminal IDs](audit/outcomes.csv).
+Join on bus, ID and parent. Positive margins favor admission. Blanks mean no threshold, missing value or stage never reached.
+
+The original stage checks iron alone at the **longest** candidate stack before stack solving. A shorter stack can weigh less.
+The saturation input feeds an optimistic rectangle. Its torque is neither adjusted shaft torque nor evidence of actual saturation.
+The ledger includes diagnostic margins after the first failing rule. The reason column preserves production precedence.
+The reported winding count uses density mode up to 500 turns. See [December map identities](identity.json) for actual fixed replays.
+
+### What reached evaluation
+
+Two deterministic prior fixtures reproduce the production map order independently. None feasible consumes 12 slots per run.
+All feasible caps each family at three. The first fixture supplies terminal IDs. An empty-cache probe returns map_missing for all 36.
+[Archived evaluations](audit/shortlist.csv) reproduce all ten rank positions from 72 December records, with 55 infeasible and seven rank cuts.
+Historical records lack pre-map logs. The current replay cannot recover their exact rejected draws or numerical failure frequency.
+
+The legacy torque and loss-only ranks use Auto windings and electromagnetic envelopes. They cannot validate H's switched commands.
+M01 and M02 include distinct commutation and converter debits. Keep their steady 36.243 and 31.250 kW values separate.
+Run task `audit 400` via the same guarded runner. Source at f99b908 is unchanged. The engine digest needs no refresh.
+Isolated swap reads suspend the group until eight seconds quiet. Sustained reads or writes stop the batch.
+
+[Costs](cost.csv) include failed attempts. A monitor counter changed the in-memory reservation in batch 008.
+The ledger caught the mismatch. Recovery charged the full 360 s. Counters now enter receipts only after the comparison.
