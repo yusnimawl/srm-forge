@@ -1,0 +1,46 @@
+{
+  "archive_abs_tol": 1e-08,
+  "archive_max_abs_error_by_field": {
+    "after_coast_kmh": 0.0,
+    "delay_s": 0.0,
+    "high": 0.0,
+    "low": 0.0,
+    "margin150_rpm": 0.0,
+    "pre_margin_rpm": 0.0,
+    "pre_rpm": 0.0,
+    "receiving_margin_rpm": 0.0,
+    "receiving_rpm": 0.0,
+    "rpm150": 0.0,
+    "shift_kmh": 0.0,
+    "speed10_kmh": 0.0,
+    "t50_150_s": 0.0,
+    "t50_90_s": 0.0,
+    "wheel_rpm_150": 0.0
+  },
+  "half_step_abs_tol": 0.001,
+  "half_step_max_abs_error_by_field": {
+    "speed10_kmh": 1.816557443135025e-06,
+    "t50_150_s": 7.144226472632909e-07,
+    "t50_90_s": 3.3343364957971744e-08
+  },
+  "input_sha256": {
+    "docs/validation/drive-lab/feasibility/coupled.csv": "326078eb898622234b8d2609cbe975305feac7d6839055fb1ac741233b5c8a10",
+    "docs/validation/drive-lab/feasibility/refined.csv": "bd4dd9c6dff8e3a78d3b506bd00e36c195a94b47c7dbf97ed94887dad82b0770",
+    "docs/validation/drive-lab/feasibility/shift-check/shifts.csv": "27afe849285afc53530b87ad200f0cab5563675566595173078de56ffe42edaa"
+  },
+  "missing_count_by_field": {
+    "after_coast_kmh": 12,
+    "covered_shift": 12,
+    "delay_s": 12,
+    "overspeed_shift": 12,
+    "pre_margin_rpm": 12,
+    "pre_rpm": 12,
+    "receiving_margin_rpm": 12,
+    "receiving_rpm": 12,
+    "shift_kmh": 12,
+    "speed10_kmh": 2,
+    "t50_150_s": 4
+  },
+  "scenario_count": 42,
+  "step_kmh": 0.025
+}

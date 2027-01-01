@@ -38,3 +38,73 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH="$P
 nice -n 12 taskset -c 8-15 python -m examples.m03_1.run identity 220
 python -m pytest -q tests/app/test_m03_package.py
 ```
+
+## 2 · Low gear improves pull. Synchronization and grip can erase the gain
+
+All [42 archived scenarios](drive/replay.csv) reproduced including missing outputs. [Residuals and half-step checks](drive/legacy.json).
+The table uses the seven-point H coupled curve at 295 V, nominal cutting, level road, 93% driveline and 250 ms coast.
+These are interpolated estimates with full available torque. Neither switched anchor enters the curves. No hot-start power claim follows.
+
+| Overall reduction | N at 50 | 50–90 s | 80–120 s | km/h after 10 s | rpm spare at 150 |
+|---|---:|---:|---:|---:|---:|
+| Fixed 14.3 | 1,013 | 4.030 | 5.353 | 128.74 | 1,038 |
+| Fixed 15 | 1,063 | 3.829 | 5.110 | 130.98 | 110 |
+| 18 → 14.3 | 1,277 | 3.202 | 4.890 | 133.38 | 1,038 |
+| 18 → 14 | 1,277 | 3.202 | 4.919 | 132.99 | 1,436 |
+| 20 → 15 | 1,421 | 2.933 | 4.750 | 135.40 | 110 |
+| 18 → 14.285714 dog | 1,277 | 3.202 | 4.890 | 133.37 | 1,057 |
+| 22 → 18 → 14.3 | 1,537 | 2.730 | 5.076 | 134.07 | 1,038 |
+
+![Force and shaft speed against road speed](drive/drives.png)
+
+[Cases](drive/cases.csv) vary wheel rpm ±1% and interruption from 100 to 500 ms. The 300 and 355 V comparisons use separate fast curves.
+Fixed 15 and 20 → 15 reach 20,088.9 rpm with +1% wheel rpm. The 20 low also has only 198 rpm nominal pre-shift reserve.
+The three-speed example shifts at 92 and 118.68 km/h. It gains 0.69 km/h at 10 s over 18 → 14.3 while adding a shift.
+Blank travel values lack coverage or acceleration. Times beyond 10 s extrapolate boost. [Layouts](drive/layouts.json)
+
+### Wheel demand and interruption
+
+[20 km/h and 10% grade](drive/pull.csv) use the fast curve where the coupled samples run out.
+The 18 low predicts 1,426 N at 20 km/h, leaving 1,079 N on the grade before traction limits.
+At 120 km/h the wheel requires 13.69 kW on the level, or 14.724 kW shaft at 93%. A 12 kW continuous motor alone falls short.
+The cruise energy balance says nothing about sustainable motor temperature.
+
+[Landings](drive/landings.csv) use road-load coastdown. At 118.6800 km/h, 18,884.37 rpm falls to 117.4825 km/h road speed.
+The nominal receiver is 14,851.2 rpm. The dog gears land at 14,836.36 rpm. Do not transfer M02 to this lower point.
+[Pull across shifts](drive/gaps.csv) falls from 985 N to 883 N on the dog example, with zero applied pull during interruption.
+Tyre growth of 1.5% lowers wheel rpm by a factor of 1/1.015. Evaluate +2% overshoot separately. No measured transient envelope exists.
+
+Removing kinetic energy uses half the motor-side inertia times the difference of squared angular speeds.
+Per 0.001 kg·m² the nominal change requires 746 J and 1.69 N·m over 250 ms. Torque scales inversely with synchronization time.
+For the dog at 0.003 kg·m², reserving 120 ms for actuation leaves 130 ms, requiring 9.78 N·m and 17.27 kW average absorption.
+Zero or negative time fails. A 10 kW sink falls short. Neither available braking torque nor pack acceptance has been demonstrated.
+
+### Packaging remains open
+
+[Tooth arithmetic](drive/teeth.csv) assumes common standard module 1–1.5 mm. The 20:84 and 24:80 pairs both span 52 modules.
+A 14:60 final drive gives overall 18 and 14.285714. At 30 kW near shift the smaller pinion sees about 1.0–1.52 kN tangential.
+A 12.7 mm chain pitch gives up to 2.25 kN tension difference there. Check sprocket wear, center distances and bearing loads.
+
+[Planet assembly](drive/assembly.json) has 37 + 2 × 53 = 143 teeth. Sun held, ring driving gives 180/143. Locked gives unity.
+Both need 20:66 shared gears and a 15:65 chain to produce 14.3 downstream. Three or four equally spaced planets fit the tip check.
+Five and six satisfy phasing but clash at standard addendum. The ring pitch diameter alone is 143–214.5 mm, before rim and case.
+Ring absolute speed reaches 141–212 m/s near shift. Relative mesh speed is lower. The table's ring load is total, before planet sharing.
+
+### Mass and loss sensitivity
+
+[Component ranges](drive/hardware.csv) are illustrative priors. Add 2.5–6 kg to active mass for motor hardware.
+Motor plus mechanical drive spans 13.75–22.40 kg fixed, 15.30–26.40 dog, 16.35–29.35 planetary and 16.65–29.80 three-speed.
+Include gears, shafts, bearings, selector, actuator, housing, lubricant and final drive. Exclude battery and electronics.
+The overlap leaves the lightest architecture unresolved. No layout has demonstrated strength, lubrication or service life.
+
+[Combined sensitivities](drive/sensitivity.csv) replace the 18 kg motor and drive allowance within 300 kg and replace the 93% total.
+Use 99–96.5% common mesh, 98.5–95.5% chain and 99–97.5% parasitic factors, plus 98–95% for the moving planetary set.
+Reflect motor inertia to the tyre, add 0–30 kg wheel-equivalent inertia and cap pull at friction × driven load.
+The pessimistic dog reaches about 117 km/h in 10 s, comparable with fixed 14.3. These joint extremes are scenarios, not percentiles.
+
+[One change at a time](drive/break_even.csv), the coupled 50–90 advantage disappears at about 74 kg added mass or 76.73% efficiency.
+Grip, inertia and shift timing can matter much earlier. Retain fixed 14.3, 18 → 14.3 and 18 → 14 for evaluation.
+Keep other layouts in the evidence. Measure inertia, torque interruption, tyre loading and regeneration before choosing.
+
+Run the guarded module with task `transport 120`. The extension reuses Road from gears.py. It fixes the shifts instead of
+reoptimizing handover.py's integer-ratio screening objective. It integrates powered legs in 0.05 km/h steps and preserves missing data.
