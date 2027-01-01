@@ -229,7 +229,10 @@ def summarize(session):
                             max(f["devices"][key]["rms_a"]) for key in "UL"
                         ),
                         "balance_w": f["closure_w"]["total"],
-                        **r["difference"],
+                        **{
+                            f"grid_{key}": value
+                            for key, value in r["difference"].items()
+                        },
                     }
                 )
     require([r["pitch"] for r in trend] == list(range(2, 211, 2)), "coverage")

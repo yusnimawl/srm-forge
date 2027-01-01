@@ -273,3 +273,20 @@ def test_public_m02_evidence_is_self_consistent():
         manifest["charged_s"]
     )
     assert manifest["charged_s"] <= TOTAL
+
+
+def test_published_trend_separates_grid_errors_from_measured_peaks():
+    from examples.converter.m02.report import rows
+
+    t = rows(d.OUT / "trend.csv")
+    pilot = d.read(d.OUT / "pilot.json")["two_pitch_means"]
+    for row, expected in zip(t[:3], pilot, strict=True):
+        assert float(row["peak_a"]) == pytest.approx(expected["phase_peak_a"])
+        assert float(row["grid_peak_a"]) == pytest.approx(expected["peak_a"])
+    assert max(float(q["peak_a"]) for q in t) == pytest.approx(
+        d.read(d.OUT / "decision.json")["history_peak_a"]
+    )
+    assert all(
+        0 <= float(q["grid_rms_a"]) <= 0.5 and 0 <= float(q["grid_peak_a"]) <= 1
+        for q in t
+    )

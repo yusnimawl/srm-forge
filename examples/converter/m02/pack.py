@@ -26,7 +26,12 @@ def pack():
                 "spent": round(total, 2),
             }
         )
-    require(total <= TOTAL and cost[-1]["label"] == "report-23", "coverage")
+    require(
+        total <= TOTAL
+        and cost[-1]["label"].startswith("report-")
+        and cost[-1]["status"] == "complete",
+        "coverage",
+    )
     save(OUT / "cost.csv", cost)
     chunks = []
     for p in [
