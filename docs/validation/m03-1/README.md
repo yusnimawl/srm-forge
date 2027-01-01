@@ -146,3 +146,7 @@ Isolated swap reads suspend the group until eight seconds quiet. Sustained reads
 
 [Costs](cost.csv) include failed attempts. A monitor counter changed the in-memory reservation in batch 008.
 The ledger caught the mismatch. Recovery charged the full 360 s. Counters now enter receipts only after the comparison.
+
+## 4 · M03B
+
+[Preregistered sample, scoring and stop rules](pairs/PLAN.md) · [Development cost profile](pairs/prior.json)
