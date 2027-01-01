@@ -63,7 +63,15 @@ def budget(ledger, cap):
     )
 
 
+def grid_error(divisions, rotor, n):
+    if divisions % (rotor * n):
+        return f"{divisions} band divisions cannot place {n} uniform stations per 1/{rotor} turn"
+    return ""
+
+
 def run(path):
+    from srmcore.mesh.settings import resolve_mesh_settings
+
     ledger = read(CACHE / "ledger.json")
     budget(ledger, ledger["receipts"][-1]["cap"])
     seal()
@@ -89,10 +97,12 @@ def run(path):
         require(req == read(folder / "request.json"), "drift")
     else:
         write(folder / "request.json", req)
-    if not limits["current_ok"]:
+    divisions = resolve_mesh_settings(model.ref.machine, model.ref.mesh).band_divisions
+    unsupported = grid_error(divisions, motor["rotor"], n)
+    if unsupported or not limits["current_ok"]:
         result = {
             "gate": "unresolved",
-            "error": "fast current guard",
+            "error": unsupported or "fast current guard",
             "valid": False,
             "cache": cache,
         }

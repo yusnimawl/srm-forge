@@ -1,0 +1,6 @@
+family,M03A_295,diagnostic,geometry_invalid,stage_reject,mechanical_review,frequency_excluded,pre_map_survivor,blind,calibration,dev_lineages,attempts,guarded_pairs,beyond_iron_fit,V295_valid,V300_valid,V355_valid,low,nominal,dog,other,support,population_labels
+6/4,sampled,24,9,12,0,0,3,60,12,0,0,0,0,0,0,0,0,0,0,0,no registered map,none
+8/6,sampled,24,0,17,0,0,7,60,12,2,23,20,22,16,2,2,2,10,2,6,development only,none
+12/8,sampled,24,5,14,0,0,5,60,12,1,1,1,1,1,0,0,0,1,0,0,development only,none
+16/12,unsupported physics,24,0,0,0,24,0,60,12,0,0,0,0,0,0,0,0,0,0,0,no registered map,none
+24/16,unsupported physics,24,0,0,0,24,0,60,12,0,0,0,0,0,0,0,0,0,0,0,no registered map,none

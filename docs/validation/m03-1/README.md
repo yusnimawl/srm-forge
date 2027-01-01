@@ -4,6 +4,10 @@
 M01 and M02 remain separate anchors. Physical qualification, hot boost, recovery, continuous operation and actual shifts remain open.
 [Verified reference manifests](references.json) · [Study contract](duty.json) · [Source](../../../examples/m03_1/) · [Receipts](cost.csv)
 
+**2 January · Awaiting owner review.** [M03A](audit/families.csv) reconciles all 600 records.
+[M03B](pairs/retune.csv) finds 21 valid pairs across two families. Field cut leads H by 398 W at equal command budgets.
+Coverage is partial. Keep the other families open and preserve the [sealed audit](pools/seal.json). No production policy changed.
+
 ## 1 · The same candidate ID contained different windings
 
 [Fixed replay](identity.json) of December 8/6 case 22cb25162f06, 300 V, one path, copper. The final geometry and materials match.
@@ -162,3 +166,109 @@ The holdout represents the registered design prior, including invalid draws. Eff
 Among the targeted records 17 are near misses, 59 intermediate and 296 deep. Repeated buses share section parents.
 These are deliberately different frames. Neither is a new field label. Do not infer error rates or family transfer.
 Run guarded task `sample 320`. Check the audit file SHA-256 against the seal before reuse.
+
+### The map picks H. The coupled model picks Field cut
+
+At 295 V and 14,851.2 rpm the map gives H a 936 W lead. The coupled field gives Field cut a 457 W lead.
+Giving each design two commands reduces the coupled difference to 398 W. The best tested command changes for H only.
+Keep both designs. Neither a 398 W lead nor the conditional 30 kW crossing establishes a physical winner.
+[Registration commit](https://github.com/yusnimawl/srm-forge/commit/6affbc67bdb126ef8d914261ea21d89705bf6973) · [Commands and results](pairs/points.csv) · [Equal quotas](pairs/retune.csv)
+
+![Shaft power under matched commands and equal retuning quotas](pairs/shift.png)
+
+| Point | Design | Map kW | Coupled kW | Low sensitivity kW |
+|---|---|---:|---:|---:|
+| 295 V nominal | H | 33.784 | 31.002 | 30.937 |
+| 295 V nominal | Field cut | 32.848 | 31.459 | 31.368 |
+| 295 V nominal | Open slot | 32.477 | 31.352 | 31.283 |
+| 295 V nominal | E, 12/8 | 27.158 | 28.091 | 28.014 |
+| 295 V dog | H | 33.766 | 30.984 | 30.920 |
+| 295 V dog | Field cut | 32.825 | 31.437 | 31.347 |
+| 300 V nominal | H | 34.036 | 31.239 | 31.171 |
+| 300 V nominal | Field cut | 33.036 | 31.589 | 31.510 |
+| 355 V nominal | H | 36.070 | 33.359 | 33.288 |
+| 355 V nominal | Field cut | 34.446 | 32.938 | 32.849 |
+
+The table uses rank zero. Dog means a fresh steady solve at 14,836.363636 rpm after the nominal coast.
+It gives H about 18 W less than at nominal reception. No traction or shift transient was solved.
+At 355 V H leads by 421 W in the coupled model. The decisive 295 V result still favors Field cut.
+Each row uses its own current history. No cross-design loss or torque ripple comparison is implied.
+
+### What changed under coupling
+
+The fast estimate uses a periodic independent-phase stroke. The coupled estimate settles all phases and averages field torque.
+Both subtract the same field iron and mechanical losses within a pair. This isolates conversion error but cannot validate standalone loss predictions.
+Winding DC loss enters modeled input once. The sensitivity column takes the lowest of three power estimates with adverse cutting.
+Every solved point leaves the iron-loss fit locally. Those sensitivities do not bound systematic error.
+
+### Compare only like quantities with the accepted references
+
+At 18,961.8 rpm the [archived limiter](../drive-lab/feasibility/high-speed-phase/README.md) uses 17.5–48.167° and 125.29 A. With adverse cutting it gives 34.858 kW.
+[Switched M01](../drive-lab/feasibility/m01-r63/README.md) uses compensated 17.300–48.100° and 150 A protection. It reaches 36.243 kW.
+At 14,851.2 rpm the H limiter uses 18.333–50.667° and 125.29 A. [Switched M02](../drive-lab/feasibility/m02/README.md) inserts encoder-timed freewheeling.
+M02 reaches 31.250 kW after cutting and drag. Neither difference isolates switching alone. Field cut has no equivalent switched anchor.
+
+### M03B coverage is partial
+
+[Coverage](pairs/coverage.csv) counts 14 archive and ten new requests. Twenty-one meet the numerical pairing checks, including nine new pairs.
+Of those 21, 15 exceed 30 kW conditionally and six miss. Twenty are 8/6 and one is 12/8. Open slot and Field cut share ancestry.
+There are no registered 6/4, 16/12 or 24/16 coupled labels. The fresh random draws have screening diagnostics only.
+The [90-choice regression](pairs/grid.csv) matched all archived mass and power values within tolerance. Maximum power discrepancy was 0 W.
+
+Two full-command H cases at 884 and 1,768 rpm failed dense voltage-mode checks. The latter spans 89 W.
+The lower-current 1,768 rpm case changes command and angular sampling together. Keep it separate from refinement.
+Field cut has 1,560 band divisions, or 260 per pitch. Uniform 52 stations take five increments each. A 104 grid needs 2.5.
+The solver stopped before FE. The new preflight records the rejection. No rounding, replacement command or mesh change.
+
+### Numerical checks
+
+[Terminal work](pairs/work.csv) reconstructs conversion from phase voltage less winding drop and midpoint current over one pitch.
+Compare against closed current–flux work, with endpoint residual separate, and mean field torque times speed.
+Every retained point spans at most 24.78 W across field and 360/720-step estimates. A spread above 50 W stays unresolved.
+[52 → 104 stations](pairs/resolution.csv) changes H by −15.69 W at nominal reception and −8.04 W at 14,000 rpm.
+
+At 14,000 rpm H loses its conditional margin under adverse cutting. Keep it unresolved for selection.
+Full-mesh angular checks cannot bound spatial discretization error. No independent mesh pair exists here.
+The [validation reference](../../validation-report.md) has 15% aligned inductance and peak linkage gaps and 19.2% peak torque error against a 10–15% target.
+These external gaps are warnings, not error bars for this motor.
+
+### Current and duty
+
+The 295 V nominal H / Field cut commands reach 125.29 / 117.98 A phase peak. Phase RMS maxima are 85.17 / 78.59 A over the sampled or dense pitch.
+With analytical ripple, the estimated device peaks are 169.936 / 165.550 A. The H estimate has about 0.064 A spare.
+E reaches 19.09 A/mm² near the 20 screen. No new case measures ripple or resolves 100 A device RMS over the boost.
+Retain the 170 A peak, 7 kg active mass and strict 20,000 rpm limits. M02's 0.321 A startup trip margin is a separate switched result.
+
+The 4,096-count M02 schedule needs about 1.014 million edges/s. Keep the emulator limit at 400,000.
+Carry steel fit, cutting, mesh, sensing and gate delay, SiC losses, AC winding losses, current sharing, pack, thermal and manufacturing uncertainty.
+Ten seconds hot, repeat recovery and continuous cooling remain unverified. The gearbox inertia, braking capacity and timing could reverse the choice.
+No motor or transmission qualifies for release.
+
+### Reproduction and cost
+
+Use the dedicated worktree, original pinned archives and the environment above. The [registered motor hashes](pairs/prior.json) bind [motors](pairs/motors.json).
+[Scenario and raw evidence digests](pairs/sources.json) link to each cache key. Old local cases live under the capability worktree's runs/map1.
+The service checkout supplies original case, Drive Lab and map caches. Missing archives cannot be reconstructed from the PR alone.
+For a portable evidence check run the pytest command below. The remaining commands document the authorized study sequence.
+
+```bash
+python -m pytest -q tests/app/test_m03*.py tests/test_import_rules.py tests/app/test_app_layering.py tests/maps/test_engine_revision.py
+python tools/engine_digest.py
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.run profile 150
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.run sample 320
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.campaign 10
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.run reduce 580
+python -m examples.m03_1.receipts
+```
+
+The campaign resumes at the first missing registered case after verifying prior receipts. One request uses up to seven internal FE workers on CPUs 8–15.
+The occupied ledger and run locks stay local. Each numbered batch retains its own output. Compare reduction files to pairs/ excluding timings.
+The transport outputs use batch 005, which supersedes 003. Sample manifests go in pools/. Retain the original registration and all failed receipts. No further runs are scheduled.
+[Study spend](cost.csv) is 5,288.623 s including failures, 16,311.377 s unused. Software tests, writing and CI are separate.
+
+### Owner decision
+
+Keep fixed 14.3 as the benchmark and 18 → 14.3 as the leading two-speed comparison. Retain 18 → 14 for overspeed sensitivity.
+Keep planetary and dog options open. Carry H and Field cut together. Check Field cut on a compatible angular and spatial refinement before selection.
+For the next review, prioritize independent 6/4 and 12/8 coverage and a justified loss model for the two excluded families.
+M03C has not started. All six M03F checks and an independent reviewer PASS remain mandatory before M04.

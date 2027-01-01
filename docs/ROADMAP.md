@@ -9,7 +9,7 @@ The owner set this direction on 20 December 2026. The sequence below is an
 engineering proposal. The [earlier roadmap](superpowers/specs/2026-10-12-roadmap-r1-r10-design.md)
 keeps the original milestones. No search setting or order condition changes here.
 
-## Active Rev B sequence · 1 January 2027
+## Active Rev B sequence · 2 January 2027
 
 [M01](reports/m01.md) is complete as a conditional numerical study. Physical acceptance remains open.
 [M02](validation/drive-lab/feasibility/m02/README.md) reached 31.250 kW adjusted at 14,851.2 rpm and 295 V on the same hardware with retuned control. Owner accepted the conditional numerical result at f99b908. PR #80 remains unmerged.
@@ -17,7 +17,10 @@ Carry all M01 and M02 uncertainties into M03A–M03F. Keep both anchors separate
 
 M03A audits screening decisions. M03B builds paired evidence. M03C measures missed designs and rank errors.
 M03D promotes uncertain candidates. M03E compares sequential and joint search. M03F reviews all six reliability checks.
-M04 stays blocked until all six checks pass and the reviewer records PASS. Only [M03.1](validation/m03-1/README.md) is active. Stop before M03C.
+M04 stays blocked until all six checks pass and the reviewer records PASS.
+
+[M03.1](validation/m03-1/README.md) awaits owner review on draft #81. M03A reconciled all 600 records. M03B is partial with 21 numerically valid pairs in two families.
+Preserve the 300 blind audit designs. No screening change or physical acceptance. M03C needs a new owner decision.
 
 ## Compare shapes at equal torque
 

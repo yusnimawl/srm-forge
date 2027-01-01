@@ -1,0 +1,290 @@
+{
+  "E-7.0": {
+    "area_mm2": 0.9321354907177941,
+    "cap": 138.38,
+    "case_hash": "28b0c41ae89146e0e06045a688180fff0403536165fb04fdc1152b5667e86fc7",
+    "device": 169.83240535492595,
+    "elastic": null,
+    "end_per_turn_mm": 82.0629521397793,
+    "fill": 0.5,
+    "id": "E-7.0",
+    "kg": 6.9999,
+    "length_mm": 74.54869167592625,
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 1.82, at least 1.5, at 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 1.8174089450267152
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2667 Hz at top speed",
+        "status": "pass",
+        "value": 2666.5333333333333
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25998.7,
+        "name": "bending",
+        "note": "first bending speed 156 099 r/min against 25 999 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 156098.7575078863
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23998.8
+      }
+    ],
+    "loaded_ripple_caps": {
+      "295": 147.05,
+      "300": 146.71,
+      "355": 142.46
+    },
+    "material": "aluminium_1350",
+    "maxrpm": 19999,
+    "mm": 53.214393694460185,
+    "motor_hash": "d258ca962c6a72dc",
+    "parts": {
+      "copper": 0.7123750017739803,
+      "rotor_iron": 2.0921843784395806,
+      "stator_iron": 4.195340619786439
+    },
+    "paths": 4,
+    "phases": 3,
+    "polarity": "alternating",
+    "reference": "4f7feea2f93a9e0f",
+    "resistance": 0.24822128808139401,
+    "rotor": 8,
+    "section": "E",
+    "strands": 1,
+    "turn_length_mm": 188.49173952869967,
+    "turns": 125
+  },
+  "F-7.0": {
+    "area_mm2": 3.2688820651935337,
+    "cap": 117.97999999999999,
+    "case_hash": "3f5021b2c5bde5be209f475267bf73853a0d67ab25e15e4492b6733284d359fb",
+    "device": 165.55037731355404,
+    "elastic": {
+      "peak_mpa": 196.84489884564007,
+      "stress_factor": 2.808810404752057,
+      "tip_displacement_um": 9.12316277845581
+    },
+    "end_per_turn_mm": 103.44911883142771,
+    "fill": 0.5,
+    "id": "F-7.0",
+    "kg": 6.9999,
+    "length_mm": 94.96137252923401,
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor stress not checked: analytic stress not available for imported rotor iron, FE stress is R10",
+        "status": "not_run",
+        "value": null
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2000 Hz at top speed",
+        "status": "pass",
+        "value": 1999.9
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25998.7,
+        "name": "bending",
+        "note": "first bending speed 99 524 r/min against 25 999 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 99524.08746798732
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23998.8
+      }
+    ],
+    "loaded_ripple_caps": {
+      "295": 130.9,
+      "300": 130.22,
+      "355": 122.91
+    },
+    "material": "aluminium_1350",
+    "maxrpm": 19999,
+    "mm": 62.82480095863234,
+    "motor_hash": "3e201ae3c63bbfc0",
+    "parts": {
+      "copper": 0.9554543914598044,
+      "rotor_iron": 1.4082838897669634,
+      "stator_iron": 4.6361617187732325
+    },
+    "paths": 2,
+    "phases": 4,
+    "polarity": "alternating",
+    "reference": "c4b23e334bb07a38",
+    "resistance": 0.08121217700441759,
+    "rotor": 6,
+    "section": "F",
+    "strands": 1,
+    "turn_length_mm": 229.0987207486924,
+    "turns": 59
+  },
+  "H-7.0": {
+    "area_mm2": 3.010992097996321,
+    "cap": 125.28999999999999,
+    "case_hash": "9e80a88a252df8fef67cd1a8dba20e56f1a722872bead661026db31f64c47c9f",
+    "device": 169.93566735940544,
+    "elastic": null,
+    "end_per_turn_mm": 105.19530115160565,
+    "fill": 0.5,
+    "id": "H-7.0",
+    "kg": 6.999900000000001,
+    "length_mm": 87.77453136548664,
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 2.96, at least 1.5, at 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 2.962157347887859
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2000 Hz at top speed",
+        "status": "pass",
+        "value": 1999.9
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25998.7,
+        "name": "bending",
+        "note": "first bending speed 115 829 r/min against 25 999 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 115828.60575055695
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23998.8
+      }
+    ],
+    "loaded_ripple_caps": {
+      "295": 133.28,
+      "300": 133.28,
+      "355": 132.26
+    },
+    "material": "aluminium_1350",
+    "maxrpm": 19999,
+    "mm": 59.667814009712096,
+    "motor_hash": "7a2c586a1c28c54a",
+    "parts": {
+      "copper": 0.8625292538558694,
+      "rotor_iron": 1.2217343088184993,
+      "stator_iron": 4.915636437325633
+    },
+    "paths": 2,
+    "phases": 4,
+    "polarity": "alternating",
+    "reference": "2191abb8a6212e92",
+    "resistance": 0.08641005838099879,
+    "rotor": 6,
+    "section": "H",
+    "strands": 1,
+    "turn_length_mm": 224.53092917102984,
+    "turns": 59
+  },
+  "O-7.0": {
+    "area_mm2": 3.2688820651935337,
+    "cap": 117.97999999999999,
+    "case_hash": "c36c0dc84949511b353aa6ef2f991fe4c5df7dd8acf5f3de9bbda9011dd663e7",
+    "device": 166.28833655470407,
+    "elastic": {
+      "peak_mpa": 186.25748522220522,
+      "stress_factor": 2.968471303799631,
+      "tip_displacement_um": 8.681706826358976
+    },
+    "end_per_turn_mm": 103.44911883142773,
+    "fill": 0.5,
+    "id": "O-7.0",
+    "kg": 6.999899999999999,
+    "length_mm": 93.66028175698918,
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor stress not checked: analytic stress not available for imported rotor iron, FE stress is R10",
+        "status": "not_run",
+        "value": null
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2000 Hz at top speed",
+        "status": "pass",
+        "value": 1999.9
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25998.7,
+        "name": "bending",
+        "note": "first bending speed 101 179 r/min against 25 999 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 101179.40498187317
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 999 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23998.8
+      }
+    ],
+    "loaded_ripple_caps": {
+      "295": 130.22,
+      "300": 129.54,
+      "355": 122.22999999999999
+    },
+    "material": "aluminium_1350",
+    "maxrpm": 19999,
+    "mm": 61.523710186387525,
+    "motor_hash": "100fe48e7849b59b",
+    "parts": {
+      "copper": 0.9446020140395675,
+      "rotor_iron": 1.4089791517325392,
+      "stator_iron": 4.646318834227893
+    },
+    "paths": 2,
+    "phases": 4,
+    "polarity": "alternating",
+    "reference": "38395bdefebb9973",
+    "resistance": 0.08028974135092246,
+    "rotor": 6,
+    "section": "O",
+    "strands": 1,
+    "turn_length_mm": 226.49653920420278,
+    "turns": 59
+  }
+}
