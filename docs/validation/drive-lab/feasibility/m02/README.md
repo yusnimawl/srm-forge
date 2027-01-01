@@ -81,7 +81,7 @@ Carry uncertainty through M03A–M03F. Require all six checks and review before 
 
 Run `python -m pytest -q tests/app/test_m02_receiving.py` and `python -m examples.converter.m02.figures` with the checkout environment.
 [Source](../../../../../examples/converter/m02/) · [Checkpoints](archive.csv) · [Resource receipts](cost.csv)
-The run charged 107,006.44 of 115,000 seconds including rejected attempts. M01 consumed no additional solver budget.
+The run charged 107,012.68 of 115,000 seconds including rejected attempts. M01 consumed no additional solver budget.
 
 Archived replay uses local runs/map1 and runs/m02 with the registered source revision in each receipt.
 Verify the map checksums and suffix hashes first. The audit loads each 100 and 50 ns suffix once and checks both histories from zero.
