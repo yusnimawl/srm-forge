@@ -187,3 +187,30 @@ def test_extinction_bisects_only_coarse_falling_intervals():
         1,
         3,
     ]
+
+
+def test_ledger_checks_drift_on_both_grids():
+    from examples.converter.m02.check import convergence
+
+    def block(c):
+        z = {
+            "phase": {"peak_a": [130], "rms_a": [80]},
+            "devices": {},
+            "powers_w": {"converted_torque": c, "converted_flux": c},
+            "checks": {"energy": True},
+            "closure_w": {"total": 0.1},
+            "gates": {"max_delay_ns": 98.0},
+        }
+        return {
+            "fine": z,
+            "coarse": z,
+            "difference": {"peak_a": 0, "rms_a": 0, "conversion_span_w": 0},
+        }
+
+    a = block(31000)
+    assert len(convergence([a, block(31050)])) == 4
+    with pytest.raises(ValueError, match="drift"):
+        convergence([a, block(31051)])
+    a["coarse"]["closure_w"]["total"] = 5.1
+    with pytest.raises(ValueError, match="energy"):
+        convergence([a, block(31000)])
