@@ -1,0 +1,2669 @@
+{
+  "d0": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 113.56,
+        "continuous": false,
+        "em_nm": 11.581222726011093,
+        "loop_nm": 11.527539197158935,
+        "off": 291,
+        "off_deg": 72.75,
+        "on": 165,
+        "on_deg": 41.25,
+        "rms_a": 43.04480834318854,
+        "single_nm": 11.581222726011093,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 42,
+      "key": "74d534258d68e5af0845dd8b2aa950fe6148bc89fe011b48e9850b6864adca5f",
+      "motor": {
+        "cap": 141.95,
+        "design": "1fadce479089f3f7",
+        "id": "e8e02f5d8f044b5d23fe1b4de8a8ec04f7bbebb774a66ac45b4efc2ddb9bb658",
+        "kg": 6.903937368032328,
+        "maxrpm": 19890.0,
+        "mm": 133.05125833915642,
+        "parts": {
+          "copper": 0.2909656473889644,
+          "rotor_iron": 1.7914641040171317,
+          "stator_iron": 4.821507616626232
+        },
+        "phases": 3,
+        "resistance": 0.3007250001387542,
+        "rotor": 4,
+        "section": "6/4"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 4,
+          "n_stator_poles": 6,
+          "rotor_fillet_radius": 0.0011055730043373784,
+          "rotor_outer_diameter": 0.05936517006485183,
+          "rotor_pole_arc": 0.7633278907761326,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.013926594049456969,
+          "schema_version": 1,
+          "shaft_diameter": 0.026318903700866446,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.13305125833915643,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.1108760486159637,
+          "stator_pole_arc": 0.5884245007184354,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.013409686297417834,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 224.6462511799764,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.11257910694854403,
+      "ref": "b9c266f1b6ddb4f8",
+      "stage1": true,
+      "top_a": 199.75,
+      "validated_s": 224.68048597499728
+    },
+    "point": {
+      "control": {
+        "cap_a": 113.56,
+        "continuous": false,
+        "em_nm": 11.581222726011093,
+        "loop_nm": 11.527539197158935,
+        "off": 291,
+        "off_deg": 72.75,
+        "on": 165,
+        "on_deg": 41.25,
+        "rms_a": 43.04480834318854,
+        "single_nm": 11.581222726011093,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 840,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "74d534258d68e5af0845dd8b2aa950fe6148bc89fe011b48e9850b6864adca5f",
+        "change": 0.00048393159040328664,
+        "control": {
+          "cap_a": 113.56,
+          "continuous": false,
+          "em_nm": 11.581222726011093,
+          "loop_nm": 11.527539197158935,
+          "off": 291,
+          "off_deg": 72.75,
+          "on": 165,
+          "on_deg": 41.25,
+          "rms_a": 43.04480834318854,
+          "single_nm": 11.581222726011093,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 42,
+        "cut_edge_rel": [
+          -0.04064930072287676,
+          0.32348763076176157
+        ],
+        "field_sha": "aefd830f47e6d6160767a97414cfb777def3dc4b7682f80d083421cec096a58f",
+        "field_w": 8123.557237385317,
+        "gate": "unresolved",
+        "id": "e8e02f5d8f044b5d23fe1b4de8a8ec04f7bbebb774a66ac45b4efc2ddb9bb658",
+        "input_w": 9854.688926269508,
+        "iron_w": 74.48808556831844,
+        "kg": 6.903937368032328,
+        "map_w": 8040.750016072818,
+        "mechanical_w": 1.3621112634539032,
+        "pass_seconds": [
+          41.30376583500765,
+          18.832950402982533
+        ],
+        "passes": 2,
+        "regions_w": {
+          "rotor_pole": 4.14060053485867,
+          "rotor_yoke": 14.13680816551923,
+          "stator_pole": 14.58916712386977,
+          "stator_yoke": 41.621509744070764
+        },
+        "residual": 0.0021925174567376583,
+        "rotor_triangles": 27806,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 1745.3626861447258,
+          "device_a": 140.19042894352646,
+          "max_j_a_mm2": 20.31730129488074,
+          "peak_a": 113.56,
+          "rms_a": [
+            43.98491854503825,
+            43.982734812384024,
+            43.985175080084524
+          ]
+        },
+        "seconds_field": 65.56104371021502,
+        "seconds_loss": 20.040810078848153,
+        "settled": true,
+        "shaft_nm": 11.59124304126285,
+        "shaft_w": [
+          8047.707040553545,
+          8036.1977156375815,
+          8035.531094154363
+        ],
+        "spread_w": 12.175946399182067,
+        "stator_triangles": 43366,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.053703703703703705,
+          "current_ok": false,
+          "dc_w": 1732.1670136126722,
+          "decay_fraction": 0.28055555555555556,
+          "device_a": 140.19042894352646,
+          "loop_w": 8112.047912469354,
+          "max_applied_v": 295.0000000000022,
+          "max_j_a_mm2": 20.24044949929746,
+          "max_rail_error_v": 2.2168933355715126e-12,
+          "modes_ok": true,
+          "peak_a": 113.56,
+          "periodic": true,
+          "rail_fraction": 0.5768518518518518,
+          "rise_fraction": 0.2962962962962963,
+          "rms_a": [
+            43.81862317210181,
+            43.81565185820747,
+            43.81879768404713
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.05277777777777778,
+          "current_ok": false,
+          "dc_w": 1731.1316888841895,
+          "decay_fraction": 0.28194444444444444,
+          "device_a": 140.19042894352646,
+          "loop_w": 8111.381290986135,
+          "max_applied_v": 295.00000000000443,
+          "max_j_a_mm2": 20.234393740577953,
+          "max_rail_error_v": 4.433786671143025e-12,
+          "modes_ok": true,
+          "peak_a": 113.56,
+          "periodic": true,
+          "rail_fraction": 0.5791666666666667,
+          "rise_fraction": 0.2972222222222222,
+          "rms_a": [
+            43.805501138093895,
+            43.802593135759686,
+            43.805687497627474
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 1806.9818857159619,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 1671.5999343104552,
+        "device_a": 140.19042894352646,
+        "max_j_a_mm2": 19.88293416353675,
+        "peak_a": 113.56,
+        "rms_a": [
+          43.04480834318854,
+          43.044808343188514,
+          43.04480834318852
+        ]
+      },
+      "fast_em_w": 8040.750016072818,
+      "hashes": {
+        "bind.json": "0fde746a1e680a29f535c8776363b4522422aa375474965336f09c83733bbe27",
+        "dense.npz": "b1330686db97ae89ea17e0a51b9388739169fd439a4342c90366a7185b54ad7d",
+        "field.json": "58ee1a2dc08be5eeb8bfafe5791cdcc211929661173492872344a4d3a6775580",
+        "field.npz": "aefd830f47e6d6160767a97414cfb777def3dc4b7682f80d083421cec096a58f",
+        "loss.json": "1667603a61aee98d19457fee4348f849131ab0c819745532770840d9a79ac0eb"
+      },
+      "key": "74d534258d68e5af0845dd8b2aa950fe6148bc89fe011b48e9850b6864adca5f",
+      "rpm": 6630.0,
+      "task": "d0",
+      "work": [
+        {
+          "closed_w": 8112.047912469353,
+          "dc_w": 1732.1670136126718,
+          "endpoint_w": 3.0927613797361214e-12,
+          "max_rms_a": 43.81879768404713,
+          "max_voltage_v": 295.0000000000022,
+          "min_a": 0.0,
+          "peak_a": 113.56,
+          "steps": 360,
+          "terminal_em_w": 8112.047912469357
+        },
+        {
+          "closed_w": 8111.381290986134,
+          "dc_w": 1731.1316888841882,
+          "endpoint_w": -1.6097952409978883e-12,
+          "max_rms_a": 43.805687497627474,
+          "max_voltage_v": 295.00000000000443,
+          "min_a": 0.0,
+          "peak_a": 113.56,
+          "steps": 720,
+          "terminal_em_w": 8111.381290986133
+        }
+      ]
+    }
+  },
+  "d1": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 108.528,
+        "continuous": false,
+        "em_nm": 26.819042852869053,
+        "loop_nm": 26.87040191565401,
+        "off": 318,
+        "off_deg": 79.5,
+        "on": 145,
+        "on_deg": 36.25,
+        "rms_a": 59.642372196488246,
+        "single_nm": 26.819042852869053,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 57,
+      "key": "dd7beca73aef7e117fd04d724cdafd8c657310983c64b53aa5b4f99bfa16eeb6",
+      "motor": {
+        "cap": 135.66,
+        "design": "7dab092124273aec",
+        "id": "f15b7146e890a5f61935c1602d1ebec6d11dc282912c07ab40ea4006b6dad9ba",
+        "kg": 6.9999,
+        "maxrpm": 19890.0,
+        "mm": 115.79870248905631,
+        "parts": {
+          "copper": 0.5377474985921443,
+          "rotor_iron": 1.6376376560804304,
+          "stator_iron": 4.824514845327426
+        },
+        "phases": 3,
+        "resistance": 0.28827330010994495,
+        "rotor": 4,
+        "section": "6/4"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.00031625577859018976,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 4,
+          "n_stator_poles": 6,
+          "rotor_fillet_radius": 0.000927037539885567,
+          "rotor_outer_diameter": 0.06797770564597577,
+          "rotor_pole_arc": 0.5524953568981776,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.011756772628953428,
+          "schema_version": 1,
+          "shaft_diameter": 0.02095835894113319,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.11579870248905631,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.1265023114360759,
+          "stator_pole_arc": 0.5932580656981767,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.011042958789634625,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 246.79230037890375,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.049332604439971124,
+      "ref": "c32f153d22e5d124",
+      "stage1": true,
+      "top_a": 280.5,
+      "validated_s": 246.82615021103993
+    },
+    "point": {
+      "control": {
+        "cap_a": 108.528,
+        "continuous": false,
+        "em_nm": 26.819042852869053,
+        "loop_nm": 26.87040191565401,
+        "off": 318,
+        "off_deg": 79.5,
+        "on": 145,
+        "on_deg": 36.25,
+        "rms_a": 59.642372196488246,
+        "single_nm": 26.819042852869053,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 912,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "dd7beca73aef7e117fd04d724cdafd8c657310983c64b53aa5b4f99bfa16eeb6",
+        "change": 0.0004729205384726644,
+        "control": {
+          "cap_a": 108.528,
+          "continuous": false,
+          "em_nm": 26.819042852869053,
+          "loop_nm": 26.87040191565401,
+          "off": 318,
+          "off_deg": 79.5,
+          "on": 145,
+          "on_deg": 36.25,
+          "rms_a": 59.642372196488246,
+          "single_nm": 26.819042852869053,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 57,
+        "cut_edge_rel": [
+          -0.0410205350632169,
+          0.38955059388052815
+        ],
+        "field_sha": "8e8ab2d9b6f317330a0d59546e54cc887784edef8e79fdf4925b1bcbb87e8fbb",
+        "field_w": 16958.690960043255,
+        "gate": "unresolved",
+        "id": "f15b7146e890a5f61935c1602d1ebec6d11dc282912c07ab40ea4006b6dad9ba",
+        "input_w": 21158.744178585726,
+        "iron_w": 74.5485405657636,
+        "kg": 6.9999,
+        "map_w": 18620.246268637202,
+        "mechanical_w": 1.6371534507370427,
+        "pass_seconds": [
+          62.975631832843646,
+          35.98240676615387,
+          36.09151312103495,
+          26.42314405902289,
+          24.319374568061903
+        ],
+        "passes": 5,
+        "regions_w": {
+          "rotor_pole": 13.40578646650848,
+          "rotor_yoke": 8.495270957686463,
+          "stator_pole": 18.925378705048054,
+          "stator_yoke": 33.72210443652061
+        },
+        "residual": 0.0008168853974071491,
+        "rotor_triangles": 30964,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 4198.681308027648,
+          "device_a": 136.67977656724267,
+          "max_j_a_mm2": 23.179695529690502,
+          "peak_a": 108.528,
+          "rms_a": [
+            69.678521808924,
+            69.67800348106108,
+            69.67648420416799
+          ]
+        },
+        "seconds_field": 648.9563168219756,
+        "seconds_loss": 22.844054179964587,
+        "settled": true,
+        "shaft_nm": 24.31614628835395,
+        "shaft_w": [
+          16882.505266026754,
+          16861.660246524472,
+          16860.41690039461
+        ],
+        "spread_w": 22.088365632142086,
+        "stator_triangles": 49527,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.24166666666666667,
+          "current_ok": false,
+          "dc_w": 4200.3945375706835,
+          "decay_fraction": 0.2722222222222222,
+          "device_a": 136.67977656724267,
+          "loop_w": 16937.845940540974,
+          "max_applied_v": 295.0000000000043,
+          "max_j_a_mm2": 23.184457153781743,
+          "max_rail_error_v": 4.320099833421409e-12,
+          "modes_ok": true,
+          "peak_a": 108.528,
+          "periodic": true,
+          "rail_fraction": 0.5111111111111111,
+          "rise_fraction": 0.2388888888888889,
+          "rms_a": [
+            69.69283532428759,
+            69.69231913245764,
+            69.69049758753205
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.2388888888888889,
+          "current_ok": false,
+          "dc_w": 4200.053218542472,
+          "decay_fraction": 0.2722222222222222,
+          "device_a": 136.67977656724267,
+          "loop_w": 16936.602594411113,
+          "max_applied_v": 295.0000000000085,
+          "max_j_a_mm2": 23.183512826516218,
+          "max_rail_error_v": 8.526512829121202e-12,
+          "modes_ok": true,
+          "peak_a": 108.528,
+          "periodic": true,
+          "rail_fraction": 0.5138888888888888,
+          "rise_fraction": 0.24166666666666667,
+          "rms_a": [
+            69.68999666198155,
+            69.6894807485316,
+            69.68767984309181
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 4276.2389125589725,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 3076.3482126501567,
+        "device_a": 136.67977656724267,
+        "max_j_a_mm2": 19.84100684532627,
+        "peak_a": 108.528,
+        "rms_a": [
+          59.64237219648831,
+          59.64237219648826,
+          59.64237219648831
+        ]
+      },
+      "fast_em_w": 18620.246268637202,
+      "hashes": {
+        "bind.json": "9b3bf763a45ebb2db4fd24fc4ea3f04bb958b6896b0c383a551d27a1584125c6",
+        "dense.npz": "ee1e4edfa7a6474636764565eed81007eb0723bad42c13b55c805d7ec2ae56f1",
+        "field.json": "f7a37de47d5c8c365f0bb51d953b1421d2f1dfa78cbb9e1c65f41496cdbebdff",
+        "field.npz": "8e8ab2d9b6f317330a0d59546e54cc887784edef8e79fdf4925b1bcbb87e8fbb",
+        "loss.json": "8535e0f192f95e5c0f824c1b384c8d85a4b18b29115a0ecc7fec33fafad2d37e"
+      },
+      "key": "dd7beca73aef7e117fd04d724cdafd8c657310983c64b53aa5b4f99bfa16eeb6",
+      "rpm": 6630.0,
+      "task": "d1",
+      "work": [
+        {
+          "closed_w": 16937.84594054097,
+          "dc_w": 4200.394537570682,
+          "endpoint_w": -4.706874952988795e-12,
+          "max_rms_a": 69.69283532428759,
+          "max_voltage_v": 295.0000000000043,
+          "min_a": 0.0,
+          "peak_a": 108.528,
+          "steps": 360,
+          "terminal_em_w": 16937.84594054097
+        },
+        {
+          "closed_w": 16936.602594411113,
+          "dc_w": 4200.053218542483,
+          "endpoint_w": -2.8886781007453296e-12,
+          "max_rms_a": 69.68999666198155,
+          "max_voltage_v": 295.0000000000085,
+          "min_a": 0.0,
+          "peak_a": 108.528,
+          "steps": 720,
+          "terminal_em_w": 16936.602594411113
+        }
+      ]
+    }
+  },
+  "d2": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 98.328,
+        "continuous": false,
+        "em_nm": 19.872904826737606,
+        "loop_nm": 19.85966179998709,
+        "off": 306,
+        "off_deg": 38.25,
+        "on": 143,
+        "on_deg": 17.875,
+        "rms_a": 42.879778197242,
+        "single_nm": 19.872904826737606,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 60,
+      "key": "f66d62812e82af6397288e4abd5899de9126717d936eda61380ccd8efc6c98c9",
+      "motor": {
+        "cap": 122.91,
+        "design": "127eb2073e34443b",
+        "id": "44baf586d5feabd908653dddf73df4b16ea65a367eca1fe73a2d32b8598d0966",
+        "kg": 5.914135255296049,
+        "maxrpm": 19890.0,
+        "mm": 135.7200025272964,
+        "parts": {
+          "copper": 0.3556039511550497,
+          "rotor_iron": 1.6086291679145237,
+          "stator_iron": 3.9499021362264757
+        },
+        "phases": 3,
+        "resistance": 0.37247841507953444,
+        "rotor": 8,
+        "section": "12/8"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 8,
+          "n_stator_poles": 12,
+          "rotor_fillet_radius": 0.0004606620815442678,
+          "rotor_outer_diameter": 0.06827144423073969,
+          "rotor_pole_arc": 0.27072630389246133,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.007603512319959664,
+          "schema_version": 1,
+          "shaft_diameter": 0.029571320903555052,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.1357200025272964,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.11310000210608034,
+          "stator_pole_arc": 0.3265442720392653,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.006703910693010178,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 254.5863963079173,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.06522908406795988,
+      "ref": "e9cb300dd762fd0d",
+      "stage1": true,
+      "top_a": 133.875,
+      "validated_s": 254.6205990598537
+    },
+    "point": {
+      "control": {
+        "cap_a": 98.328,
+        "continuous": false,
+        "em_nm": 19.872904826737606,
+        "loop_nm": 19.85966179998709,
+        "off": 306,
+        "off_deg": 38.25,
+        "on": 143,
+        "on_deg": 17.875,
+        "rms_a": 42.879778197242,
+        "single_nm": 19.872904826737606,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 960,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "f66d62812e82af6397288e4abd5899de9126717d936eda61380ccd8efc6c98c9",
+        "change": 0.0004168042662200699,
+        "control": {
+          "cap_a": 98.328,
+          "continuous": false,
+          "em_nm": 19.872904826737606,
+          "loop_nm": 19.85966179998709,
+          "off": 306,
+          "off_deg": 38.25,
+          "on": 143,
+          "on_deg": 17.875,
+          "rms_a": 42.879778197242,
+          "single_nm": 19.872904826737606,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 60,
+        "cut_edge_rel": [
+          -0.03931386533044923,
+          0.5622930485338766
+        ],
+        "field_sha": "e1f3c52a51178b3bfee1ed95abeeb70bac19f2edf40cf4f85e80d448618b46d6",
+        "field_w": 17201.100529335527,
+        "gate": "unresolved",
+        "id": "44baf586d5feabd908653dddf73df4b16ea65a367eca1fe73a2d32b8598d0966",
+        "input_w": 20735.85367802131,
+        "iron_w": 120.6039679699051,
+        "kg": 5.914135255296049,
+        "map_w": 13797.59836982613,
+        "mechanical_w": 2.0980228119033826,
+        "pass_seconds": [
+          59.57386772893369,
+          36.14929326088168,
+          28.08933423901908,
+          25.17005983204581
+        ],
+        "passes": 4,
+        "regions_w": {
+          "rotor_pole": 24.6405556635705,
+          "rotor_yoke": 12.935963654909395,
+          "stator_pole": 34.50678106949894,
+          "stator_yoke": 48.52066758192626
+        },
+        "residual": 3.361208294655082e-05,
+        "rotor_triangles": 33964,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 3547.3686778027472,
+          "device_a": 145.386347777967,
+          "max_j_a_mm2": 26.202707778550014,
+          "peak_a": 98.328,
+          "rms_a": [
+            56.3388792092509,
+            56.3423054260379,
+            56.34859855757775
+          ]
+        },
+        "seconds_field": 160.0430550039746,
+        "seconds_loss": 25.12588265305385,
+        "settled": true,
+        "shaft_nm": 24.598294547549553,
+        "shaft_w": [
+          17078.39853855372,
+          17089.765317725578,
+          17083.676438918294
+        ],
+        "spread_w": 11.36677917185807,
+        "stator_triangles": 54439,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.016666666666666666,
+          "current_ok": false,
+          "dc_w": 3537.374780303984,
+          "decay_fraction": 0.33055555555555555,
+          "device_a": 145.386347777967,
+          "loop_w": 17212.467308507385,
+          "max_applied_v": 295.0000000000044,
+          "max_j_a_mm2": 26.16563851094394,
+          "max_rail_error_v": 4.433786671143025e-12,
+          "modes_ok": true,
+          "peak_a": 98.328,
+          "periodic": true,
+          "rail_fraction": 0.7666666666666667,
+          "rise_fraction": 0.4361111111111111,
+          "rms_a": [
+            56.2588838415746,
+            56.26374852573102,
+            56.26888155669329
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.015277777777777777,
+          "current_ok": false,
+          "dc_w": 3534.7531486857833,
+          "decay_fraction": 0.33194444444444443,
+          "device_a": 145.386347777967,
+          "loop_w": 17206.3784297001,
+          "max_applied_v": 295.0000000000088,
+          "max_j_a_mm2": 26.155952391399317,
+          "max_rail_error_v": 8.810729923425242e-12,
+          "modes_ok": true,
+          "peak_a": 98.328,
+          "periodic": true,
+          "rail_fraction": 0.7694444444444445,
+          "rise_fraction": 0.4375,
+          "rms_a": [
+            56.23801021810973,
+            56.242892752152315,
+            56.24805167657504
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 3657.455139467592,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2054.600672203014,
+        "device_a": 111.47399211922976,
+        "max_j_a_mm2": 19.939560636335912,
+        "peak_a": 79.7890923153424,
+        "rms_a": [
+          42.87977819724199,
+          42.87977819724198,
+          42.87977819724198
+        ]
+      },
+      "fast_em_w": 13797.59836982613,
+      "hashes": {
+        "bind.json": "f3c08aedaf2d9c0bcee243ca6f536140d8a5caee52d8897a6eae5d6cae012f1e",
+        "dense.npz": "ae8153332817153d6e32681a79ca3943214faaad37933bd6b3b78f2ba4394809",
+        "field.json": "3cc1a37d0a5c7facdd7be3f643863c7f204632d7de95ea4f89732367c8c3751c",
+        "field.npz": "e1f3c52a51178b3bfee1ed95abeeb70bac19f2edf40cf4f85e80d448618b46d6",
+        "loss.json": "fb1cb8bbcc8feef19b2738faadb1e308b3c06dcd45566ed39a13f726b70c054c"
+      },
+      "key": "f66d62812e82af6397288e4abd5899de9126717d936eda61380ccd8efc6c98c9",
+      "rpm": 6630.0,
+      "task": "d2",
+      "work": [
+        {
+          "closed_w": 17212.467308507385,
+          "dc_w": 3537.3747803039837,
+          "endpoint_w": 2.7427691311149307e-05,
+          "max_rms_a": 56.26888155669329,
+          "max_voltage_v": 295.0000000000044,
+          "min_a": 0.0,
+          "peak_a": 98.328,
+          "steps": 360,
+          "terminal_em_w": 17212.46733593508
+        },
+        {
+          "closed_w": 17206.3784297001,
+          "dc_w": 3534.753148685782,
+          "endpoint_w": 1.7736684097586312e-05,
+          "max_rms_a": 56.24805167657504,
+          "max_voltage_v": 295.0000000000088,
+          "min_a": 0.0,
+          "peak_a": 98.328,
+          "steps": 720,
+          "terminal_em_w": 17206.378447436786
+        }
+      ]
+    }
+  },
+  "d3": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 112.302,
+        "continuous": false,
+        "em_nm": 21.880197265272876,
+        "loop_nm": 21.817458008371997,
+        "off": 294,
+        "off_deg": 36.75,
+        "on": 130,
+        "on_deg": 16.25,
+        "rms_a": 53.68862699324265,
+        "single_nm": 21.880197265272876,
+        "start": 0.0,
+        "table": 2
+      },
+      "count": 42,
+      "key": "0e65c6b7f96d62276885e3ccac09d2e418c97c8f001fc71669658081ff7dbda1",
+      "motor": {
+        "cap": 124.78,
+        "design": "14fc9b1065130d36",
+        "id": "89f7f269cd11ff132c3f08a2269bbc51e83521cc08498fa8108b6222cc78d990",
+        "kg": 6.999900000000001,
+        "maxrpm": 19890.0,
+        "mm": 87.39140755050525,
+        "parts": {
+          "copper": 0.3552930937936051,
+          "rotor_iron": 1.6896014577450755,
+          "stator_iron": 4.95500544846132
+        },
+        "phases": 3,
+        "resistance": 0.23704909140730127,
+        "rotor": 8,
+        "section": "12/8"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.00036696227356366567,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 8,
+          "n_stator_poles": 12,
+          "rotor_fillet_radius": 0.000606960502027569,
+          "rotor_outer_diameter": 0.08627817850688943,
+          "rotor_pole_arc": 0.2823337890618813,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.007712724656488768,
+          "schema_version": 1,
+          "shaft_diameter": 0.031715305356787134,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.08739140755050524,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.14678490942546626,
+          "stator_pole_arc": 0.4046161911385269,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.009588315966426942,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 285.098595000105,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.031702781140195924,
+      "ref": "29ed1bce5e8f8ac2",
+      "stage1": true,
+      "top_a": 140.25,
+      "validated_s": 285.1328636261169
+    },
+    "point": {
+      "control": {
+        "cap_a": 112.302,
+        "continuous": false,
+        "em_nm": 21.880197265272876,
+        "loop_nm": 21.817458008371997,
+        "off": 294,
+        "off_deg": 36.75,
+        "on": 130,
+        "on_deg": 16.25,
+        "rms_a": 53.68862699324265,
+        "single_nm": 21.880197265272876,
+        "start": 0.0,
+        "table": 2
+      },
+      "data": {
+        "band": 1008,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "0e65c6b7f96d62276885e3ccac09d2e418c97c8f001fc71669658081ff7dbda1",
+        "change": 0.0004079926119144673,
+        "control": {
+          "cap_a": 112.302,
+          "continuous": false,
+          "em_nm": 21.880197265272876,
+          "loop_nm": 21.817458008371997,
+          "off": 294,
+          "off_deg": 36.75,
+          "on": 130,
+          "on_deg": 16.25,
+          "rms_a": 53.68862699324265,
+          "single_nm": 21.880197265272876,
+          "start": 0.0,
+          "table": 2
+        },
+        "count": 42,
+        "cut_edge_rel": [
+          -0.03922545409898215,
+          0.4157115897850676
+        ],
+        "field_sha": "f7d00aeef696f6ffa810906694434fc0101c80e18b0677f9400fcd176909805a",
+        "field_w": 17937.473725119326,
+        "gate": "unresolved",
+        "id": "89f7f269cd11ff132c3f08a2269bbc51e83521cc08498fa8108b6222cc78d990",
+        "input_w": 21312.133916473897,
+        "iron_w": 129.65431740203027,
+        "kg": 6.999900000000001,
+        "map_w": 15191.245404276562,
+        "mechanical_w": 2.501294915254634,
+        "pass_seconds": [
+          51.46316920919344,
+          31.73768384801224,
+          21.977732961066067
+        ],
+        "passes": 3,
+        "regions_w": {
+          "rotor_pole": 32.118661806498025,
+          "rotor_yoke": 10.564009343539027,
+          "stator_pole": 37.48797655201455,
+          "stator_yoke": 49.48366969997866
+        },
+        "residual": 0.0008061819862707394,
+        "rotor_triangles": 34690,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 3369.58116655131,
+          "device_a": 143.33631228254256,
+          "max_j_a_mm2": 25.546421958528313,
+          "peak_a": 112.302,
+          "rms_a": [
+            68.83487510975935,
+            68.8348285094827,
+            68.83475880340531
+          ]
+        },
+        "seconds_field": 116.7213416181039,
+        "seconds_loss": 24.188773933099583,
+        "settled": true,
+        "shaft_nm": 25.64528860611857,
+        "shaft_w": [
+          17805.31811280204,
+          17799.75437576908,
+          17799.66888136559
+        ],
+        "spread_w": 5.649231436451373,
+        "stator_triangles": 62393,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.20833333333333334,
+          "current_ok": false,
+          "dc_w": 3374.896610060303,
+          "decay_fraction": 0.3055555555555556,
+          "device_a": 143.33631228254256,
+          "loop_w": 17931.909988086365,
+          "max_applied_v": 295.0000000000044,
+          "max_j_a_mm2": 25.566600707413958,
+          "max_rail_error_v": 4.433786671143025e-12,
+          "modes_ok": true,
+          "peak_a": 112.302,
+          "periodic": true,
+          "rail_fraction": 0.5527777777777778,
+          "rise_fraction": 0.24722222222222223,
+          "rms_a": [
+            68.88919658593599,
+            68.88883309708606,
+            68.88924678112959
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.20833333333333334,
+          "current_ok": false,
+          "dc_w": 3374.6601913545724,
+          "decay_fraction": 0.30694444444444446,
+          "device_a": 143.33631228254256,
+          "loop_w": 17931.824493682874,
+          "max_applied_v": 295.0000000000088,
+          "max_j_a_mm2": 25.565698317071277,
+          "max_rail_error_v": 8.810729923425242e-12,
+          "modes_ok": true,
+          "peak_a": 112.302,
+          "periodic": true,
+          "rail_fraction": 0.5541666666666667,
+          "rise_fraction": 0.24722222222222223,
+          "rms_a": [
+            68.88680713009737,
+            68.88641517660538,
+            68.88681528889794
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 3506.8158036718573,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2049.8597365766004,
+        "device_a": 142.06440908056507,
+        "max_j_a_mm2": 19.92525325798046,
+        "peak_a": 111.03009679802251,
+        "rms_a": [
+          53.68862699324268,
+          53.688626993242664,
+          53.68862699324267
+        ]
+      },
+      "fast_em_w": 15191.245404276562,
+      "hashes": {
+        "bind.json": "dae453e264a5d00d72c17cce13ab3d09595f7cd9351ce57b4f7dc9b1dfe4a8b3",
+        "dense.npz": "e0ba730b19a732a714ac0610ca94284c568909ba36763b27bddca88a3a795fd7",
+        "field.json": "08f16561934edb268b9cc3e3686fcfb8fb7859a2aab7cfe35c28528347a51e8d",
+        "field.npz": "f7d00aeef696f6ffa810906694434fc0101c80e18b0677f9400fcd176909805a",
+        "loss.json": "6e3aa3e6996ad0ffe4c88e992f23e1c229daedb79b32404d1e05f2339f50d36a"
+      },
+      "key": "0e65c6b7f96d62276885e3ccac09d2e418c97c8f001fc71669658081ff7dbda1",
+      "rpm": 6630.0,
+      "task": "d3",
+      "work": [
+        {
+          "closed_w": 17931.909988086365,
+          "dc_w": 3374.896610060305,
+          "endpoint_w": -8.464968605604066e-11,
+          "max_rms_a": 68.88924678112959,
+          "max_voltage_v": 295.0000000000044,
+          "min_a": 0.0,
+          "peak_a": 112.302,
+          "steps": 360,
+          "terminal_em_w": 17931.90998808628
+        },
+        {
+          "closed_w": 17931.824493682874,
+          "dc_w": 3374.6601913545583,
+          "endpoint_w": -1.414456701161864e-10,
+          "max_rms_a": 68.88681528889794,
+          "max_voltage_v": 295.0000000000088,
+          "min_a": 0.0,
+          "peak_a": 112.302,
+          "steps": 720,
+          "terminal_em_w": 17931.824493682732
+        }
+      ]
+    }
+  },
+  "d4": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 110.43200000000002,
+        "continuous": false,
+        "em_nm": 26.0655410897229,
+        "loop_nm": 26.02588977449489,
+        "off": 296,
+        "off_deg": 49.33333333333333,
+        "on": 140,
+        "on_deg": 23.33333333333333,
+        "rms_a": 42.469790753037145,
+        "single_nm": 26.0655410897229,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 56,
+      "key": "2ecfb31dbe6ca7ea14bfc8da9f71ec45e02874ba98d390ea2712606aed5710ff",
+      "motor": {
+        "cap": 138.04000000000002,
+        "design": "69f03a28da864b77",
+        "id": "1cf8ba2afc9cab692fd5940fb36d41c183dc443505d879a092bfd9ff9be2a06e",
+        "kg": 6.9533170670885065,
+        "maxrpm": 19890.0,
+        "mm": 121.90726397532197,
+        "parts": {
+          "copper": 0.4341156937718362,
+          "rotor_iron": 2.0992187122043022,
+          "stator_iron": 4.4199826611123685
+        },
+        "phases": 4,
+        "resistance": 0.3408373261480272,
+        "rotor": 6,
+        "section": "8/6"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.00030896093655812396,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 4,
+          "n_rotor_poles": 6,
+          "n_stator_poles": 8,
+          "rotor_fillet_radius": 0.0007906461157083713,
+          "rotor_outer_diameter": 0.07318809585412218,
+          "rotor_pole_arc": 0.43555195118388706,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.01070891437510778,
+          "schema_version": 1,
+          "shaft_diameter": 0.020533335353506307,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.12190726397532196,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.12358437462324959,
+          "stator_pole_arc": 0.4060544026361339,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.010140638238683997,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 273.8429998070933,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.05329856833675333,
+      "ref": "c616cb3a1f2f92db",
+      "stage1": true,
+      "top_a": 246.5,
+      "validated_s": 273.87712476798333
+    },
+    "point": {
+      "control": {
+        "cap_a": 110.43200000000002,
+        "continuous": false,
+        "em_nm": 26.0655410897229,
+        "loop_nm": 26.02588977449489,
+        "off": 296,
+        "off_deg": 49.33333333333333,
+        "on": 140,
+        "on_deg": 23.33333333333333,
+        "rms_a": 42.469790753037145,
+        "single_nm": 26.0655410897229,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 1008,
+        "bus": 295,
+        "cache": "2ecfb31dbe6ca7ea14bfc8da9f71ec45e02874ba98d390ea2712606aed5710ff",
+        "change": 0.13302560866874474,
+        "control": {
+          "cap_a": 110.43200000000002,
+          "continuous": false,
+          "em_nm": 26.0655410897229,
+          "loop_nm": 26.02588977449489,
+          "off": 296,
+          "off_deg": 49.33333333333333,
+          "on": 140,
+          "on_deg": 23.33333333333333,
+          "rms_a": 42.469790753037145,
+          "single_nm": 26.0655410897229,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 56,
+        "error": "not settled",
+        "field_sha": "db4c3fe21ad6e33c4de305261b7cb9580bdaaf69caca8e70d30ad4ec7703cbfa",
+        "gate": "unresolved",
+        "id": "1cf8ba2afc9cab692fd5940fb36d41c183dc443505d879a092bfd9ff9be2a06e",
+        "kg": 6.9533170670885065,
+        "map_w": 18097.09604024891,
+        "pass_seconds": [
+          62.428791290847585,
+          38.489328557858244,
+          37.27896436187439,
+          29.313227901002392,
+          35.18701140512712,
+          29.893187910085544,
+          34.51686061103828,
+          30.850206007948145
+        ],
+        "passes": 8,
+        "residual": 0.07690211782865082,
+        "rotor_triangles": 34392,
+        "rpm": 6630.0,
+        "seconds_field": 436.66192742506973,
+        "settled": false,
+        "stator_triangles": 51720,
+        "strength": 1.0,
+        "valid": false
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2459.050136363846,
+        "device_a": 130.58822447595864,
+        "max_j_a_mm2": 19.743134721084562,
+        "peak_a": 100.49221580760742,
+        "rms_a": [
+          42.46979075303715,
+          42.46979075303714,
+          42.46979075303715,
+          42.469790753037145
+        ]
+      },
+      "fast_em_w": 18097.09604024891,
+      "hashes": {
+        "bind.json": "40048b79ed195f5c05060740c5882b48deea7e25efcf31f2be24aec368aff489",
+        "field.json": "9d5e360b97eb0d813b29c8b8f2f8a558476d66c6d25145be92c072ca117283c9",
+        "field.npz": "db4c3fe21ad6e33c4de305261b7cb9580bdaaf69caca8e70d30ad4ec7703cbfa"
+      },
+      "key": "2ecfb31dbe6ca7ea14bfc8da9f71ec45e02874ba98d390ea2712606aed5710ff",
+      "rpm": 6630.0,
+      "task": "d4",
+      "work": []
+    }
+  },
+  "d5": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 109.61600000000001,
+        "continuous": false,
+        "em_nm": 17.506403930198196,
+        "loop_nm": 17.527343186907196,
+        "off": 301,
+        "off_deg": 75.25,
+        "on": 145,
+        "on_deg": 36.25,
+        "rms_a": 48.71095550101849,
+        "single_nm": 17.506403930198196,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 54,
+      "key": "442a20af7c4b211a7ab96e0274644b71f1cfba6046b075f3c552d5bb079f325d",
+      "motor": {
+        "cap": 137.02,
+        "design": "4695c75c72668eda",
+        "id": "6c53b0098ef4616d52c0b6db4b2d225e6d3183986946b022c9bedfc2974cb8af",
+        "kg": 6.999900000000001,
+        "maxrpm": 19890.0,
+        "mm": 87.72907233966541,
+        "parts": {
+          "copper": 0.3837550432148696,
+          "rotor_iron": 1.3771569101241439,
+          "stator_iron": 5.238988046660987
+        },
+        "phases": 3,
+        "resistance": 0.307991460051249,
+        "rotor": 4,
+        "section": "6/4"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003434398298774968,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 4,
+          "n_stator_poles": 6,
+          "rotor_fillet_radius": 0.0009978062100948748,
+          "rotor_outer_diameter": 0.06872099001909739,
+          "rotor_pole_arc": 0.5892759251015436,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.013614156721426948,
+          "schema_version": 1,
+          "shaft_diameter": 0.027896747219143002,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.08772907233966541,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.13737593195099873,
+          "stator_pole_arc": 0.8155133166864408,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.014425517738273929,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 264.5597248841077,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.04398560379136503,
+      "ref": "60e1fafc1050b6f0",
+      "stage1": true,
+      "top_a": 280.5,
+      "validated_s": 264.5941665060818
+    },
+    "point": {
+      "control": {
+        "cap_a": 109.61600000000001,
+        "continuous": false,
+        "em_nm": 17.506403930198196,
+        "loop_nm": 17.527343186907196,
+        "off": 301,
+        "off_deg": 75.25,
+        "on": 145,
+        "on_deg": 36.25,
+        "rms_a": 48.71095550101849,
+        "single_nm": 17.506403930198196,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 864,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "442a20af7c4b211a7ab96e0274644b71f1cfba6046b075f3c552d5bb079f325d",
+        "change": 0.00034355137779566947,
+        "control": {
+          "cap_a": 109.61600000000001,
+          "continuous": false,
+          "em_nm": 17.506403930198196,
+          "loop_nm": 17.527343186907196,
+          "off": 301,
+          "off_deg": 75.25,
+          "on": 145,
+          "on_deg": 36.25,
+          "rms_a": 48.71095550101849,
+          "single_nm": 17.506403930198196,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 54,
+        "cut_edge_rel": [
+          -0.04085680621982113,
+          0.30997439692128714
+        ],
+        "field_sha": "7594ca0bf47deedb3d7c5fbbeeed37034b4877883eb3f75f02d7ea50723b69e4",
+        "field_w": 13522.035132193161,
+        "gate": "unresolved",
+        "id": "6c53b0098ef4616d52c0b6db4b2d225e6d3183986946b022c9bedfc2974cb8af",
+        "input_w": 17244.041447738753,
+        "iron_w": 70.70339553556413,
+        "kg": 6.999900000000001,
+        "map_w": 12154.555785112836,
+        "mechanical_w": 1.2998457341099428,
+        "pass_seconds": [
+          59.91650829301216,
+          36.11276870709844,
+          33.87747148401104,
+          32.55932945013046,
+          23.28973685693927,
+          20.379758652998134
+        ],
+        "passes": 6,
+        "regions_w": {
+          "rotor_pole": 8.306268559086147,
+          "rotor_yoke": 10.362906075891292,
+          "stator_pole": 18.84042236113252,
+          "stator_yoke": 33.193798539454164
+        },
+        "residual": 0.0014879749287515117,
+        "rotor_triangles": 28772,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 3724.120004785366,
+          "device_a": 135.05701363398492,
+          "max_j_a_mm2": 25.842040853682175,
+          "peak_a": 109.61600000000001,
+          "rms_a": [
+            63.485451997564866,
+            63.486686198335946,
+            63.4875739265229
+          ]
+        },
+        "seconds_field": 229.02405614499003,
+        "seconds_loss": 23.064216169994324,
+        "settled": true,
+        "shaft_nm": 19.37229918718647,
+        "shaft_w": [
+          13450.031890923487,
+          13408.882123746269,
+          13408.273723104388
+        ],
+        "spread_w": 41.75816781909816,
+        "stator_triangles": 47952,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.18333333333333332,
+          "current_ok": false,
+          "dc_w": 3722.329617838458,
+          "decay_fraction": 0.2777777777777778,
+          "device_a": 135.05701363398492,
+          "loop_w": 13480.885365015944,
+          "max_applied_v": 295.00000000000404,
+          "max_j_a_mm2": 25.835892106130924,
+          "max_rail_error_v": 4.035882739117369e-12,
+          "modes_ok": true,
+          "peak_a": 109.61600000000001,
+          "periodic": true,
+          "rail_fraction": 0.5277777777777778,
+          "rise_fraction": 0.25,
+          "rms_a": [
+            63.470099961404074,
+            63.471356526370954,
+            63.47246795765125
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.18194444444444444,
+          "current_ok": false,
+          "dc_w": 3722.0063155455928,
+          "decay_fraction": 0.2791666666666667,
+          "device_a": 135.05701363398492,
+          "loop_w": 13480.276964374063,
+          "max_applied_v": 295.00000000000887,
+          "max_j_a_mm2": 25.834771944422194,
+          "max_rail_error_v": 8.86757334228605e-12,
+          "modes_ok": true,
+          "peak_a": 109.61600000000001,
+          "periodic": true,
+          "rail_fraction": 0.5305555555555556,
+          "rise_fraction": 0.2513888888888889,
+          "rms_a": [
+            63.46734190328796,
+            63.46859718398246,
+            63.46971599430225
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 3794.009556815267,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2192.36685002542,
+        "device_a": 135.05701363398492,
+        "max_j_a_mm2": 19.82735241286856,
+        "peak_a": 109.61600000000001,
+        "rms_a": [
+          48.71095550101851,
+          48.71095550101847,
+          48.71095550101849
+        ]
+      },
+      "fast_em_w": 12154.555785112836,
+      "hashes": {
+        "bind.json": "4dc2b51e973a1a6534cffc01ef8add68562ce71c1328f8f740f1019a58764230",
+        "dense.npz": "b962c4f877b6e23421b1849b4160da168adf396439f481a093e1871a12847d4f",
+        "field.json": "725ead1b89b0e9d53bbb81e5878e4b96ca5c7c135fadeed794c7cb178e4be61b",
+        "field.npz": "7594ca0bf47deedb3d7c5fbbeeed37034b4877883eb3f75f02d7ea50723b69e4",
+        "loss.json": "ecff85414814eb4bfcc9cf8206d7bfcea8330914e98fba0825032e06079cc930"
+      },
+      "key": "442a20af7c4b211a7ab96e0274644b71f1cfba6046b075f3c552d5bb079f325d",
+      "rpm": 6630.0,
+      "task": "d5",
+      "work": [
+        {
+          "closed_w": 13480.885365015942,
+          "dc_w": 3722.3296178384544,
+          "endpoint_w": -4.847011746999138e-05,
+          "max_rms_a": 63.47246795765125,
+          "max_voltage_v": 295.00000000000404,
+          "min_a": 0.0,
+          "peak_a": 109.61600000000001,
+          "steps": 360,
+          "terminal_em_w": 13480.885316545826
+        },
+        {
+          "closed_w": 13480.276964374061,
+          "dc_w": 3722.0063155455787,
+          "endpoint_w": -1.563696488044439e-11,
+          "max_rms_a": 63.46971599430225,
+          "max_voltage_v": 295.00000000000887,
+          "min_a": 0.0,
+          "peak_a": 109.61600000000001,
+          "steps": 720,
+          "terminal_em_w": 13480.27696437405
+        }
+      ]
+    }
+  },
+  "d6": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 115.94000000000001,
+        "continuous": false,
+        "em_nm": 27.40914045851917,
+        "loop_nm": 27.448553966748715,
+        "off": 338,
+        "off_deg": 56.33333333333333,
+        "on": 130,
+        "on_deg": 21.666666666666664,
+        "rms_a": 78.20826087010067,
+        "single_nm": 27.40914045851917,
+        "start": 0.0,
+        "table": 0
+      },
+      "count": 76,
+      "key": "f77833b9e78190f936a80b0253b142110c262fe6ee3ab9dc203df2ebc1d1ab93",
+      "motor": {
+        "cap": 115.94000000000001,
+        "design": "a5f184c72a901670",
+        "id": "bfb25febbc49a696d408990c9ca88ba9459a99b5e7b4ec3507fc546990386427",
+        "kg": 6.999900000000001,
+        "maxrpm": 19890.0,
+        "mm": 92.70443329470535,
+        "parts": {
+          "copper": 1.1606442557424803,
+          "rotor_iron": 1.7699116147821827,
+          "stator_iron": 4.069344129475338
+        },
+        "phases": 4,
+        "resistance": 0.0962016238079377,
+        "rotor": 6,
+        "section": "8/6"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003864467195142035,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 4,
+          "n_rotor_poles": 6,
+          "n_stator_poles": 8,
+          "rotor_fillet_radius": 0.0007511963307972794,
+          "rotor_outer_diameter": 0.08226442672976117,
+          "rotor_pole_arc": 0.36732092383884607,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.009389299619646012,
+          "schema_version": 1,
+          "shaft_diameter": 0.021149035828154295,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.09270443329470536,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.1545786878056814,
+          "stator_pole_arc": 0.32069294586117625,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.007621215067049947,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 289.9067341259215,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.018961846077902047,
+      "ref": "34c3887a67a9e3d9",
+      "stage1": true,
+      "top_a": 250.75000000000003,
+      "validated_s": 289.94080457207747
+    },
+    "point": {
+      "control": {
+        "cap_a": 115.94000000000001,
+        "continuous": false,
+        "em_nm": 27.40914045851917,
+        "loop_nm": 27.448553966748715,
+        "off": 338,
+        "off_deg": 56.33333333333333,
+        "on": 130,
+        "on_deg": 21.666666666666664,
+        "rms_a": 78.20826087010067,
+        "single_nm": 27.40914045851917,
+        "start": 0.0,
+        "table": 0
+      },
+      "data": {
+        "band": 912,
+        "bus": 295,
+        "cache": "f77833b9e78190f936a80b0253b142110c262fe6ee3ab9dc203df2ebc1d1ab93",
+        "change": 0.4520908049330222,
+        "control": {
+          "cap_a": 115.94000000000001,
+          "continuous": false,
+          "em_nm": 27.40914045851917,
+          "loop_nm": 27.448553966748715,
+          "off": 338,
+          "off_deg": 56.33333333333333,
+          "on": 130,
+          "on_deg": 21.666666666666664,
+          "rms_a": 78.20826087010067,
+          "single_nm": 27.40914045851917,
+          "start": 0.0,
+          "table": 0
+        },
+        "count": 76,
+        "error": "not settled",
+        "field_sha": "8d76f9b86498fb06684063dbdef3382fccf8208d952483f27c66d0d734696113",
+        "gate": "unresolved",
+        "id": "bfb25febbc49a696d408990c9ca88ba9459a99b5e7b4ec3507fc546990386427",
+        "kg": 6.999900000000001,
+        "map_w": 19029.946301558502,
+        "pass_seconds": [
+          100.28458014293574,
+          42.930413611931726,
+          42.74260367988609,
+          41.55390649707988,
+          46.473257325123996,
+          45.018796717049554,
+          34.94272843981162,
+          30.867549270857126
+        ],
+        "passes": 8,
+        "residual": 0.029819147959439615,
+        "rotor_triangles": 31030,
+        "rpm": 6630.0,
+        "seconds_field": 445.3690045669209,
+        "settled": false,
+        "stator_triangles": 66542,
+        "strength": 1.0,
+        "valid": false
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2353.681268185044,
+        "device_a": 169.8740565477138,
+        "max_j_a_mm2": 11.812978752513269,
+        "peak_a": 115.94000000000001,
+        "rms_a": [
+          78.20826087010086,
+          78.20826087010086,
+          78.20826087010089,
+          78.20826087010087
+        ]
+      },
+      "fast_em_w": 19029.946301558502,
+      "hashes": {
+        "bind.json": "3e3c53983378cec2c90395b891cf52e2d6a1f2467d7a420b0acaf4d58d0345e4",
+        "field.json": "b52625c84c4e67b7e8e6235888ae9690ba55e659b9ab9b327aeab4c451171dec",
+        "field.npz": "8d76f9b86498fb06684063dbdef3382fccf8208d952483f27c66d0d734696113"
+      },
+      "key": "f77833b9e78190f936a80b0253b142110c262fe6ee3ab9dc203df2ebc1d1ab93",
+      "rpm": 6630.0,
+      "task": "d6",
+      "work": []
+    }
+  },
+  "d7": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 97.104,
+        "continuous": false,
+        "em_nm": 13.500380719303806,
+        "loop_nm": 13.480579721900293,
+        "off": 294,
+        "off_deg": 36.75,
+        "on": 178,
+        "on_deg": 22.25,
+        "rms_a": 42.28198368599419,
+        "single_nm": 13.500380719303806,
+        "start": 0.0,
+        "table": 3
+      },
+      "count": 66,
+      "key": "607c4f1fcb67b6ffc5a9589eb4ff21350e15b3b7edb2770e18689ff51ce4cb5d",
+      "motor": {
+        "cap": 121.38,
+        "design": "9e1ec4d7d3f50a7f",
+        "id": "1969f100af8381609db26f9510449c35cb2ef6fb4a647656fd443a2a72c72799",
+        "kg": 6.9999,
+        "maxrpm": 19890.0,
+        "mm": 130.87786874698122,
+        "parts": {
+          "copper": 0.22130706092122315,
+          "rotor_iron": 2.0590052918776154,
+          "stator_iron": 4.719587647201162
+        },
+        "phases": 3,
+        "resistance": 0.2357973643933646,
+        "rotor": 8,
+        "section": "12/8"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 8,
+          "n_stator_poles": 12,
+          "rotor_fillet_radius": 0.0005613761802348438,
+          "rotor_outer_diameter": 0.07286719616992426,
+          "rotor_pole_arc": 0.30939658929780706,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.010932131068160466,
+          "schema_version": 1,
+          "shaft_diameter": 0.03194048177929394,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.1308778687469812,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.11787764558482935,
+          "stator_pole_arc": 0.3933197063239339,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.008897546998143819,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 6630.0
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 248.2095598001033,
+      "currents": 9,
+      "hit": false,
+      "lower_m": 0.08011902747851682,
+      "ref": "483678414d4fa21c",
+      "stage1": true,
+      "top_a": 85.0,
+      "validated_s": 248.2434443659149
+    },
+    "point": {
+      "control": {
+        "cap_a": 97.104,
+        "continuous": false,
+        "em_nm": 13.500380719303806,
+        "loop_nm": 13.480579721900293,
+        "off": 294,
+        "off_deg": 36.75,
+        "on": 178,
+        "on_deg": 22.25,
+        "rms_a": 42.28198368599419,
+        "single_nm": 13.500380719303806,
+        "start": 0.0,
+        "table": 3
+      },
+      "data": {
+        "band": 1056,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "607c4f1fcb67b6ffc5a9589eb4ff21350e15b3b7edb2770e18689ff51ce4cb5d",
+        "change": 0.0008416639297703851,
+        "control": {
+          "cap_a": 97.104,
+          "continuous": false,
+          "em_nm": 13.500380719303806,
+          "loop_nm": 13.480579721900293,
+          "off": 294,
+          "off_deg": 36.75,
+          "on": 178,
+          "on_deg": 22.25,
+          "rms_a": 42.28198368599419,
+          "single_nm": 13.500380719303806,
+          "start": 0.0,
+          "table": 3
+        },
+        "count": 66,
+        "cut_edge_rel": [
+          -0.038160494289982916,
+          0.4260357278150708
+        ],
+        "field_sha": "ffcb308a02a950d145bf8eeeb036dda5f1d82a0e1c60d2616cf4dc659ff4e731",
+        "field_w": 10088.165724661476,
+        "gate": "unresolved",
+        "id": "1969f100af8381609db26f9510449c35cb2ef6fb4a647656fd443a2a72c72799",
+        "input_w": 11466.09445365533,
+        "iron_w": 125.39828212449557,
+        "kg": 6.9999,
+        "map_w": 9373.206012343058,
+        "mechanical_w": 2.550514596818816,
+        "pass_seconds": [
+          61.824303202098235,
+          30.58781983796507
+        ],
+        "passes": 2,
+        "regions_w": {
+          "rotor_pole": 23.839001049098005,
+          "rotor_yoke": 18.048549322517474,
+          "stator_pole": 29.88689988257235,
+          "stator_yoke": 53.62383187030774
+        },
+        "residual": 0.001298884487731829,
+        "rotor_triangles": 35756,
+        "rpm": 6630.0,
+        "sampled": {
+          "current_ok": false,
+          "dc_w": 1380.1499989628883,
+          "device_a": 145.66684238631473,
+          "max_j_a_mm2": 20.716243482265213,
+          "peak_a": 97.104,
+          "rms_a": [
+            44.169207768049716,
+            44.170889092624975,
+            44.17162544749718
+          ]
+        },
+        "seconds_field": 100.0143415259663,
+        "seconds_loss": 27.880089385900646,
+        "settled": true,
+        "shaft_nm": 14.345862066509042,
+        "shaft_w": [
+          9960.216927940162,
+          9960.729394509912,
+          9958.857320648016
+        ],
+        "spread_w": 1.8720738618958421,
+        "stator_triangles": 52569,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.07222222222222222,
+          "current_ok": false,
+          "dc_w": 1378.6467121646563,
+          "decay_fraction": 0.2611111111111111,
+          "device_a": 145.66684238631473,
+          "loop_w": 10088.678191231225,
+          "max_applied_v": 295.0000000000022,
+          "max_j_a_mm2": 20.704914973098358,
+          "max_rail_error_v": 2.2168933355715126e-12,
+          "modes_ok": true,
+          "peak_a": 97.104,
+          "periodic": true,
+          "rail_fraction": 0.5111111111111111,
+          "rise_fraction": 0.25,
+          "rms_a": [
+            44.14514111888652,
+            44.14692377438075,
+            44.14747055357419
+          ],
+          "valid": false
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.07222222222222222,
+          "current_ok": false,
+          "dc_w": 1377.928728993854,
+          "decay_fraction": 0.2625,
+          "device_a": 145.66684238631473,
+          "loop_w": 10086.80611736933,
+          "max_applied_v": 295.00000000000443,
+          "max_j_a_mm2": 20.69952324878655,
+          "max_rail_error_v": 4.433786671143025e-12,
+          "modes_ok": true,
+          "peak_a": 97.104,
+          "periodic": true,
+          "rail_fraction": 0.5125,
+          "rise_fraction": 0.25,
+          "rms_a": [
+            44.13364057855776,
+            44.13542969057372,
+            44.13597420159217
+          ],
+          "valid": false
+        },
+        "strength": 1.0,
+        "stretch": "unresolved",
+        "total_loss_w": 1505.8775257151685,
+        "valid": false,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 1264.6516350196637,
+        "device_a": 145.66684238631473,
+        "max_j_a_mm2": 19.830012141920218,
+        "peak_a": 97.104,
+        "rms_a": [
+          42.28198368599418,
+          42.28198368599417,
+          42.281983685994184
+        ]
+      },
+      "fast_em_w": 9373.206012343058,
+      "hashes": {
+        "bind.json": "b6d8279b21a32027a2bf8a77bdf4a5bdb61a063027fa6fa0db95ef5f27e475d2",
+        "dense.npz": "2b65783010be70c1c39eabfc5e7075e53c1f79b0865bc18c738f83c806946d9b",
+        "field.json": "383dff4ebed6237575b21dff5fd7fdc3b73d904081c3ee51331eb15f207323ff",
+        "field.npz": "ffcb308a02a950d145bf8eeeb036dda5f1d82a0e1c60d2616cf4dc659ff4e731",
+        "loss.json": "76a0c7093f45c187ab95396c5e256fb0e762a915d5bd29ae2a48b52b783c21cd"
+      },
+      "key": "607c4f1fcb67b6ffc5a9589eb4ff21350e15b3b7edb2770e18689ff51ce4cb5d",
+      "rpm": 6630.0,
+      "task": "d7",
+      "work": [
+        {
+          "closed_w": 10088.678191231225,
+          "dc_w": 1378.6467121646574,
+          "endpoint_w": -1.0283382022959949e-12,
+          "max_rms_a": 44.14747055357419,
+          "max_voltage_v": 295.0000000000022,
+          "min_a": 0.0,
+          "peak_a": 97.104,
+          "steps": 360,
+          "terminal_em_w": 10088.678191231222
+        },
+        {
+          "closed_w": 10086.80611736933,
+          "dc_w": 1377.9287289938545,
+          "endpoint_w": -9.672870760192985e-13,
+          "max_rms_a": 44.13597420159217,
+          "max_voltage_v": 295.00000000000443,
+          "min_a": 0.0,
+          "peak_a": 97.104,
+          "steps": 720,
+          "terminal_em_w": 10086.806117369326
+        }
+      ]
+    }
+  },
+  "r0": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 113.56,
+        "continuous": true,
+        "em_nm": 9.544612580388165,
+        "loop_nm": 9.545003569317014,
+        "off": 296,
+        "off_deg": 74.0,
+        "on": 110,
+        "on_deg": 27.5,
+        "rms_a": 40.455624876381165,
+        "single_nm": 6.7797599117255105,
+        "start": 0.03155904014233289,
+        "table": 3
+      },
+      "count": 42,
+      "key": "4a6814d8d2d697d05bc7316b7eb1507c1428f3e4932732fdb91296acbbb5d554",
+      "motor": {
+        "cap": 141.95,
+        "design": "1fadce479089f3f7",
+        "id": "e8e02f5d8f044b5d23fe1b4de8a8ec04f7bbebb774a66ac45b4efc2ddb9bb658",
+        "kg": 6.903937368032328,
+        "maxrpm": 19890.0,
+        "mm": 133.05125833915642,
+        "parts": {
+          "copper": 0.2909656473889644,
+          "rotor_iron": 1.7914641040171317,
+          "stator_iron": 4.821507616626232
+        },
+        "phases": 3,
+        "resistance": 0.3007250001387542,
+        "rotor": 4,
+        "section": "6/4"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.0003,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 4,
+          "n_stator_poles": 6,
+          "rotor_fillet_radius": 0.0011055730043373784,
+          "rotor_outer_diameter": 0.05936517006485183,
+          "rotor_pole_arc": 0.7633278907761326,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.013926594049456969,
+          "schema_version": 1,
+          "shaft_diameter": 0.026318903700866446,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.13305125833915643,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.1108760486159637,
+          "stator_pole_arc": 0.5884245007184354,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.013409686297417834,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 14851.2
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 0.23192860395647585,
+      "currents": 9,
+      "hit": true,
+      "lower_m": 0.11257910694854403,
+      "ref": "b9c266f1b6ddb4f8",
+      "stage1": true,
+      "top_a": 199.75,
+      "validated_s": 0.2649827341083437
+    },
+    "point": {
+      "control": {
+        "cap_a": 113.56,
+        "continuous": true,
+        "em_nm": 9.544612580388165,
+        "loop_nm": 9.545003569317014,
+        "off": 296,
+        "off_deg": 74.0,
+        "on": 110,
+        "on_deg": 27.5,
+        "rms_a": 40.455624876381165,
+        "single_nm": 6.7797599117255105,
+        "start": 0.03155904014233289,
+        "table": 3
+      },
+      "data": {
+        "band": 840,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "4a6814d8d2d697d05bc7316b7eb1507c1428f3e4932732fdb91296acbbb5d554",
+        "change": 8.247253709555941e-05,
+        "control": {
+          "cap_a": 113.56,
+          "continuous": true,
+          "em_nm": 9.544612580388165,
+          "loop_nm": 9.545003569317014,
+          "off": 296,
+          "off_deg": 74.0,
+          "on": 110,
+          "on_deg": 27.5,
+          "rms_a": 40.455624876381165,
+          "single_nm": 6.7797599117255105,
+          "start": 0.03155904014233289,
+          "table": 3
+        },
+        "count": 42,
+        "cut_edge_rel": [
+          -0.0389156356784347,
+          0.3715283319174445
+        ],
+        "field_sha": "011f8eeccfb892a0cdbe9124089a55dd0e9108c742d10d9ce7a37ffa29622fe5",
+        "field_w": 14718.99901468311,
+        "gate": "miss",
+        "id": "e8e02f5d8f044b5d23fe1b4de8a8ec04f7bbebb774a66ac45b4efc2ddb9bb658",
+        "input_w": 16223.112703540726,
+        "iron_w": 127.1266059759155,
+        "kg": 6.903937368032328,
+        "map_w": 14843.915369525104,
+        "mechanical_w": 7.898688243643025,
+        "pass_seconds": [
+          42.777164647122845,
+          20.252130180131644,
+          17.56769194197841
+        ],
+        "passes": 3,
+        "regions_w": {
+          "rotor_pole": 11.980823578550233,
+          "rotor_yoke": 31.09625884453449,
+          "stator_pole": 25.945353999355298,
+          "stator_yoke": 58.10416955347547
+        },
+        "residual": 0.00045615806054466067,
+        "rotor_triangles": 27806,
+        "rpm": 14851.2,
+        "sampled": {
+          "current_ok": true,
+          "dc_w": 1500.9819494561898,
+          "device_a": 90.86219554762994,
+          "max_j_a_mm2": 18.84136461432763,
+          "peak_a": 65.83455111283116,
+          "rms_a": [
+            40.78990163510172,
+            40.787333329187234,
+            40.789562802522155
+          ]
+        },
+        "seconds_field": 87.9925257540308,
+        "seconds_loss": 19.684592253994197,
+        "settled": true,
+        "shaft_nm": 9.377470537871984,
+        "shaft_w": [
+          14583.973720463551,
+          14612.23325668227,
+          14611.508158494355
+        ],
+        "spread_w": 28.259536218718495,
+        "stator_triangles": 43366,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.0,
+          "current_ok": true,
+          "dc_w": 1504.2285902030544,
+          "decay_fraction": 0.48333333333333334,
+          "device_a": 90.97684319932483,
+          "loop_w": 14747.258550901828,
+          "max_applied_v": 295.00000000000495,
+          "max_j_a_mm2": 18.861722470997936,
+          "max_rail_error_v": 4.945377440890297e-12,
+          "modes_ok": true,
+          "peak_a": 65.94919876452606,
+          "periodic": true,
+          "rail_fraction": 1.0,
+          "rise_fraction": 0.5166666666666667,
+          "rms_a": [
+            40.8339746090121,
+            40.831224536243035,
+            40.83386749996575
+          ],
+          "valid": true
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.0,
+          "current_ok": true,
+          "dc_w": 1504.113688857617,
+          "decay_fraction": 0.48333333333333334,
+          "device_a": 90.974238352748,
+          "loop_w": 14746.533452713913,
+          "max_applied_v": 295.0000000000099,
+          "max_j_a_mm2": 18.861001443170593,
+          "max_rail_error_v": 9.890754881780595e-12,
+          "modes_ok": true,
+          "peak_a": 65.94659391794923,
+          "periodic": true,
+          "rail_fraction": 1.0,
+          "rise_fraction": 0.5166666666666667,
+          "rms_a": [
+            40.83241364701409,
+            40.8296649617917,
+            40.832309367073194
+          ],
+          "valid": true
+        },
+        "strength": 1.0,
+        "stretch": "miss",
+        "total_loss_w": 1639.1389830771755,
+        "valid": true,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 1476.5515564901823,
+        "device_a": 92.54709650823821,
+        "max_j_a_mm2": 18.68695800675339,
+        "peak_a": 67.51945207343944,
+        "rms_a": [
+          40.455624874172535,
+          40.45562487417253,
+          40.45562487417253
+        ]
+      },
+      "fast_em_w": 14843.915369525104,
+      "hashes": {
+        "bind.json": "5fcb4c4ae9ad8f2c7756b1f3668e6331a7ebb9773efeeda97bad3f60b7ef23e9",
+        "dense.npz": "e7cddaceb61bb38ad681abc0bc02d473c74522bb3685b8286c7056720b9302a8",
+        "field.json": "74d8f75ccd89be4a5545e3a343cb0304a7f0520c8fc1e7a0e4abadfa0309f410",
+        "field.npz": "011f8eeccfb892a0cdbe9124089a55dd0e9108c742d10d9ce7a37ffa29622fe5",
+        "loss.json": "364da8769d7e09cc0e0a2158efeab31df017a28b2b020d1679a867732ba6f852"
+      },
+      "key": "4a6814d8d2d697d05bc7316b7eb1507c1428f3e4932732fdb91296acbbb5d554",
+      "rpm": 14851.2,
+      "task": "r0",
+      "work": [
+        {
+          "closed_w": 14747.25855090183,
+          "dc_w": 1504.2285902030546,
+          "endpoint_w": 4.373514924293357e-07,
+          "max_rms_a": 40.8339746090121,
+          "max_voltage_v": 295.00000000000495,
+          "min_a": 2.0110141010376816,
+          "peak_a": 65.94919876452606,
+          "steps": 360,
+          "terminal_em_w": 14747.258551339179
+        },
+        {
+          "closed_w": 14746.533452713911,
+          "dc_w": 1504.113688857617,
+          "endpoint_w": -2.55672961136968e-06,
+          "max_rms_a": 40.83241364701409,
+          "max_voltage_v": 295.0000000000099,
+          "min_a": 2.01372147661181,
+          "peak_a": 65.94659391794923,
+          "steps": 720,
+          "terminal_em_w": 14746.533450157185
+        }
+      ]
+    }
+  },
+  "r1": {
+    "binding": {
+      "bus": 295,
+      "command": {
+        "cap_a": 108.528,
+        "continuous": true,
+        "em_nm": 16.44027719382071,
+        "loop_nm": 16.433058463627415,
+        "off": 296,
+        "off_deg": 74.0,
+        "on": 108,
+        "on_deg": 27.0,
+        "rms_a": 57.45911573556352,
+        "single_nm": 8.86641023984368,
+        "start": 0.06579632744711869,
+        "table": 3
+      },
+      "count": 57,
+      "key": "613aec474afd607c2f318e6a1a5b4c97d4c239444e0c11d0011ec3a0c8c8190c",
+      "motor": {
+        "cap": 135.66,
+        "design": "7dab092124273aec",
+        "id": "f15b7146e890a5f61935c1602d1ebec6d11dc282912c07ab40ea4006b6dad9ba",
+        "kg": 6.9999,
+        "maxrpm": 19890.0,
+        "mm": 115.79870248905631,
+        "parts": {
+          "copper": 0.5377474985921443,
+          "rotor_iron": 1.6376376560804304,
+          "stator_iron": 4.824514845327426
+        },
+        "phases": 3,
+        "resistance": 0.28827330010994495,
+        "rotor": 4,
+        "section": "6/4"
+      },
+      "ref": {
+        "machine": {
+          "air_gap": 0.00031625577859018976,
+          "coil_inner_clearance": 0.001,
+          "coil_polarity": "alternating",
+          "fill_factor": 0.5,
+          "lamination_thickness": 0.0001,
+          "materials": {
+            "coil": "aluminium_1350",
+            "rotor": "10JNEX900",
+            "shaft": "steel_1010",
+            "stator": "10JNEX900"
+          },
+          "max_speed_rpm": 19890.0,
+          "n_phases": 3,
+          "n_rotor_poles": 4,
+          "n_stator_poles": 6,
+          "rotor_fillet_radius": 0.000927037539885567,
+          "rotor_outer_diameter": 0.06797770564597577,
+          "rotor_pole_arc": 0.5524953568981776,
+          "rotor_pole_taper": 0.0,
+          "rotor_yoke_thickness": 0.011756772628953428,
+          "schema_version": 1,
+          "shaft_diameter": 0.02095835894113319,
+          "slot_liner_thickness": 0.0004,
+          "stack_length": 0.11579870248905631,
+          "stator_fillet_radius": 0.0,
+          "stator_outer_diameter": 0.1265023114360759,
+          "stator_pole_arc": 0.5932580656981767,
+          "stator_pole_taper": 0.0,
+          "stator_yoke_thickness": 0.011042958789634625,
+          "turns_per_pole": 20
+        },
+        "mesh": {
+          "airgap_circumferential_divisions": null,
+          "airgap_radial_layers": 4,
+          "band_min_angle_deg": 5.0,
+          "max_aspect_ratio": 12.0,
+          "min_angle_deg": 10.0,
+          "outer_air_thickness": 0.0,
+          "preset": "screening",
+          "refinement": {},
+          "region_sizes": {},
+          "scale": 1.0,
+          "skin_depth_layers": null
+        },
+        "schema_version": 1
+      },
+      "rpm": 14851.2
+    },
+    "map": {
+      "angles": 40,
+      "build_s": 0.23219293798319995,
+      "currents": 9,
+      "hit": true,
+      "lower_m": 0.049332604439971124,
+      "ref": "c32f153d22e5d124",
+      "stage1": true,
+      "top_a": 280.5,
+      "validated_s": 0.265307174064219
+    },
+    "point": {
+      "control": {
+        "cap_a": 108.528,
+        "continuous": true,
+        "em_nm": 16.44027719382071,
+        "loop_nm": 16.433058463627415,
+        "off": 296,
+        "off_deg": 74.0,
+        "on": 108,
+        "on_deg": 27.0,
+        "rms_a": 57.45911573556352,
+        "single_nm": 8.86641023984368,
+        "start": 0.06579632744711869,
+        "table": 3
+      },
+      "data": {
+        "band": 912,
+        "beyond_fit": true,
+        "bus": 295,
+        "cache": "613aec474afd607c2f318e6a1a5b4c97d4c239444e0c11d0011ec3a0c8c8190c",
+        "change": 5.038521832901449e-05,
+        "control": {
+          "cap_a": 108.528,
+          "continuous": true,
+          "em_nm": 16.44027719382071,
+          "loop_nm": 16.433058463627415,
+          "off": 296,
+          "off_deg": 74.0,
+          "on": 108,
+          "on_deg": 27.0,
+          "rms_a": 57.45911573556352,
+          "single_nm": 8.86641023984368,
+          "start": 0.06579632744711869,
+          "table": 3
+        },
+        "count": 57,
+        "cut_edge_rel": [
+          -0.03914306045714355,
+          0.4259656211820364
+        ],
+        "field_sha": "22428c0066d4d7e573fa7502f16cabc51c8ff988d70386405394326c60f744c1",
+        "field_w": 25339.426855525366,
+        "gate": "miss",
+        "id": "f15b7146e890a5f61935c1602d1ebec6d11dc282912c07ab40ea4006b6dad9ba",
+        "input_w": 28268.097767704166,
+        "iron_w": 120.46230013456228,
+        "kg": 6.9999,
+        "map_w": 25568.14970343025,
+        "mechanical_w": 10.626930171765213,
+        "pass_seconds": [
+          59.58739513088949,
+          29.797512019984424,
+          25.654905499191955,
+          22.65393641591072
+        ],
+        "passes": 4,
+        "regions_w": {
+          "rotor_pole": 27.360236979084462,
+          "rotor_yoke": 14.942139002699493,
+          "stator_pole": 26.660020585782313,
+          "stator_yoke": 51.49990356699602
+        },
+        "residual": 0.00023586274351783791,
+        "rotor_triangles": 30964,
+        "rpm": 14851.2,
+        "sampled": {
+          "current_ok": true,
+          "dc_w": 2929.0478687472996,
+          "device_a": 131.05175780644836,
+          "max_j_a_mm2": 19.360524197107804,
+          "peak_a": 102.89998123920569,
+          "rms_a": [
+            58.19583648624805,
+            58.19803395486572,
+            58.197048976032896
+          ]
+        },
+        "seconds_field": 240.83057908015326,
+        "seconds_loss": 22.66693585505709,
+        "settled": true,
+        "shaft_nm": 16.208918633577166,
+        "shaft_w": [
+          25208.33762521904,
+          25197.547800201723,
+          25196.281415285994
+        ],
+        "spread_w": 12.056209933045466,
+        "stator_triangles": 49527,
+        "steps360": {
+          "beyond": false,
+          "clamped_fraction": 0.0,
+          "current_ok": true,
+          "dc_w": 2928.8970755396863,
+          "decay_fraction": 0.4777777777777778,
+          "device_a": 131.0530441210657,
+          "loop_w": 25328.63703050805,
+          "max_applied_v": 295.000000000005,
+          "max_j_a_mm2": 19.359978308448717,
+          "max_rail_error_v": 5.002220859751105e-12,
+          "modes_ok": true,
+          "peak_a": 102.90126755382303,
+          "periodic": true,
+          "rail_fraction": 1.0,
+          "rise_fraction": 0.5222222222222223,
+          "rms_a": [
+            58.19477601856891,
+            58.196393005147954,
+            58.19525620073353
+          ],
+          "valid": true
+        },
+        "steps720": {
+          "beyond": false,
+          "clamped_fraction": 0.0,
+          "current_ok": true,
+          "dc_w": 2928.6709121788017,
+          "decay_fraction": 0.4777777777777778,
+          "device_a": 131.0506896672234,
+          "loop_w": 25327.37064559232,
+          "max_applied_v": 295.0000000000099,
+          "max_j_a_mm2": 19.35923214052911,
+          "max_rail_error_v": 9.890754881780595e-12,
+          "modes_ok": true,
+          "peak_a": 102.89891309998072,
+          "periodic": true,
+          "rail_fraction": 1.0,
+          "rise_fraction": 0.5222222222222223,
+          "rms_a": [
+            58.19252457572005,
+            58.194150012888066,
+            58.19300990466981
+          ],
+          "valid": true
+        },
+        "strength": 1.0,
+        "stretch": "miss",
+        "total_loss_w": 3059.760142485129,
+        "valid": true,
+        "warnings": [
+          "some iron has a peak flux density above the range of the loss data: its loss is extrapolated, and the iron uncertainty only adds the share of the loss from that iron times the fit error; it does not bound the error of the loss above the range (1.3 T for the library data)"
+        ]
+      },
+      "fast": {
+        "current_ok": true,
+        "dc_w": 2855.246124924788,
+        "device_a": 126.9289799463862,
+        "max_j_a_mm2": 19.11471101023767,
+        "peak_a": 98.77720337914353,
+        "rms_a": [
+          57.459115728769405,
+          57.45911572876939,
+          57.45911572876941
+        ]
+      },
+      "fast_em_w": 25568.14970343025,
+      "hashes": {
+        "bind.json": "5a9c450226c8c50d2633bda84cf72164c7399a326c5f3cb6cc575a0d4c7dd658",
+        "dense.npz": "ac9c048ffbfd14ac67eb11efd8adaeda7c0088f16402e49be8dd16498c5b6f68",
+        "field.json": "1d16f936ad272e1e3e716ca6a02859f2ea922ed8d6eb5a830e5fe0b3546a3a75",
+        "field.npz": "22428c0066d4d7e573fa7502f16cabc51c8ff988d70386405394326c60f744c1",
+        "loss.json": "e2f10d6993624333c7211db9a020c3667595d4d26dc3c6e7a6b67e7a93e48401"
+      },
+      "key": "613aec474afd607c2f318e6a1a5b4c97d4c239444e0c11d0011ec3a0c8c8190c",
+      "rpm": 14851.2,
+      "task": "r1",
+      "work": [
+        {
+          "closed_w": 25328.637030508045,
+          "dc_w": 2928.8970755396876,
+          "endpoint_w": 4.310382500692131e-05,
+          "max_rms_a": 58.196393005147954,
+          "max_voltage_v": 295.000000000005,
+          "min_a": 4.522148071511871,
+          "peak_a": 102.90126755382303,
+          "steps": 360,
+          "terminal_em_w": 25328.637073611873
+        },
+        {
+          "closed_w": 25327.370645592324,
+          "dc_w": 2928.6709121788026,
+          "endpoint_w": -3.278252640062706e-05,
+          "max_rms_a": 58.194150012888066,
+          "max_voltage_v": 295.0000000000099,
+          "min_a": 4.526529941099153,
+          "peak_a": 102.89891309998072,
+          "steps": 720,
+          "terminal_em_w": 25327.3706128098
+        }
+      ]
+    }
+  }
+}

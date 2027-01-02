@@ -143,6 +143,10 @@ def main(task, cap):
             from .r2.cost import preflight
 
             preflight(a, task, cap)
+        if task == "r2.field":
+            from .r2.limits import validate_task
+
+            validate_task(a["receipts"], os.environ["R2_CASE"], cap)
         path = CACHE / f"batch-{len(a['receipts']):03}-{task}"
         path.mkdir()
         inputs = [
@@ -161,6 +165,8 @@ def main(task, cap):
             "status": "reserved",
             "inputs": {str(p.relative_to(ROOT)): sha(p) for p in inputs},
         }
+        if task == "r2.field":
+            record["experiment"] = os.environ["R2_CASE"]
         a["receipts"].append(record)
         a["spent"] += cap
         write(ledger, a)
