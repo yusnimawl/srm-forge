@@ -90,7 +90,19 @@ def locks(stack):
 def main(task, cap):
     require(
         task
-        in {"identity", "transport", "audit", "profile", "sample", "pairs", "reduce"}
+        in {
+            "identity",
+            "transport",
+            "audit",
+            "profile",
+            "sample",
+            "pairs",
+            "reduce",
+            "r2.register",
+            "r2.select",
+            "r2.field",
+            "r2.report",
+        }
         and "pytest" not in sys.modules
         and "PYTEST_CURRENT_TEST" not in os.environ,
         "task",
@@ -127,10 +139,17 @@ def main(task, cap):
             "unreconciled ledger",
         )
         capacity(a["spent"], cap)
+        if task.startswith("r2."):
+            from .r2.cost import preflight
+
+            preflight(a, task, cap)
         path = CACHE / f"batch-{len(a['receipts']):03}-{task}"
         path.mkdir()
         inputs = [
             *Path(__file__).parent.glob("*.py"),
+            *Path(__file__).parent.glob("r2/*.py"),
+            *(OUT / "r2").glob("*.json"),
+            *(OUT / "r2").glob("*.md"),
             *OUT.glob("*.json"),
             *OUT.glob("*.csv"),
         ]

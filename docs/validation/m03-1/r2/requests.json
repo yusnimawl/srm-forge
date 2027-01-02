@@ -1,0 +1,1458 @@
+[
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.0011055730043373784,
+        "rotor_outer_diameter": 0.05936517006485183,
+        "rotor_pole_arc": 0.7633278907761326,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.013926594049456969,
+        "schema_version": 1,
+        "shaft_diameter": 0.026318903700866446,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.13305125833915643,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.1108760486159637,
+        "stator_pole_arc": 0.5884245007184354,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.013409686297417834,
+        "turns_per_pole": 47
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "6/4",
+    "id": "4a6a912e1a4b",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 13.38, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 13.378862143380836
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 39 767 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 39767.06716516505
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "9d9b57ed723fbc57240e284d84def44c5c0716a58248ddc139dbe28e1d8ca752",
+    "slot": 0,
+    "stations": 42,
+    "terminal": "deferred",
+    "variant": "e8e02f5d8f044b5d23fe1b4de8a8ec04f7bbebb774a66ac45b4efc2ddb9bb658",
+    "winding": {
+      "copper_area": 1.0824561402543968e-06,
+      "copper_mass": 0.2909656473889644,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.3007250001387542,
+      "strands": 1,
+      "turns": 47,
+      "wire": null
+    }
+  },
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.0012151141759220983,
+        "rotor_outer_diameter": 0.05825022068137062,
+        "rotor_pole_arc": 0.8607354054374857,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.01370136118629819,
+        "schema_version": 1,
+        "shaft_diameter": 0.023256695989686584,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.12641073464127242,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.10534227886772703,
+        "stator_pole_arc": 0.6843180747423291,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.011465119888833608,
+        "turns_per_pole": 39
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "6/4",
+    "id": "261dabd49912",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 12.96, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 12.958110856910414
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 35 485 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 35485.12089875227
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "375309939009ac628ed707c51ecbec9ceb8ef4e8fc45aff0f294f880a157e7b6",
+    "slot": 0,
+    "stations": 42,
+    "terminal": "deferred",
+    "variant": "5cf21848cc2be796c33f9070722eee36b36d0fc19cfb589ca0866ddfe48c2113",
+    "winding": {
+      "copper_area": 1.0671603776635195e-06,
+      "copper_mass": 0.23079590722533178,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.24542406885999626,
+      "strands": 1,
+      "turns": 39,
+      "wire": null
+    }
+  },
+  {
+    "class": "near",
+    "design": {
+      "machine": {
+        "air_gap": 0.00031625577859018976,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.000927037539885567,
+        "rotor_outer_diameter": 0.06797770564597577,
+        "rotor_pole_arc": 0.5524953568981776,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.011756772628953428,
+        "schema_version": 1,
+        "shaft_diameter": 0.02095835894113319,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.11579870248905631,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.1265023114360759,
+        "stator_pole_arc": 0.5932580656981767,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.011042958789634625,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "6/4",
+    "id": "62d854a7e1d0",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 6.85, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 6.848381066751022
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 30 247 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 30247.28732804797
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "c28802e2c57ff11378e394a9686bcb80dd8984e20509e3602feb82648a7037c1",
+    "slot": 1,
+    "stations": 57,
+    "terminal": "screen reject",
+    "variant": "f15b7146e890a5f61935c1602d1ebec6d11dc282912c07ab40ea4006b6dad9ba",
+    "winding": {
+      "copper_area": 1.503007701711912e-06,
+      "copper_mass": 0.5377474985921443,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.28827330010994495,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "near",
+    "design": {
+      "machine": {
+        "air_gap": 0.00034197924750993135,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.0009948292708228776,
+        "rotor_outer_diameter": 0.06988961192420358,
+        "rotor_pole_arc": 0.5773574586135977,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.015521503678403152,
+        "schema_version": 1,
+        "shaft_diameter": 0.018415141730329244,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.09270081031976918,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.13679169900397253,
+        "stator_pole_arc": 0.5820381246192141,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.014803682301967307,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "6/4",
+    "id": "98ef20491b46",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 7.88, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 7.876239086327462
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 30 049 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 30048.54935843791
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "4b1cf2c66434a2eb51ca94f3a359aba7326734fd40cadca7648821f47d8a88ba",
+    "slot": 1,
+    "stations": 54,
+    "terminal": "screen reject",
+    "variant": "9188954548c4900d18f58eecd3e270629b1f79b00a39214f77cfa55231d17270",
+    "winding": {
+      "copper_area": 1.6064810436273873e-06,
+      "copper_mass": 0.49920418138664807,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.23424775472087306,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 8,
+        "n_stator_poles": 12,
+        "rotor_fillet_radius": 0.0004606620815442678,
+        "rotor_outer_diameter": 0.06827144423073969,
+        "rotor_pole_arc": 0.27072630389246133,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.007603512319959664,
+        "schema_version": 1,
+        "shaft_diameter": 0.029571320903555052,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.1357200025272964,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.11310000210608034,
+        "stator_pole_arc": 0.3265442720392653,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.006703910693010178,
+        "turns_per_pole": 63
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "12/8",
+    "id": "d85ec4b3f3db",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 4.72, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 4.724791463686671
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2652 Hz at top speed",
+        "status": "pass",
+        "value": 2652.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 54 381 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 54381.44637566312
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "9dc5b79e01c30856b4fb9a48d820490b8b6068f9fc2dfdd5cd80d7365d16b55f",
+    "slot": 2,
+    "stations": 60,
+    "terminal": "deferred",
+    "variant": "44baf586d5feabd908653dddf73df4b16ea65a367eca1fe73a2d32b8598d0966",
+    "winding": {
+      "copper_area": 5.37621903753261e-07,
+      "copper_mass": 0.3556039511550497,
+      "current": 170.0,
+      "paths": 4,
+      "resistance": 0.37247841507953444,
+      "strands": 1,
+      "turns": 63,
+      "wire": null
+    }
+  },
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 8,
+        "n_stator_poles": 12,
+        "rotor_fillet_radius": 0.0006077095766675513,
+        "rotor_outer_diameter": 0.0691756828086666,
+        "rotor_pole_arc": 0.35323427583529593,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.011730233012500054,
+        "schema_version": 1,
+        "shaft_diameter": 0.028658805673619454,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.1321898370170333,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.11015819751419441,
+        "stator_pole_arc": 0.304385375219442,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.005449965445583256,
+        "turns_per_pole": 64
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "12/8",
+    "id": "ace76237c554",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 5.98, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 5.977973649421574
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2652 Hz at top speed",
+        "status": "pass",
+        "value": 2652.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 47 673 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 47673.23849341193
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "7137b784e2927001d22b703966afa3f73f881905acb8e17cde32ae57d9e21b96",
+    "slot": 2,
+    "stations": 42,
+    "terminal": "deferred",
+    "variant": "b068e0cf82f3495be7908830faf1b085b68ffa79e4afc8d8b6399dd7ca7bef58",
+    "winding": {
+      "copper_area": 5.392847972660155e-07,
+      "copper_mass": 0.3534859066983719,
+      "current": 170.0,
+      "paths": 4,
+      "resistance": 0.3679799788638978,
+      "strands": 1,
+      "turns": 64,
+      "wire": null
+    }
+  },
+  {
+    "class": "deep",
+    "design": {
+      "machine": {
+        "air_gap": 0.00036696227356366567,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 8,
+        "n_stator_poles": 12,
+        "rotor_fillet_radius": 0.000606960502027569,
+        "rotor_outer_diameter": 0.08627817850688943,
+        "rotor_pole_arc": 0.2823337890618813,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.007712724656488768,
+        "schema_version": 1,
+        "shaft_diameter": 0.031715305356787134,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.08739140755050524,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.14678490942546626,
+        "stator_pole_arc": 0.4046161911385269,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.009588315966426942,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "12/8",
+    "id": "00dad0f2705f",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 2.46, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 2.4597675082247648
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2652 Hz at top speed",
+        "status": "pass",
+        "value": 2652.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 101 453 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 101452.78425067064
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "6900907c726a93c6f7da4143123f6518ca0ea5c783955c4e067c1265c4dc2e2f",
+    "slot": 3,
+    "stations": 42,
+    "terminal": "screen reject",
+    "variant": "89f7f269cd11ff132c3f08a2269bbc51e83521cc08498fa8108b6222cc78d990",
+    "winding": {
+      "copper_area": 6.736254026249241e-07,
+      "copper_mass": 0.3552930937936051,
+      "current": 170.0,
+      "paths": 4,
+      "resistance": 0.23704909140730127,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "deep",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003193116483013676,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 8,
+        "n_stator_poles": 12,
+        "rotor_fillet_radius": 0.0007613180149283623,
+        "rotor_outer_diameter": 0.0755240936609533,
+        "rotor_pole_arc": 0.4060013811597311,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.012474936259004706,
+        "schema_version": 1,
+        "shaft_diameter": 0.03137093551465809,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.11389422065620176,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.12772465932054702,
+        "stator_pole_arc": 0.34875898597520244,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.007152526365304383,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "12/8",
+    "id": "29f4d62f9912",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 4.73, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 4.728874072431888
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2652 Hz at top speed",
+        "status": "pass",
+        "value": 2652.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 65 112 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 65112.18147047242
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "ee00a5b396f8566fe3cce0ba209fbbf28f007b70137576185a09ec0fce1392d9",
+    "slot": 3,
+    "stations": 42,
+    "terminal": "screen reject",
+    "variant": "e1679995ca6fca690fc4bc7e03c6950546e16f66d7de94f3a5d9e55df059cd10",
+    "winding": {
+      "copper_area": 6.788437675862845e-07,
+      "copper_mass": 0.4178482408181801,
+      "current": 170.0,
+      "paths": 4,
+      "resistance": 0.2745158023905587,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.00030896093655812396,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 4,
+        "n_rotor_poles": 6,
+        "n_stator_poles": 8,
+        "rotor_fillet_radius": 0.0007906461157083713,
+        "rotor_outer_diameter": 0.07318809585412218,
+        "rotor_pole_arc": 0.43555195118388706,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.01070891437510778,
+        "schema_version": 1,
+        "shaft_diameter": 0.020533335353506307,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.12190726397532196,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.12358437462324959,
+        "stator_pole_arc": 0.4060544026361339,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.010140638238683997,
+        "turns_per_pole": 58
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "8/6",
+    "id": "f009817e7f28",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 4.90, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 4.901975000464523
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1989 Hz at top speed",
+        "status": "pass",
+        "value": 1989.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 25 857 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 25857.03318419239
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "2b6bfc7c1393b447c9c0668d87b2bdb1b91bb6ff0338cd9d2003385607e0a22a",
+    "slot": 4,
+    "stations": 56,
+    "terminal": "budget cut",
+    "variant": "1cf8ba2afc9cab692fd5940fb36d41c183dc443505d879a092bfd9ff9be2a06e",
+    "winding": {
+      "copper_area": 1.075558449886932e-06,
+      "copper_mass": 0.4341156937718362,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.3408373261480272,
+      "strands": 1,
+      "turns": 58,
+      "wire": null
+    }
+  },
+  {
+    "class": "survivor",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 4,
+        "n_rotor_poles": 6,
+        "n_stator_poles": 8,
+        "rotor_fillet_radius": 0.0004411543589554017,
+        "rotor_outer_diameter": 0.05810910394342255,
+        "rotor_pole_arc": 0.3048522500844423,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.008697741469095568,
+        "schema_version": 1,
+        "shaft_diameter": 0.02256185386138502,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.1315572548037125,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.10963104566976042,
+        "stator_pole_arc": 0.3981090356668495,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.009313564637161306,
+        "turns_per_pole": 57
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "8/6",
+    "id": "912452ad77f4",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 8.45, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 8.452390373434751
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1989 Hz at top speed",
+        "status": "pass",
+        "value": 1989.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 36 831 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 36831.48946388627
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "6117672b3c6fce541074913d83a20a5505fce7daf3e0193af2cabede2c2d2a3a",
+    "slot": 4,
+    "stations": 68,
+    "terminal": "budget cut",
+    "variant": "0c304a69c28432ee8cda1ab6c8016d23fc4f9183823bb39b9f953c79e8c0ede8",
+    "winding": {
+      "copper_area": 1.0728603203260833e-06,
+      "copper_mass": 0.4331111090005474,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.34176111912505297,
+      "strands": 1,
+      "turns": 57,
+      "wire": null
+    }
+  },
+  {
+    "class": "deep",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003434398298774968,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.0009978062100948748,
+        "rotor_outer_diameter": 0.06872099001909739,
+        "rotor_pole_arc": 0.5892759251015436,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.013614156721426948,
+        "schema_version": 1,
+        "shaft_diameter": 0.027896747219143002,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.08772907233966541,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.13737593195099873,
+        "stator_pole_arc": 0.8155133166864408,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.014425517738273929,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "6/4",
+    "id": "a9837909ed9d",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 7.37, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 7.367429988043016
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 78 823 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 78823.2722786324
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "1e13a15cf435ebcb6e3c6925a551a5f5df808267b40dba652aaaaa185ce1707b",
+    "slot": 5,
+    "stations": 54,
+    "terminal": "screen reject",
+    "variant": "6c53b0098ef4616d52c0b6db4b2d225e6d3183986946b022c9bedfc2974cb8af",
+    "winding": {
+      "copper_area": 1.228377709910568e-06,
+      "copper_mass": 0.3837550432148696,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.307991460051249,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "deep",
+    "design": {
+      "machine": {
+        "air_gap": 0.00034010488105064486,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 4,
+        "n_stator_poles": 6,
+        "rotor_fillet_radius": 0.0011366764324220716,
+        "rotor_outer_diameter": 0.07568208794066077,
+        "rotor_pole_arc": 0.6101860183848479,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.01257978252922044,
+        "schema_version": 1,
+        "shaft_diameter": 0.025699752332993292,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.0977630574116167,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.13604195242025793,
+        "stator_pole_arc": 0.560215562259248,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.013044637280844424,
+        "turns_per_pole": 66
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 1,
+    "family": "6/4",
+    "id": "edf748381305",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 5.24, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 5.238747646066856
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1326 Hz at top speed",
+        "status": "pass",
+        "value": 1326.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 49 849 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 49849.21179483875
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "53c27022d7bd8306927b9c0e3c49452a6ed654e666ce82844fa0b4b595b485a5",
+    "slot": 5,
+    "stations": 48,
+    "terminal": "screen reject",
+    "variant": "9ed631b5cc981c81aea3bfc6d34e8e515fcffd2c7936fe99ec35b77796f66af2",
+    "winding": {
+      "copper_area": 1.5433727311906508e-06,
+      "copper_mass": 0.5043682711275562,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.25642156451964737,
+      "strands": 1,
+      "turns": 66,
+      "wire": null
+    }
+  },
+  {
+    "class": "near",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003864467195142035,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 4,
+        "n_rotor_poles": 6,
+        "n_stator_poles": 8,
+        "rotor_fillet_radius": 0.0007511963307972794,
+        "rotor_outer_diameter": 0.08226442672976117,
+        "rotor_pole_arc": 0.36732092383884607,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.009389299619646012,
+        "schema_version": 1,
+        "shaft_diameter": 0.021149035828154295,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.09270443329470535,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.1545786878056814,
+        "stator_pole_arc": 0.32069294586117625,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.007621215067049947,
+        "turns_per_pole": 59
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "8/6",
+    "id": "68d44fc7d26e",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 3.44, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 3.443809312466207
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 1989 Hz at top speed",
+        "status": "pass",
+        "value": 1989.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 35 299 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 35298.99725500086
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "8785edfe1ce06c1c198a2ec085c1e4996b537a683b0e18c11c6dd9de632c18d0",
+    "slot": 6,
+    "stations": 76,
+    "terminal": "screen reject",
+    "variant": "bfb25febbc49a696d408990c9ca88ba9459a99b5e7b4ec3507fc546990386427",
+    "winding": {
+      "copper_area": 3.310268413606589e-06,
+      "copper_mass": 1.1606442557424803,
+      "current": 170.0,
+      "paths": 2,
+      "resistance": 0.0962016238079377,
+      "strands": 1,
+      "turns": 59,
+      "wire": null
+    }
+  },
+  {
+    "class": "near",
+    "design": {
+      "machine": {
+        "air_gap": 0.0003,
+        "coil_inner_clearance": 0.001,
+        "coil_polarity": "alternating",
+        "fill_factor": 0.5,
+        "lamination_thickness": 0.0001,
+        "materials": {
+          "coil": "aluminium_1350",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "max_speed_rpm": 19890.0,
+        "n_phases": 3,
+        "n_rotor_poles": 8,
+        "n_stator_poles": 12,
+        "rotor_fillet_radius": 0.0005613761802348438,
+        "rotor_outer_diameter": 0.07286719616992426,
+        "rotor_pole_arc": 0.30939658929780706,
+        "rotor_pole_taper": 0.0,
+        "rotor_yoke_thickness": 0.010932131068160466,
+        "schema_version": 1,
+        "shaft_diameter": 0.03194048177929394,
+        "slot_liner_thickness": 0.0004,
+        "stack_length": 0.13087786874698124,
+        "stator_fillet_radius": 0.0,
+        "stator_outer_diameter": 0.11787764558482935,
+        "stator_pole_arc": 0.3933197063239339,
+        "stator_pole_taper": 0.0,
+        "stator_yoke_thickness": 0.008897546998143819,
+        "turns_per_pole": 40
+      },
+      "mesh": {
+        "airgap_circumferential_divisions": null,
+        "airgap_radial_layers": 4,
+        "band_min_angle_deg": 5.0,
+        "max_aspect_ratio": 12.0,
+        "min_angle_deg": 10.0,
+        "outer_air_thickness": 0.0,
+        "preset": "screening",
+        "refinement": {},
+        "region_sizes": {},
+        "scale": 1.0,
+        "skin_depth_layers": null
+      },
+      "schema_version": 1
+    },
+    "eligibility": "targeted",
+    "fallback": 0,
+    "family": "12/8",
+    "id": "391c478aad1d",
+    "limits": [
+      {
+        "caveat": "",
+        "limit": 1.5,
+        "name": "rotor_stress",
+        "note": "rotor safety factor 5.03, at least 1.5, at 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 5.034079875653363
+      },
+      {
+        "caveat": "",
+        "limit": 2780.0,
+        "name": "iron_frequency",
+        "note": "stator electrical frequency 2652 Hz at top speed",
+        "status": "pass",
+        "value": 2652.0
+      },
+      {
+        "caveat": "bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "limit": 25857.0,
+        "name": "bending",
+        "note": "first bending speed 60 671 r/min against 25 857 r/min (1.3 x top speed); bearing span is estimated: stack plus both end windings plus 30 mm (15 mm per end, half a bearing width plus a wall); this may be short for a double-bearing set at each end (half width 9 to 13 mm); the end-cap drawing sets span_m",
+        "status": "pass",
+        "value": 60671.118875575565
+      },
+      {
+        "caveat": "",
+        "limit": 34830.0,
+        "name": "bearing_speed",
+        "note": "SKF 7005 CD/HCP4A on grease: catalogue 43 000 r/min x set factor 0.81 (preload A) = 34 830 r/min, against 23 868 r/min (1.2 x top speed)",
+        "status": "pass",
+        "value": 23868.0
+      }
+    ],
+    "parent": "c6a28b33d5c98b66ebfefe8f27f1d7251217404fd260f585c6d175d80a5ffeca",
+    "slot": 7,
+    "stations": 66,
+    "terminal": "screen reject",
+    "variant": "1969f100af8381609db26f9510449c35cb2ef6fb4a647656fd443a2a72c72799",
+    "winding": {
+      "copper_area": 5.330554437308057e-07,
+      "copper_mass": 0.22130706092122315,
+      "current": 170.0,
+      "paths": 4,
+      "resistance": 0.2357973643933646,
+      "strands": 1,
+      "turns": 40,
+      "wire": null
+    }
+  }
+]

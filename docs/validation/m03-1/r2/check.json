@@ -1,0 +1,22 @@
+{
+  "allowance": 0.12,
+  "audit_sha": "0a5803267cc355358bb4b511debb2165c6ae9d7cd4613c5bd46655cfbf1cdcf7",
+  "calibration_sha": "ceb990a18080778cd94dfca5066f7f435e664908ca3268ac3709d33d169af9b3",
+  "excluded": {
+    "16/12": "stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",
+    "24/16": "stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)"
+  },
+  "factor": 1.2320000000000002,
+  "floor": 0.1,
+  "iron_rejected": 131,
+  "lower_checks": 33,
+  "margin": 1.05,
+  "overlap": {
+    "12/8": 49,
+    "6/4": 26,
+    "8/6": 40
+  },
+  "override": null,
+  "revision": "b1e1b7bdc42a26194123d75b474d1b248510395e",
+  "target_nm": 53.23408775272807
+}

@@ -19,7 +19,7 @@ M03A audits screening decisions. M03B builds paired evidence. M03C measures miss
 M03D promotes uncertain candidates. M03E compares sequential and joint search. M03F reviews all six reliability checks.
 M04 stays blocked until all six checks pass and the reviewer records PASS.
 
-[M03.1](validation/m03-1/README.md) awaits owner review on draft #81. M03A reconciled all 600 records. M03B is partial with 21 numerically valid pairs in two families.
+The owner accepted [M03A as an audit and M03B as partial](validation/m03-1/README.md) at b1e1b7b. Only the [M03B follow-up](validation/m03-1/r2/PLAN.md) is active on draft #81. M03A reconciled all 600 records. M03B is partial with 21 numerically valid pairs in two families.
 Preserve the 300 blind audit designs. No screening change or physical acceptance. M03C needs a new owner decision.
 
 ## Compare shapes at equal torque
