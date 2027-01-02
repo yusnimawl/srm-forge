@@ -149,7 +149,12 @@ def run(path):
         "registration",
     )
     task = read(path / "reservation.json")["experiment"]
-    os.environ["OUT"] = str(WORK)
+    if task.startswith("f"):
+        from ..profile import verify
+
+        archive = verify()
+    else:
+        os.environ["OUT"] = str(WORK)
     from examples.capability import coupled as solver
 
     from .solve import identify, resume, solve
@@ -157,32 +162,39 @@ def run(path):
     cancel = solver.monitor()
     require(not cancel(), "resource")
     if task.startswith("f"):
-        raise RuntimeError("Field cut preflight pending")
-    slot = int(task[1:])
-    item = next(
-        x
-        for x in read(DEST / "requests.json")
-        if x["slot"] == slot and x["fallback"] == 0
-    )
-    rpm = 6630.0 if task[0] == "d" else NOMINAL
-    count = item["stations"]
-    base, motor, stats = development(item, cancel)
-    write(path / "map.json", stats)
-    grid = solver.tables(base, motor, (360, 80), [1.0, 0.95, 0.90, 0.80])
-    screens = [
-        screen(base, motor, solver, b, v, grid)
-        for b, v in [
-            (295, 6630.0),
-            (295, NOMINAL),
-            (295, DOG),
-            (300, 6630.0),
-            (355, 6630.0),
+        from .band import prepare
+
+        model, motor, control, ref, count, stats = prepare(task, archive)
+        rpm = NOMINAL
+        write(path / "band.json", stats)
+    else:
+        slot = int(task[1:])
+        item = next(
+            x
+            for x in read(DEST / "requests.json")
+            if x["slot"] == slot and x["fallback"] == 0
+        )
+        rpm = 6630.0 if task[0] == "d" else NOMINAL
+        count = item["stations"]
+        base, motor, stats = development(item, cancel)
+        write(path / "map.json", stats)
+        grid = solver.tables(base, motor, (360, 80), [1.0, 0.95, 0.90, 0.80])
+        screens = [
+            screen(base, motor, solver, b, v, grid)
+            for b, v in [
+                (295, 6630.0),
+                (295, NOMINAL),
+                (295, DOG),
+                (300, 6630.0),
+                (355, 6630.0),
+            ]
         ]
-    ]
-    write(path / "screens.json", screens)
-    control = next(x["command"] for x in screens if x["bus"] == 295 and x["rpm"] == rpm)
-    model = solver.at_point(base, motor, 295, rpm)
-    ref = model.ref
+        write(path / "screens.json", screens)
+        control = next(
+            x["command"] for x in screens if x["bus"] == 295 and x["rpm"] == rpm
+        )
+        model = solver.at_point(base, motor, 295, rpm)
+        ref = model.ref
     key = identify(motor, ref, control, count, 295, rpm)
     folder = WORK / key
     folder.mkdir(exist_ok=True)
@@ -222,9 +234,18 @@ def run(path):
                 close(flow["closed_w"], r[f"steps{n}"]["loop_w"], "energy")
                 close(flow["dc_w"], r[f"steps{n}"]["dc_w"], "copper")
                 out["work"].append(flow)
+    if task.startswith("f") and r["settled"]:
+        close(out["fast_em_w"], stats["map_w"], "phase map shift")
+        out["vs_archive_w"] = r["shaft_w"][0] - stats["baseline_w"]
     out["hashes"] = {f.name: sha(f) for f in folder.iterdir() if f.is_file()}
     write(path / "point.json", out)
-    print(task, r["gate"], r.get("shaft_w"), stats, flush=True)
+    print(
+        task,
+        r["gate"],
+        r.get("shaft_w"),
+        {k: v for k, v in stats.items() if k != "old_ref"},
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

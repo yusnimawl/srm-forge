@@ -55,7 +55,10 @@ def export():
                     "peak_kib",
                 )
             }
-            | {"read_pauses": r.get("read_pauses", 0)}
+            | {
+                "read_pauses": r.get("read_pauses", 0),
+                "experiment": r.get("experiment", ""),
+            }
             for r in rows
         ],
     )

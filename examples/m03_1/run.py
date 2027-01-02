@@ -102,6 +102,7 @@ def main(task, cap):
             "r2.select",
             "r2.field",
             "r2.report",
+            "r2.validate",
         }
         and "pytest" not in sys.modules
         and "PYTEST_CURRENT_TEST" not in os.environ,

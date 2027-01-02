@@ -116,3 +116,64 @@ def test_diagnostics_are_not_production_ids():
     rows = table(DEST / "development/diagnostics.csv")
     assert len(rows) == 120 and not any(r["production_id"] for r in rows)
     assert all(r["identity"] == "unresolved" for r in rows)
+
+
+def test_field_cut_nesting_and_unchanged_motor():
+    from examples.m03_1.common import digest
+    from examples.m03_1.r2.band import refinement
+    from srmcore.model.design import Design
+
+    data = read(DEST / "resolution/sources.json")
+    rows = table(DEST / "resolution/sensitivity.csv")
+    assert [(r["band"], r["stations"]) for r in rows] == [
+        ("1560", "52"),
+        ("3120", "52"),
+        ("3120", "104"),
+    ]
+    assert len({r["key"] for r in rows}) == 3
+    assert len({r["command"] for r in rows}) == 1
+    for r in rows[1:]:
+        a = data["f" + r["stations"]]
+        old = Design.model_validate(a["preflight"]["old_ref"])
+        target = refinement(old, int(r["stations"]))
+        assert target.model_dump(mode="json") == a["identity"]["ref"]
+        assert digest(a["identity"]["command"]) == r["command"]
+        assert r["key"] == a["identity"]["key"]
+        assert a["evidence"]["data"]["valid"] and float(r["spread_w"]) < 50
+        assert float(r["change_w"]) == pytest.approx(
+            float(r["shaft_w"]) - float(rows[rows.index(r) - 1]["shaft_w"])
+        )
+        with pytest.raises(ValueError, match="uniform stations"):
+            refinement(old, 103)
+
+
+def test_shared_ledger_excludes_double_charges():
+    rows = table(DEST / "cost.csv")
+    assert all(
+        a["label"] == b["label"] and float(a["seconds"]) == float(b["seconds"])
+        for a, b in zip(rows[:25], table(DEST.parent / "cost.csv"), strict=True)
+    )
+    total = field = 0.0
+    for r in rows:
+        assert total == pytest.approx(float(r["base"]), abs=1e-6)
+        if r["task"] in ("r2.field", "pairs"):
+            assert float(r["cap"]) <= 2200 and field + float(r["cap"]) <= 14000
+            assert total + float(r["cap"]) <= 18600
+            field += float(r["seconds"])
+        total += float(r["seconds"])
+    assert total <= 21600 and field <= 14000
+
+
+def test_development_cache_and_wire_provenance():
+    links = table(DEST / "resolution/verification.csv")
+    raw = read(DEST / "development/provenance.json")
+    assert len(links) == len(raw) == 10
+    for link in links:
+        x = raw[link["task"]]
+        assert link["case"] == x["point"]["key"] == x["binding"]["key"]
+        assert link["variant"] == x["binding"]["motor"]["id"]
+        assert (link["map"] == link["field_ref"]) == (
+            float(link["mm_roundtrip_delta_m"]) == 0
+        )
+        if link["valid"] == "True":
+            assert link["map"] == link["field_ref"]

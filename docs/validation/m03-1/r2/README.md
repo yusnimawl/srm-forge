@@ -1,6 +1,6 @@
 # M03B follow-up · Short stacks can change the screening decision
 
-**The mass concern reproduces. No new variant demonstrates 30 kW.** Five shortened children passed the replayed pre-map checks.
+**The mass concern reproduces. No new shortened variant demonstrates 30 kW.** Five shortened children passed the replayed pre-map checks.
 Two independent 6/4 parents yielded usable map–field comparisons at 14,851.2 rpm. No base-speed pair passed all checks.
 [Registration](PLAN.md) · [Decision intervals](intervals.csv) · [Points](development/points.csv) · [Cumulative receipts](cost.csv)
 
@@ -71,3 +71,49 @@ nice -n 12 taskset -c 8-15 python -m examples.m03_1.run r2.report 140
 python -m examples.m03_1.r2.cost
 python -m pytest -q tests/app/test_m03_extension.py
 ```
+
+## 3 · Field cut resolution
+
+**Field cut keeps its modeled lead in this check.** At 295 V and 14,851.2 rpm the frozen 18.8333–51.8333° command with a 117.98 A cap stays unchanged.
+The phase map stays at 33,059.75 W electromagnetic. Only the all-phase field mesh changes first. Then only the station count changes.
+[Power and sensitivity](resolution/sensitivity.csv) · [Point identities](resolution/sources.json) · [Independent checks](resolution/work.csv)
+
+| Band divisions | Stations | Increments | Shaft W | Change W | Work spread W |
+|---:|---:|---:|---:|---:|---:|
+|1,560|52|5|31,459.12|—|18.92|
+|3,120|52|10|31,468.70|+9.57|28.38|
+|3,120|104|5|31,457.76|−10.94|3.31|
+
+The original 1,560/104 failure remains. Gmsh remeshed adjacent regions. Stator triangles rose from 136,750 to 138,310 and rotor triangles from 71,318 to 72,872.
+The first change includes adjacent spatial effects. The two refined grids share those counts and mesh inputs. No global spatial convergence claim follows.
+Both new solves settled at full strength in four passes. Terminal reconstruction, current, voltage modes and 360/720-step work checks passed.
+
+The two changes are +2.41% and −2.75% of the 397.525 W two-command gap. Their net is −1.37 W. The refined gap to the existing H command is 396.16 W.
+The cut and work ranges stayed apart by at least 280 W. They omit spatial bias, steel excursions, real switching and thermal uncertainty.
+Both candidates remain open. Neither the new grid nor the shared loss convention establishes a physical winner.
+The accepted M01/M02 results, actual shift dynamics, 170 A peak, provisional 100 A device RMS and strict speed ceiling are unchanged.
+
+### Validation and cost
+
+[Readback](resolution/verification.csv) independently reconstructs cache keys, stack, field torque and saved waveforms. All eight maps were verified.
+The first validation looked up maps with the field stack hash. Millimetre round trips change the last binary digit for d6 and d7 by at most 2.78 × 10⁻¹⁷ m.
+The corrected check requires the exact initial map representation and the exact converted field representation. Neither case has a usable label.
+No solver output changed. The stopped validation and successful retry both count. The [prior holdout](../pools/seal.json) remains sealed.
+
+The 52-station forecast used three times the original 437.53 s. Actual cost was 488.130 s. The next forecast used 2.35 times that cost.
+The 104-station job took 803.371 s. This follow-up charged 6,329.331 s, including 6,277.034 field seconds for development and resolution.
+Cumulative spend is 11,617.954 of 21,600 s and 10,311.244 of 14,000 field seconds. Unused balances are 9,982.046 and 3,688.756 s respectively.
+Keep all task ceilings and the validation reserve. Remaining time does not authorize more requests.
+
+```bash
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.r2.series f52/1500 f104/2200
+nice -n 12 taskset -c 8-15 python -m examples.m03_1.run r2.validate 210
+python -m examples.m03_1.r2.cost
+```
+
+## Owner decision
+
+**Keep M03C closed.** The two 6/4 receiving pairs are usable development examples, but the registered base-speed evidence cannot support a missed-design study.
+The clearest next decision is whether to register a separate set of current-limited controls on the same eight cached designs to secure valid base-speed pairs.
+Keep historical commands and outcomes intact. Require identical control budgets and independent checks. Do not change production screening.
+All six M03F checks still need a reviewer PASS before M04. No hardware, deployment or merge.
