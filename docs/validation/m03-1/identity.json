@@ -1,0 +1,536 @@
+{
+  "auto": {
+    "cache-bike": "no matching map",
+    "cache-coupling": {
+      "map": "84a0cec4305ff6fd",
+      "selection": "Auto requested by winner. Unrestricted current-version reranking quarantined after guard stops."
+    }
+  },
+  "id": "22cb25162f06",
+  "map_current_a": 1092.25,
+  "records": [
+    {
+      "archived_resistance_ohm": null,
+      "current_version_fixed": {
+        "copper_area": 5.810223216572373e-06,
+        "copper_mass": 5.991726373881896,
+        "current": 170.0,
+        "paths": 1,
+        "resistance": 0.11987211093386063,
+        "strands": 1,
+        "turns": 47,
+        "wire": null
+      },
+      "density_20_limit_a": 116.20446433144745,
+      "fixed_replay": {
+        "em_nm": [
+          47.54016081023468,
+          18.203197896604113
+        ],
+        "em_w": [
+          33006.75220937225,
+          37915.00273566779
+        ],
+        "rms_a": [
+          74.56437936255665,
+          76.38752699381416
+        ],
+        "rpm": [
+          6630.0,
+          19890.0
+        ],
+        "single_nm": [
+          31.70679648518923,
+          3.681145455800039
+        ]
+      },
+      "id": "ecb6828457088bcd59a3df3ce3fd06ceded9af87f49247ddcc1a92149cdbc8fb",
+      "kind": "design",
+      "record": {
+        "app": "0.18.1",
+        "control": "historical selection, exact waveform not in saved setup",
+        "converter": {
+          "bus_voltage_v": 300.0,
+          "phase_current_a": 170.0
+        },
+        "core": "0.8.0",
+        "duty": {
+          "base_speed_rpm": 6630.0,
+          "bearing": {
+            "bore_diameter_m": null,
+            "candidate": null,
+            "count": 2,
+            "lubrication": "grease",
+            "radial_load_n": null,
+            "span_m": null,
+            "type": "deep_groove_ball"
+          },
+          "bus_voltage_v": 300.0,
+          "continuous_power_w": 12000.0,
+          "cooling": {
+            "ambient_c": 40.0,
+            "contact_gap": null,
+            "end_spray": null,
+            "housing_thickness": 0.008,
+            "impregnation_conductivity": null,
+            "jacket": {
+              "channel_height": 0.004,
+              "channel_width": 0.02,
+              "coolant": "water_glycol_50",
+              "flow_m3s": 0.00015,
+              "inlet_c": 65.0,
+              "passes": 4
+            },
+            "shaft_oil": null,
+            "slot_oil": null
+          },
+          "cut_process": "unspecified",
+          "insulation_class": "H",
+          "max_bus_voltage_v": 420.0,
+          "max_length_m": 0.18,
+          "max_mass_kg": null,
+          "max_outer_diameter_m": 0.2,
+          "max_slot_fill": 0.6,
+          "max_speed_rpm": 19890.0,
+          "peak_duration_s": 30.0,
+          "peak_power_w": 30000.0,
+          "peak_torque_nm": 43.20948681227927,
+          "phase_current_a": 170.0,
+          "switching_frequency_hz": 20000.0,
+          "winding_temperature_c": 120.0,
+          "wires": []
+        },
+        "geometry": {
+          "machine": {
+            "air_gap": 0.0004923259840231023,
+            "coil_inner_clearance": 0.001,
+            "fill_factor": 0.5,
+            "lamination_thickness": 0.0001,
+            "max_speed_rpm": 19890.0,
+            "n_phases": 4,
+            "n_rotor_poles": 6,
+            "n_stator_poles": 8,
+            "rotor_fillet_radius": 0.0008196499725195315,
+            "rotor_outer_diameter": 0.11173206745142425,
+            "rotor_pole_arc": 0.2944971708471427,
+            "rotor_pole_taper": 0.0,
+            "rotor_yoke_thickness": 0.013442560921879771,
+            "schema_version": 1,
+            "shaft_diameter": 0.04539430023655012,
+            "slot_liner_thickness": 0.0004,
+            "stack_length": 0.09636482883022399,
+            "stator_fillet_radius": 0.0,
+            "stator_outer_diameter": 0.19693039360924092,
+            "stator_pole_arc": 0.31130964341413997,
+            "stator_pole_taper": 0.0,
+            "stator_yoke_thickness": 0.011624716097736996,
+            "turns_per_pole": 47
+          },
+          "mesh": {
+            "airgap_circumferential_divisions": null,
+            "airgap_radial_layers": 4,
+            "band_min_angle_deg": 5.0,
+            "max_aspect_ratio": 12.0,
+            "min_angle_deg": 10.0,
+            "outer_air_thickness": 0.0,
+            "preset": "screening",
+            "refinement": {},
+            "region_sizes": {},
+            "scale": 1.0,
+            "skin_depth_layers": null
+          }
+        },
+        "limits": {
+          "device_a": 170.0,
+          "resolved_a": 116.20446433144745,
+          "setup": {
+            "fixed": null,
+            "j_limit": null,
+            "j_peak": null,
+            "j_peak_max": null,
+            "margin": null,
+            "mode": "auto"
+          }
+        },
+        "map": {
+          "candidate_cache": "4012b6f7f64e5dfb",
+          "ceiling_a": 273.0804911789015,
+          "reference_turns": 20,
+          "sha256": "a63c7e821be26282bb6b1519363b0ed73750651b8c56fcfafddcff036fa8a564",
+          "stack_m": 0.1414561697232402
+        },
+        "materials": {
+          "coil": "copper",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "winding": {
+          "connection": "series per phase",
+          "fixed": {
+            "paths": 1,
+            "strands": 1,
+            "turns": 47,
+            "wire": null
+          },
+          "mode": "fixed",
+          "polarity": "unrecorded"
+        }
+      },
+      "run_hash": "737680e4f7aaff3ebf6b6664172727c284645aef18a27c57f5b60e5d97e5f949"
+    },
+    {
+      "archived_resistance_ohm": null,
+      "current_version_fixed": {
+        "copper_area": 5.936532416932641e-06,
+        "copper_mass": 5.991726373881896,
+        "current": 170.0,
+        "paths": 1,
+        "resistance": 0.11482543537168359,
+        "strands": 1,
+        "turns": 46,
+        "wire": null
+      },
+      "density_20_limit_a": 118.73064833865283,
+      "fixed_replay": {
+        "em_nm": [
+          48.14677495721013,
+          18.5865476752098
+        ],
+        "em_w": [
+          33427.91954441433,
+          38713.47276203958
+        ],
+        "rms_a": [
+          75.61790945955022,
+          78.08635342461943
+        ],
+        "rpm": [
+          6630.0,
+          19890.0
+        ],
+        "single_nm": [
+          32.982357258271435,
+          3.8469084319846747
+        ]
+      },
+      "id": "69d5394788feaff993dacec8d4708873717ecfab6534d823b5f3fb4932ca4c9b",
+      "kind": "rated",
+      "record": {
+        "app": "0.18.1",
+        "control": "historical selection, exact waveform not in saved setup",
+        "converter": {
+          "bus_voltage_v": 300.0,
+          "phase_current_a": 170.0
+        },
+        "core": "0.8.0",
+        "duty": {
+          "base_speed_rpm": 6630.0,
+          "bearing": {
+            "bore_diameter_m": null,
+            "candidate": null,
+            "count": 2,
+            "lubrication": "grease",
+            "radial_load_n": null,
+            "span_m": null,
+            "type": "deep_groove_ball"
+          },
+          "bus_voltage_v": 300.0,
+          "continuous_power_w": 12000.0,
+          "cooling": {
+            "ambient_c": 40.0,
+            "contact_gap": null,
+            "end_spray": null,
+            "housing_thickness": 0.008,
+            "impregnation_conductivity": null,
+            "jacket": {
+              "channel_height": 0.004,
+              "channel_width": 0.02,
+              "coolant": "water_glycol_50",
+              "flow_m3s": 0.00015,
+              "inlet_c": 65.0,
+              "passes": 4
+            },
+            "shaft_oil": null,
+            "slot_oil": null
+          },
+          "cut_process": "unspecified",
+          "insulation_class": "H",
+          "max_bus_voltage_v": 420.0,
+          "max_length_m": 0.18,
+          "max_mass_kg": null,
+          "max_outer_diameter_m": 0.2,
+          "max_slot_fill": 0.6,
+          "max_speed_rpm": 19890.0,
+          "peak_duration_s": 30.0,
+          "peak_power_w": 30000.0,
+          "peak_torque_nm": 43.20948681227927,
+          "phase_current_a": 170.0,
+          "switching_frequency_hz": 20000.0,
+          "winding_temperature_c": 120.0,
+          "wires": []
+        },
+        "geometry": {
+          "machine": {
+            "air_gap": 0.0004923259840231023,
+            "coil_inner_clearance": 0.001,
+            "fill_factor": 0.5,
+            "lamination_thickness": 0.0001,
+            "max_speed_rpm": 19890.0,
+            "n_phases": 4,
+            "n_rotor_poles": 6,
+            "n_stator_poles": 8,
+            "rotor_fillet_radius": 0.0008196499725195315,
+            "rotor_outer_diameter": 0.11173206745142425,
+            "rotor_pole_arc": 0.2944971708471427,
+            "rotor_pole_taper": 0.0,
+            "rotor_yoke_thickness": 0.013442560921879771,
+            "schema_version": 1,
+            "shaft_diameter": 0.04539430023655012,
+            "slot_liner_thickness": 0.0004,
+            "stack_length": 0.09636482883022399,
+            "stator_fillet_radius": 0.0,
+            "stator_outer_diameter": 0.19693039360924092,
+            "stator_pole_arc": 0.31130964341413997,
+            "stator_pole_taper": 0.0,
+            "stator_yoke_thickness": 0.011624716097736996,
+            "turns_per_pole": 46
+          },
+          "mesh": {
+            "airgap_circumferential_divisions": null,
+            "airgap_radial_layers": 4,
+            "band_min_angle_deg": 5.0,
+            "max_aspect_ratio": 12.0,
+            "min_angle_deg": 10.0,
+            "outer_air_thickness": 0.0,
+            "preset": "screening",
+            "refinement": {},
+            "region_sizes": {},
+            "scale": 1.0,
+            "skin_depth_layers": null
+          }
+        },
+        "limits": {
+          "device_a": 170.0,
+          "resolved_a": 118.73064833865283,
+          "setup": {
+            "fixed": null,
+            "j_limit": null,
+            "j_peak": null,
+            "j_peak_max": null,
+            "margin": null,
+            "mode": "auto"
+          }
+        },
+        "map": {
+          "candidate_cache": "425caff6bcaa6a5b",
+          "ceiling_a": 273.0804911789015,
+          "reference_turns": 20,
+          "sha256": "76ed89daab3e29c8edc39f525ea1645465d44ab3b5c4d4ae73c3f574ed078b3f",
+          "stack_m": 0.09636482883022399
+        },
+        "materials": {
+          "coil": "copper",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "winding": {
+          "connection": "series per phase",
+          "fixed": {
+            "paths": 1,
+            "strands": 1,
+            "turns": 46,
+            "wire": null
+          },
+          "mode": "fixed",
+          "polarity": "unrecorded"
+        }
+      },
+      "run_hash": "737680e4f7aaff3ebf6b6664172727c284645aef18a27c57f5b60e5d97e5f949"
+    },
+    {
+      "archived_resistance_ohm": 0.1953551830520137,
+      "current_version_fixed": {
+        "copper_area": 4.551341519648358e-06,
+        "copper_mass": 5.991726373881896,
+        "current": 170.0,
+        "paths": 1,
+        "resistance": 0.1953551830520137,
+        "strands": 1,
+        "turns": 60,
+        "wire": null
+      },
+      "density_20_limit_a": 91.02683039296717,
+      "fixed_replay": {
+        "em_nm": [
+          45.60363416864757,
+          15.899727381651601
+        ],
+        "em_w": [
+          31662.237299949546,
+          33117.159446151745
+        ],
+        "rms_a": [
+          92.26240477074981,
+          91.9036088656393
+        ],
+        "rpm": [
+          6630.0,
+          19890.0
+        ],
+        "single_nm": [
+          20.025651691260254,
+          2.282221288323092
+        ]
+      },
+      "id": "7e80437ed6bcaea3ebb2eade8e6088294fc652629b64e4c69ab45b822c7eaa89",
+      "kind": "coupling",
+      "record": {
+        "app": "0.22.0",
+        "control": "historical selection, exact waveform not in saved setup",
+        "converter": {
+          "bus_voltage_v": 300.0,
+          "phase_current_a": 170.0
+        },
+        "core": "0.8.0",
+        "duty": {
+          "base_speed_rpm": 6630.0,
+          "bearing": {
+            "bore_diameter_m": null,
+            "candidate": null,
+            "count": 2,
+            "lubrication": "grease",
+            "radial_load_n": null,
+            "span_m": null,
+            "type": "deep_groove_ball"
+          },
+          "bus_voltage_v": 300.0,
+          "continuous_power_w": 12000.0,
+          "cooling": {
+            "ambient_c": 40.0,
+            "contact_gap": null,
+            "end_spray": null,
+            "housing_thickness": 0.008,
+            "impregnation_conductivity": null,
+            "jacket": {
+              "channel_height": 0.004,
+              "channel_width": 0.02,
+              "coolant": "water_glycol_50",
+              "flow_m3s": 0.00015,
+              "inlet_c": 65.0,
+              "passes": 4
+            },
+            "shaft_oil": null,
+            "slot_oil": null
+          },
+          "cut_process": "unspecified",
+          "insulation_class": "H",
+          "max_bus_voltage_v": 420.0,
+          "max_length_m": 0.18,
+          "max_mass_kg": null,
+          "max_outer_diameter_m": 0.2,
+          "max_slot_fill": 0.6,
+          "max_speed_rpm": 19890.0,
+          "peak_duration_s": 30.0,
+          "peak_power_w": 30000.0,
+          "peak_torque_nm": 43.20948681227927,
+          "phase_current_a": 170.0,
+          "switching_frequency_hz": 20000.0,
+          "winding_temperature_c": 120.0,
+          "wires": []
+        },
+        "geometry": {
+          "machine": {
+            "air_gap": 0.0004923259840231023,
+            "coil_inner_clearance": 0.001,
+            "fill_factor": 0.5,
+            "lamination_thickness": 0.0001,
+            "max_speed_rpm": 19890.0,
+            "n_phases": 4,
+            "n_rotor_poles": 6,
+            "n_stator_poles": 8,
+            "rotor_fillet_radius": 0.0008196499725195315,
+            "rotor_outer_diameter": 0.11173206745142425,
+            "rotor_pole_arc": 0.2944971708471427,
+            "rotor_pole_taper": 0.0,
+            "rotor_yoke_thickness": 0.013442560921879771,
+            "schema_version": 1,
+            "shaft_diameter": 0.04539430023655012,
+            "slot_liner_thickness": 0.0004,
+            "stack_length": 0.09636482883022399,
+            "stator_fillet_radius": 0.0,
+            "stator_outer_diameter": 0.19693039360924092,
+            "stator_pole_arc": 0.31130964341413997,
+            "stator_pole_taper": 0.0,
+            "stator_yoke_thickness": 0.011624716097736996,
+            "turns_per_pole": 60
+          },
+          "mesh": {
+            "airgap_circumferential_divisions": null,
+            "airgap_radial_layers": 4,
+            "band_min_angle_deg": 5.0,
+            "max_aspect_ratio": 12.0,
+            "min_angle_deg": 10.0,
+            "outer_air_thickness": 0.0,
+            "preset": "screening",
+            "refinement": {},
+            "region_sizes": {},
+            "scale": 1.0,
+            "skin_depth_layers": null
+          }
+        },
+        "limits": {
+          "device_a": 170.0,
+          "resolved_a": 155.72,
+          "setup": {
+            "fixed": null,
+            "j_limit": null,
+            "j_peak": null,
+            "j_peak_max": null,
+            "margin": null,
+            "mode": "auto"
+          }
+        },
+        "map": {
+          "candidate_cache": "18ebcb8ca5d2b325",
+          "ceiling_a": 1092.25,
+          "reference_turns": 20,
+          "sha256": "abb4eecf554770f8dc93c0c6c0793e080d3719786ace76b9cf766f235365ac3e",
+          "stack_m": 0.09636482883022399
+        },
+        "materials": {
+          "coil": "copper",
+          "rotor": "10JNEX900",
+          "shaft": "steel_1010",
+          "stator": "10JNEX900"
+        },
+        "winding": {
+          "connection": "series per phase",
+          "fixed": {
+            "paths": 1,
+            "strands": 1,
+            "turns": 60,
+            "wire": null
+          },
+          "mode": "fixed",
+          "polarity": "unrecorded"
+        }
+      },
+      "run_hash": null
+    }
+  ],
+  "setup": {
+    "fixed": null,
+    "j_limit": null,
+    "j_peak": null,
+    "j_peak_max": null,
+    "margin": null,
+    "mode": "auto"
+  },
+  "source_sha256": {
+    "coupling-22cb25162f06.json": "a567c80cdb9677a1735104d4ca15dd9dfa49bf51848364305e56790558af09f9",
+    "r15-jacket-winner.srm-setup.json": "a0ceb2decb40f282a042d25eb425ded4cb3a37bed5870a11eacb2519a8be7b51",
+    "search.jsonl": "254f4411cdc10ab257f5a5bb38969cbbfa4e99e57975a912914b3b0ec1ba5a05"
+  }
+}

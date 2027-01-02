@@ -1,0 +1,68 @@
+{
+  "chain": [
+    {
+      "chain_m_s": 13.323972166666664,
+      "delta_tension_n": 2251.5808067396524,
+      "driver": 14,
+      "input_reduction": 4.2
+    },
+    {
+      "chain_m_s": 16.788204929999996,
+      "delta_tension_n": 1786.9688942378193,
+      "driver": 14,
+      "input_reduction": 3.3333333333333335
+    },
+    {
+      "chain_m_s": 18.169052954545457,
+      "delta_tension_n": 1651.1592582757444,
+      "driver": 15,
+      "input_reduction": 3.3
+    }
+  ],
+  "pitch_mm": 12.7,
+  "planet_checks": [
+    {
+      "clear": true,
+      "clearance_modules": 22.94228634059948,
+      "equally_spaced": true,
+      "planets": 3
+    },
+    {
+      "clear": true,
+      "clearance_modules": 8.639610306789272,
+      "equally_spaced": true,
+      "planets": 4
+    },
+    {
+      "clear": false,
+      "clearance_modules": -2.099327293677419,
+      "equally_spaced": true,
+      "planets": 5
+    },
+    {
+      "clear": false,
+      "clearance_modules": -10.000000000000007,
+      "equally_spaced": true,
+      "planets": 6
+    }
+  ],
+  "teeth": {
+    "dog": [
+      20,
+      84,
+      24,
+      80,
+      14,
+      60
+    ],
+    "planet": [
+      37,
+      53,
+      143,
+      20,
+      66,
+      15,
+      65
+    ]
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "history": {
+    "failed feasibility": 55,
+    "rank cut": 7,
+    "shortlist": 10
+  },
+  "per_run": [
+    {
+      "budget cut": 23,
+      "deferred": 12,
+      "screen reject": 165
+    },
+    {
+      "budget cut": 143,
+      "deferred": 12,
+      "screen reject": 42,
+      "unsupported physics": 3
+    },
+    {
+      "budget cut": 23,
+      "deferred": 12,
+      "screen reject": 165
+    }
+  ],
+  "revision": "f99b9089be38dbb0eca7356d68b1d9e53f167263",
+  "runs": [
+    {
+      "dropped": {
+        "fit": 0,
+        "length": 0,
+        "validator": 59
+      },
+      "excluded": {
+        "16/12": "stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",
+        "24/16": "stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)"
+      },
+      "hash": "afdc2985a0a2055c663ab1f11e42bc2473b3a7b081c8c283b44cbf45a14bb220",
+      "inputs": {
+        "base_speed_rpm": 6630.0,
+        "bearing": {
+          "bore_diameter_m": null,
+          "candidate": "SKF 7005 CD/HCP4A",
+          "count": 2,
+          "lubrication": "grease",
+          "radial_load_n": null,
+          "span_m": null,
+          "type": "deep_groove_ball"
+        },
+        "boost": {
+          "bus_voltage_v": 355.0,
+          "duration_s": 10.0,
+          "power_w": 40000.0
+        },
+        "bus_voltage_v": 295.0,
+        "continuous_power_w": 12000.0,
+        "cooling": {
+          "ambient_c": 40.0,
+          "contact_gap": null,
+          "end_spray": null,
+          "housing_thickness": 0.008,
+          "impregnation_conductivity": null,
+          "jacket": {
+            "channel_height": 0.004,
+            "channel_width": 0.02,
+            "coolant": "water_glycol_50",
+            "flow_m3s": 0.00015,
+            "inlet_c": 65.0,
+            "passes": 4
+          },
+          "shaft_oil": null,
+          "slot_oil": null
+        },
+        "cut_process": "unspecified",
+        "insulation_class": "H",
+        "max_bus_voltage_v": 420.0,
+        "max_length_m": 0.18,
+        "max_mass_kg": 7.0,
+        "max_outer_diameter_m": 0.2,
+        "max_slot_fill": 0.6,
+        "max_speed_rpm": 19890.0,
+        "peak_duration_s": 10.0,
+        "peak_power_w": 30000.0,
+        "peak_torque_nm": 43.20948681227927,
+        "phase_current_a": 170.0,
+        "switching_frequency_hz": 20000.0,
+        "winding_temperature_c": 120.0,
+        "wires": []
+      },
+      "settings": "SearchSettings(n_candidates=200, seed=0, shortlist=12, grid=StageTwoGrid(n_angles=None, n_currents=None), materials=RegionMaterials(stator='10JNEX900', rotor='10JNEX900', shaft='steel_1010', coil='aluminium_1350'), margin=None, j_peak=20000000.0, j_limit=20000000.0, preset='screening', j_peak_max=None, thermal=False, n_speeds=6, pole_sets=((6, 4, 3), (8, 6, 4), (12, 8, 3), (16, 12, 4), (24, 16, 3)), per_pole_set=3, loss_only=True, stack_solve=True, rated_allowance=0.12)"
+    },
+    {
+      "dropped": {
+        "fit": 0,
+        "length": 0,
+        "validator": 59
+      },
+      "excluded": {
+        "16/12": "stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",
+        "24/16": "stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)"
+      },
+      "hash": "2b6bed017f41acc67e75f0bb329380df57923f566a408ecec5b10821a2da772f",
+      "inputs": {
+        "base_speed_rpm": 6630.0,
+        "bearing": {
+          "bore_diameter_m": null,
+          "candidate": "SKF 7005 CD/HCP4A",
+          "count": 2,
+          "lubrication": "grease",
+          "radial_load_n": null,
+          "span_m": null,
+          "type": "deep_groove_ball"
+        },
+        "boost": {
+          "bus_voltage_v": 355.0,
+          "duration_s": 10.0,
+          "power_w": 40000.0
+        },
+        "bus_voltage_v": 300.0,
+        "continuous_power_w": 12000.0,
+        "cooling": {
+          "ambient_c": 40.0,
+          "contact_gap": null,
+          "end_spray": null,
+          "housing_thickness": 0.008,
+          "impregnation_conductivity": null,
+          "jacket": {
+            "channel_height": 0.004,
+            "channel_width": 0.02,
+            "coolant": "water_glycol_50",
+            "flow_m3s": 0.00015,
+            "inlet_c": 65.0,
+            "passes": 4
+          },
+          "shaft_oil": null,
+          "slot_oil": null
+        },
+        "cut_process": "unspecified",
+        "insulation_class": "H",
+        "max_bus_voltage_v": 420.0,
+        "max_length_m": 0.18,
+        "max_mass_kg": null,
+        "max_outer_diameter_m": 0.2,
+        "max_slot_fill": 0.6,
+        "max_speed_rpm": 19890.0,
+        "peak_duration_s": 10.0,
+        "peak_power_w": 30000.0,
+        "peak_torque_nm": 43.20948681227927,
+        "phase_current_a": 170.0,
+        "switching_frequency_hz": 20000.0,
+        "winding_temperature_c": 120.0,
+        "wires": []
+      },
+      "settings": "SearchSettings(n_candidates=200, seed=0, shortlist=12, grid=StageTwoGrid(n_angles=None, n_currents=None), materials=RegionMaterials(stator='10JNEX900', rotor='10JNEX900', shaft='steel_1010', coil='copper'), margin=None, j_peak=20000000.0, j_limit=40000000.0, preset='screening', j_peak_max=None, thermal=False, n_speeds=6, pole_sets=((6, 4, 3), (8, 6, 4), (12, 8, 3), (16, 12, 4), (24, 16, 3)), per_pole_set=3, loss_only=True, stack_solve=True, rated_allowance=0.12)"
+    },
+    {
+      "dropped": {
+        "fit": 0,
+        "length": 0,
+        "validator": 59
+      },
+      "excluded": {
+        "16/12": "stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",
+        "24/16": "stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)"
+      },
+      "hash": "354ca89affc64144d0693d55983146ad22bacc5fc585f34eff39348782e23971",
+      "inputs": {
+        "base_speed_rpm": 6630.0,
+        "bearing": {
+          "bore_diameter_m": null,
+          "candidate": "SKF 7005 CD/HCP4A",
+          "count": 2,
+          "lubrication": "grease",
+          "radial_load_n": null,
+          "span_m": null,
+          "type": "deep_groove_ball"
+        },
+        "boost": {
+          "bus_voltage_v": 355.0,
+          "duration_s": 10.0,
+          "power_w": 40000.0
+        },
+        "bus_voltage_v": 355.0,
+        "continuous_power_w": 12000.0,
+        "cooling": {
+          "ambient_c": 40.0,
+          "contact_gap": null,
+          "end_spray": null,
+          "housing_thickness": 0.008,
+          "impregnation_conductivity": null,
+          "jacket": {
+            "channel_height": 0.004,
+            "channel_width": 0.02,
+            "coolant": "water_glycol_50",
+            "flow_m3s": 0.00015,
+            "inlet_c": 65.0,
+            "passes": 4
+          },
+          "shaft_oil": null,
+          "slot_oil": null
+        },
+        "cut_process": "unspecified",
+        "insulation_class": "H",
+        "max_bus_voltage_v": 420.0,
+        "max_length_m": 0.18,
+        "max_mass_kg": 7.0,
+        "max_outer_diameter_m": 0.2,
+        "max_slot_fill": 0.6,
+        "max_speed_rpm": 19890.0,
+        "peak_duration_s": 10.0,
+        "peak_power_w": 30000.0,
+        "peak_torque_nm": 43.20948681227927,
+        "phase_current_a": 170.0,
+        "switching_frequency_hz": 20000.0,
+        "winding_temperature_c": 120.0,
+        "wires": []
+      },
+      "settings": "SearchSettings(n_candidates=200, seed=0, shortlist=12, grid=StageTwoGrid(n_angles=None, n_currents=None), materials=RegionMaterials(stator='10JNEX900', rotor='10JNEX900', shaft='steel_1010', coil='aluminium_1350'), margin=None, j_peak=20000000.0, j_limit=20000000.0, preset='screening', j_peak_max=None, thermal=False, n_speeds=6, pole_sets=((6, 4, 3), (8, 6, 4), (12, 8, 3), (16, 12, 4), (24, 16, 3)), per_pole_set=3, loss_only=True, stack_solve=True, rated_allowance=0.12)"
+    }
+  ],
+  "scenarios": "39ff8b45a63f20e636d92b7cbabf4abd915e8b58e267364eec679dc6c34d56a3"
+}

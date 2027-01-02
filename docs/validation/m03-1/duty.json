@@ -1,0 +1,11 @@
+{
+  "version":"M03.1-v1",
+  "road":{"mass_kg":300,"wheel_rpm_at_150_kmh":1326,"CdA_m2":0.55,"air_density_kg_m3":1.20,"crr":0.015,"eta_total":0.93,"g_m_s2":9.81},
+  "duty":{"start_kmh":50,"full_request_s":10,"profile":"hot start, maximum available traction-limited wheel force, coast through interrupted shifts, no reboost credit","cruise_kmh":120,"continuous_target_kw":[12,15],"grade_percent":[0,10],"pull_kmh":[20,50],"top_kmh":150,"timings_kmh":[[50,90],[80,120]],"receiving_rpm":14851.2,"high_rpm":18961.8},
+  "limits":{"loaded_decisive_v":295,"separate_checks_v":[300,355],"shaft_w_strict_min":30000,"hot_duration_s":10,"active_kg_max":7,"speed_rpm_strict_max":20000,"switch_peak_a_max":170,"switch_rms_a_max":100,"phase_rms_a_mm2_max":20,"switch_interval":"settled period and whole boost separately","mass_basis":"both cores and all winding metal including end turns","self_starting":true,"encoder_emulator_edges_s_max":400000},
+  "ranges":{"wheel_rpm_factor":[0.99,1,1.01],"interrupt_s":[0.1,0.25,0.5],"non_sync_s":[0.06,0.12,0.2],"motor_inertia_kg_m2":[0.001,0.003,0.006],"reflected_wheel_kg":[0,15,30],"tyre_growth_fraction":[0,0.015],"overshoot_fraction":[0,0.02],"mu":[0.6,1.1],"driven_fraction":[0.5,0.8],"regen_kw":[0,10,30],"use":"illustrative sensitivity, no measured bounds"},
+  "baseline":{"steel":"JFE 10JNEX900","thickness_mm":0.1,"winding":"aluminium","controller":"preserve archived firing commands and winding limit for each point, label ideal and event driven separately","carrier_hz":20000,"unspecified_hot_temperature":"unresolved"},
+  "objectives":["maximize worst adjusted shaft W and W/kg active","maximize wheel force and speed after 10 s","minimize acceleration time, complete mass and total loss separately","preserve every family and original policy decision"],
+  "categories":["missing input","unsupported physics","numerical failure","deferred","budget cut","screen reject","measured requirement miss","conditional pass","unresolved"],
+  "rule":"Unknown or interpolated evidence never passes hardware gates. No hot, recovery or shift claim from steady points."
+}

@@ -1,0 +1,16 @@
+bus,family,phases,hz,limit_hz,margin_hz,outcome,reason,attempts,generated,pre_map,requested,rejected,unknown,budget
+295,6/4,3,1326.0,2780.0,1454.0,sampled,stator electrical frequency 1326 Hz at top speed,105,67,4,4,63,0,0
+295,8/6,4,1989.0,2780.0,791.0,sampled,stator electrical frequency 1989 Hz at top speed,67,67,20,4,47,0,16
+295,12/8,3,2652.0,2780.0,128.0,sampled,stator electrical frequency 2652 Hz at top speed,87,66,11,4,55,0,7
+295,16/12,4,3978.0,2780.0,-1198.0,unsupported physics,"stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
+295,24/16,3,5304.0,2780.0,-2524.0,unsupported physics,"stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
+300,6/4,3,1326.0,2780.0,1454.0,sampled,stator electrical frequency 1326 Hz at top speed,105,67,40,4,27,0,36
+300,8/6,4,1989.0,2780.0,791.0,sampled,stator electrical frequency 1989 Hz at top speed,67,67,59,4,8,0,55
+300,12/8,3,2652.0,2780.0,128.0,sampled,stator electrical frequency 2652 Hz at top speed,87,66,56,4,7,3,52
+300,16/12,4,3978.0,2780.0,-1198.0,unsupported physics,"stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
+300,24/16,3,5304.0,2780.0,-2524.0,unsupported physics,"stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
+355,6/4,3,1326.0,2780.0,1454.0,sampled,stator electrical frequency 1326 Hz at top speed,105,67,4,4,63,0,0
+355,8/6,4,1989.0,2780.0,791.0,sampled,stator electrical frequency 1989 Hz at top speed,67,67,20,4,47,0,16
+355,12/8,3,2652.0,2780.0,128.0,sampled,stator electrical frequency 2652 Hz at top speed,87,66,11,4,55,0,7
+355,16/12,4,3978.0,2780.0,-1198.0,unsupported physics,"stator electrical frequency 3978 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
+355,24/16,3,5304.0,2780.0,-2524.0,unsupported physics,"stator electrical frequency 5304 Hz at top speed, above 2780 Hz (end of the iron-loss data)",0,0,0,0,0,0,0
